@@ -230,7 +230,7 @@ export function CheckInPage() {
   useEffect(()=>{const refresh=()=>{if(!requestLock.current)setSessionRevision(n=>n+1);};const visible=()=>{if(document.visibilityState==='visible')refresh();};window.addEventListener('focus',refresh);window.addEventListener('g3-attendance-refresh',refresh);document.addEventListener('visibilitychange',visible);return()=>{window.removeEventListener('focus',refresh);window.removeEventListener('g3-attendance-refresh',refresh);document.removeEventListener('visibilitychange',visible);};},[]);
   async function loadAttendance(meeting: TeamMeeting | null) {
     if (!meeting || !profile) { setAttendance(null); return; }
-    const { data, error } = await supabase.from("attendance_records").select("id,checked_in_at,checked_out_at").eq("meeting_id", meeting.id).eq("member_id", profile.id).maybeSingle();
+    const { data, error } = await supabase.from("attendance_records").select("id,checked_in_at,checked_out_at").eq("meeting_id", meeting.id).eq("member_id", profile.id).order("checked_in_at", { ascending: false }).limit(1).maybeSingle();
     if(error)throw error;
     setAttendance(data as typeof attendance);
   }
@@ -266,7 +266,7 @@ export function CheckInPage() {
       catch { setAttendanceReady(false); setMessage(pick("Saved successfully, but the latest attendance could not reload. Refresh this page before another action.","נשמר בהצלחה, אך לא ניתן לרענן את הנוכחות. רעננו את הדף לפני פעולה נוספת.")); }
     };
     const submit = async (verification: "location" | "wifi", details: Record<string, unknown>) => {
-      const { data, error } = await supabase.functions.invoke("attendance", { body: { action, meetingId: activeMeeting?.id, verification, ...details } });
+      const { data, error } = await supabase.functions.invoke("attendance", { body: { action, meetingId: activeMeeting?.id, attendanceId: action === "check_out" ? attendance?.id : undefined, verification, ...details } });
       if (error || data?.error) {
         const functionContext = (error as { context?: Response } | null)?.context;
         let reason = data?.error as string | undefined;
@@ -327,7 +327,7 @@ export function CheckInPage() {
           <p>{pick("The app requests one location reading, verifies that you are at the workshop, and discards the raw coordinates.","האפליקציה מבקשת קריאת מיקום אחת, מאמתת שאתם בסדנה ומוחקת את הקואורדינטות הגולמיות.")}</p>
           <PersonalAttendance meetingId={activeMeeting?.id} busy={working} uncertain={!attendanceReady&&!working}/>
           {activeMeeting&&<WorkshopSessionControls meeting={activeMeeting} onUpdated={()=>setSessionRevision(n=>n+1)}/>}
-          <div className="attendance-verification-actions"><button type="button" className="hub-button" disabled={!attendanceReady || working || Boolean(attendance?.checked_out_at)} onClick={() => verifyAndRecord(activeMeeting ? attendance ? "check_out" : "check_in" : "open_workshop","location")}>{working ? pick("Verifying…","מאמת…") : attendance?.checked_out_at ? pick("Attendance saved","הנוכחות נשמרה") : attendance ? pick("Check out","דיווח יציאה") : activeMeeting ? pick("Check in","דיווח כניסה") : pick("Open workshop","פתיחת סדנה")}</button>{nativeApp&&<button type="button" className="attendance-wifi-button" disabled={!attendanceReady || working || Boolean(attendance?.checked_out_at)} onClick={() => verifyAndRecord(activeMeeting ? attendance ? "check_out" : "check_in" : "open_workshop","wifi")}>{pick("School Wi-Fi","רשת בית הספר")}</button>}</div>
+          <div className="attendance-verification-actions"><button type="button" className="hub-button" disabled={!attendanceReady || working} onClick={() => verifyAndRecord(activeMeeting ? attendance && !attendance.checked_out_at ? "check_out" : "check_in" : "open_workshop","location")}>{working ? pick("Verifying…","מאמת…") : attendance?.checked_out_at ? pick("Check in again","כניסה נוספת") : attendance ? pick("Check out","דיווח יציאה") : activeMeeting ? pick("Check in","דיווח כניסה") : pick("Open workshop","פתיחת סדנה")}</button>{nativeApp&&<button type="button" className="attendance-wifi-button" disabled={!attendanceReady || working} onClick={() => verifyAndRecord(activeMeeting ? attendance && !attendance.checked_out_at ? "check_out" : "check_in" : "open_workshop","wifi")}>{pick("School Wi-Fi","רשת בית הספר")}</button>}</div>
           <small className="attendance-method-help">{!nativeApp?pick("Allow precise location for this website. Check-in and check-out must be at the workshop. If location is unavailable indoors, try near an entrance; browser Wi-Fi verification is not supported.","אפשרו מיקום מדויק לאתר. כניסה ויציאה מחייבות נוכחות בסדנה. אם אין מיקום בתוך המבנה, נסו ליד הכניסה; אימות Wi-Fi אינו נתמך בדפדפן."):pick("Use GPS outdoors. Inside the school, connect to the registered school Wi-Fi and choose School Wi-Fi.","מחוץ למבנה השתמשו ב-GPS. בתוך בית הספר התחברו לרשת הרשומה ובחרו רשת בית הספר.")}</small>
           {message ? <div className="auth-message" role="status">{message}</div> : null}
           {profile?.role === "admin" && locationConfigured === false ? <div className="auth-message auth-error">{pick("Administrator setup required: workshop coordinates are not configured yet.","נדרשת הגדרת מנהל: מיקום הסדנה טרם הוגדר.")}</div> : null}

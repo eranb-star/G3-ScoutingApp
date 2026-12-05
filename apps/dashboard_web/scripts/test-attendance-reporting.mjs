@@ -14,3 +14,5 @@ const s=(id,status,start,end,closed_at=null)=>({id,status,starts_at:start,ends_a
 const selected=sm.exports.workshopSessions([s('future','scheduled','2027-01-01','2027-01-02'),s('open','open','2026-10-10','2026-10-11'),s('cancel','cancelled','2026-10-11','2026-10-12'),s('older','closed','2026-01-01','2026-01-02'),s('last','closed','2026-02-01','2026-02-02')]);
 assert.equal(selected.current[0].id,'open');assert.equal(selected.last.id,'last');assert.equal(sm.exports.workshopSessions([]).last,null);assert.equal(sm.exports.workshopSessions([s('only','closed','2025-01-01','2025-01-02')]).last.id,'only');
 console.log('PASS: current/last workshop selection ignores reporting range, scheduled/cancelled sessions and handles no meetings.');
+
+const returning=[departure,{...departure,id:'return',checked_in_at:'2026-11-13T13:00:00Z',checked_out_at:'2026-11-13T14:00:00Z'}];assert.equal(attendanceTotals(returning).sessions,1);assert.equal(attendanceTotals(returning).hours,2.5);

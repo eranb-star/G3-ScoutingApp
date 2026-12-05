@@ -32,7 +32,7 @@ Deno.serve(async (request) => {
     const { data: member } = await admin.from("team_members").select("id,active,must_change_password").eq("id", auth.user.id).single();
     if (!member?.active || member.must_change_password) return response({ error: "Active member access required" }, 403);
 
-    const body = await request.json() as { action: "open_workshop" | "check_in" | "check_out"; meetingId?: string; verification?: "location" | "wifi"; latitude?: number; longitude?: number; accuracy?: number; ssid?: string };
+    const body = await request.json() as { action: "open_workshop" | "check_in" | "check_out"; meetingId?: string; attendanceId?: string; verification?: "location" | "wifi"; latitude?: number; longitude?: number; accuracy?: number; ssid?: string };
     const closing = await admin.rpc("close_stale_workshop_sessions");
     if (closing.error) return response({ error: closing.error.message }, 503);
     let method: "location" | "trusted_wifi" = "location";
@@ -67,14 +67,17 @@ Deno.serve(async (request) => {
     if (!meeting || (meeting.status !== "open" && !(body.action === "check_out" && activeAttendance))) return response({ error: "This meeting is not open for attendance", code: "MEETING_NOT_OPEN" }, 400);
 
     if (body.action === "check_in") {
-      const { data: existing } = await admin.from("attendance_records").select("id,checked_out_at").eq("meeting_id", body.meetingId).eq("member_id", auth.user.id).maybeSingle();
-      if (existing) return response({ error: existing.checked_out_at ? "Attendance has already been completed for this meeting" : "You are already checked in" }, 409);
+      const { data: existing, error: existingError } = await admin.from("attendance_records").select("id,checked_out_at").eq("member_id", auth.user.id).is("checked_out_at", null).maybeSingle();
+      if (existingError) return response({ error: "Could not verify current attendance" }, 503);
+      if (existing) return response({ error: "You are already checked in", code: "ALREADY_CHECKED_IN" }, 409);
       const { data, error } = await admin.from("attendance_records").insert({ meeting_id: body.meetingId, member_id: auth.user.id, check_in_method: method, check_in_distance_m: distance, check_in_accuracy_m: accuracy }).select("id,checked_in_at").single();
       if (error) return response({ error: error.message }, 400);
       return response({ attendance: data, distanceMetres: distance });
     }
     if (body.action === "check_out") {
-      const { data, error } = await admin.from("attendance_records").update({ checked_out_at: new Date().toISOString(), check_out_method: method, check_out_distance_m: distance, check_out_accuracy_m: accuracy, updated_at: new Date().toISOString() }).eq("meeting_id", body.meetingId).eq("member_id", auth.user.id).is("checked_out_at", null).select("id,checked_in_at,checked_out_at").maybeSingle();
+      if (!activeAttendance) return response({ error: "No active check-in was found" }, 404);
+      if (body.attendanceId && body.attendanceId !== activeAttendance.id) return response({ error: "Attendance changed. Refresh before checking out." }, 409);
+      const { data, error } = await admin.from("attendance_records").update({ checked_out_at: new Date().toISOString(), check_out_method: method, check_out_distance_m: distance, check_out_accuracy_m: accuracy, updated_at: new Date().toISOString() }).eq("id", activeAttendance.id).eq("meeting_id", body.meetingId).eq("member_id", auth.user.id).is("checked_out_at", null).select("id,checked_in_at,checked_out_at").maybeSingle();
       if (error) return response({ error: error.message }, 400);
       if (!data) return response({ error: "No active check-in was found" }, 404);
       return response({ attendance: data, distanceMetres: distance });
