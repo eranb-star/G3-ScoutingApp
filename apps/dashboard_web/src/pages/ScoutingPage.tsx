@@ -9,6 +9,8 @@ import { useMemberAuth } from "../lib/memberAuth";
 import {
   enqueueScoutEntry,
   getQueuedScoutEntryCount,
+  cacheScouts,
+  getCachedScouts,
   cacheTemplate,
   getCachedTemplate,
   cacheMatches,
@@ -337,6 +339,8 @@ export default function ScoutingPage() {
           .order("name", { ascending: true });
 
         if (error) {
+          const cached=await getCachedScouts(cleanEventId);
+          if(cached){setScouts(cached.scouts as ScoutRow[]);return;}
           setScoutsError(error.message ?? String(error));
           return;
         }
@@ -344,6 +348,7 @@ export default function ScoutingPage() {
         const rows = ((data as any[]) ?? []) as ScoutRow[];
         const active = rows.filter((r) => r.is_active !== false);
         setScouts(active);
+        await cacheScouts(cleanEventId,active);
       } finally {
         setScoutsLoading(false);
       }
