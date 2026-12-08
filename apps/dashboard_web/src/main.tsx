@@ -805,7 +805,9 @@ function AdminGate({ children }: { children: JSX.Element }) {
 }
 
 function MemberGate({ children }: { children: JSX.Element }) {
-  const { loading, session, profile, profileError } = useMemberAuth();
+  const { loading, session, profile, profileError, refreshProfile } = useMemberAuth();
+  const {pick}=useLocalization();
+  const [retrying,setRetrying]=useState(false);
   const location = useLocation();
   if (loading) return <div className="app-loading">Loading G3 6740 Team Hub…</div>;
   if (!session) return <Navigate to="/login" state={{ from: location.pathname }} replace />;
@@ -813,7 +815,7 @@ function MemberGate({ children }: { children: JSX.Element }) {
     return (
       <div className="auth-page auth-single">
         <section className="auth-panel auth-form-panel">
-          <h1>Account unavailable</h1><p>{profileError || "This account is not an active G3 member."}</p>
+          <h1>{pick("Account verification incomplete","בדיקת החשבון לא הושלמה")}</h1><p>{pick("We could not finish checking your team profile. This message does not mean your account was disabled. Connect to the internet and retry; do not clear browser data or sign out if you have unsynced reports.","לא הצלחנו להשלים את בדיקת פרופיל הקבוצה. ההודעה אינה אומרת שהחשבון נחסם. התחברו לאינטרנט ולחצו ניסיון חוזר; אל תנקו נתוני דפדפן ואל תתנתקו אם יש דיווחים שטרם סונכרנו.")}</p>{profileError?<details><summary>{pick("Technical details","פרטים טכניים")}</summary><p>{profileError}</p></details>:null}<button className="hub-button" disabled={retrying} onClick={async()=>{setRetrying(true);try{await refreshProfile();}finally{setRetrying(false);}}}>{retrying?pick("Checking…","בודק…"):pick("Retry account check","ניסיון חוזר לבדיקת החשבון")}</button>
           <button className="hub-button" onClick={() => supabase.auth.signOut({ scope: "local" })}>Sign out</button>
         </section>
       </div>

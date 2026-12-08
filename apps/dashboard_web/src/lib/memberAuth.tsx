@@ -42,7 +42,7 @@ export function MemberAuthProvider({ children }: { children: React.ReactNode }) 
   const profileRef = useRef<MemberProfile | null>(null);
   const requestRef = useRef(0);
 
-  const loadProfile = async (activeSession: Session | null, clearExisting = false) => {
+  const loadProfile = async (activeSession: Session | null, _clearExisting = false) => {
     void reconcileAutoCheckout(activeSession?.user.id??null).catch(()=>{});
     const requestId = ++requestRef.current;
     setSession(activeSession);
@@ -60,16 +60,21 @@ export function MemberAuthProvider({ children }: { children: React.ReactNode }) 
       setLoading(false);
       return;
     }
-    if (clearExisting || profileRef.current?.id !== activeSession.user.id) {
+    if (profileRef.current?.id !== activeSession.user.id) {
+      setLoading(true);
       profileRef.current = null;
       setProfile(null);
     }
 
-    const { data, error } = await supabase
+    let result;
+    try { result = await supabase
       .from("team_members")
       .select("id,email,display_name,role,subteam,subteams,leader_subteams,active,must_change_password,language")
       .eq("id", activeSession.user.id)
+      .abortSignal(AbortSignal.timeout(12000))
       .maybeSingle();
+    } catch (error) { result = {data:null,error:{message:error instanceof Error?error.message:"Profile request failed"}}; }
+    const {data,error}=result;
 
     if (requestId !== requestRef.current) return;
     if (error) {
@@ -78,6 +83,8 @@ export function MemberAuthProvider({ children }: { children: React.ReactNode }) 
       return;
     }
     if (!data) {
+      profileRef.current = null;
+      setProfile(null);
       setProfileError("This account is not connected to an approved G3 team member.");
       setLoading(false);
       return;
@@ -89,8 +96,10 @@ export function MemberAuthProvider({ children }: { children: React.ReactNode }) 
   };
 
   const refreshProfile = async () => {
-    const { data } = await supabase.auth.getSession();
+    try { const { data, error } = await supabase.auth.getSession();
+    if(error)throw error;
     await loadProfile(data.session);
+    } catch {setProfileError("Unable to verify your session. Reconnect and retry.");setLoading(false);}
   };
 
   useEffect(() => {
@@ -98,7 +107,7 @@ export function MemberAuthProvider({ children }: { children: React.ReactNode }) 
     supabase.auth.getSession().then(async ({ data }) => {
       if (!alive) return;
       await loadProfile(data.session, true);
-    });
+    }).catch(()=>{if(alive){setProfileError("Unable to verify your session. Reconnect and retry.");setLoading(false);}});
 
     const { data: listener } = supabase.auth.onAuthStateChange((event, nextSession) => {
       window.setTimeout(async () => {
@@ -116,7 +125,10 @@ export function MemberAuthProvider({ children }: { children: React.ReactNode }) 
         else { if(event === "SIGNED_IN" && profileRef.current?.id !== nextSession?.user.id) void stopAutoCheckout().catch(()=>{}); await loadProfile(nextSession, event === "SIGNED_IN" && profileRef.current?.id !== nextSession?.user.id); }
       }, 0);
     });
+    const reconnect=()=>{void refreshProfile();};
+    window.addEventListener("online",reconnect);
     return () => {
+      window.removeEventListener("online",reconnect);
       alive = false;
       listener.subscription.unsubscribe();
     };
