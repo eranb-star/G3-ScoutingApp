@@ -158,7 +158,8 @@ async function withStore<T>(
       return;
     }
 
-    req.onsuccess = () => resolve(req.result as T);
+    let result: T;
+    req.onsuccess = () => { result = req.result as T; };
     req.onerror = () => reject(req.error);
 
     const close = () => {
@@ -166,9 +167,9 @@ async function withStore<T>(
         db.close();
       } catch {}
     };
-    tx.oncomplete = close;
-    tx.onerror = close;
-    tx.onabort = close;
+    tx.oncomplete = () => { close(); resolve(result); };
+    tx.onerror = () => { close(); reject(tx.error ?? new Error("Offline transaction failed")); };
+    tx.onabort = () => { close(); reject(tx.error ?? new Error("Offline transaction aborted")); };
   });
 }
 

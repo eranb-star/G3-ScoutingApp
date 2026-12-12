@@ -1,4 +1,4 @@
-const CACHE="g3-team-hub-shell-v2";
+const CACHE="g3-team-hub-shell-v3";
 const SHELL=["/","/index.html","/g3-assistant.png"];
 
 self.addEventListener("install",event=>{
@@ -15,11 +15,11 @@ self.addEventListener("fetch",event=>{
   const url=new URL(request.url);
   if(url.origin!==self.location.origin)return;
   if(request.mode==="navigate"){
-    event.respondWith(fetch(request).then(response=>{const copy=response.clone();caches.open(CACHE).then(cache=>cache.put("/index.html",copy));return response;}).catch(()=>caches.match("/index.html")));
+    event.respondWith(fetch(request,{signal:AbortSignal.timeout(6000)}).then(response=>{if(!response.ok)throw new Error("Navigation unavailable");return response;}).catch(()=>caches.match("/index.html")));
     return;
   }
   if(url.pathname.startsWith("/assets/")){
-    event.respondWith(fetch(request).then(response=>{const copy=response.clone();caches.open(CACHE).then(cache=>cache.put(request,copy));return response;}).catch(()=>caches.match(request)));
+    event.respondWith(caches.match(request).then(cached=>cached||fetch(request).then(response=>{if(response.ok){const copy=response.clone();caches.open(CACHE).then(cache=>cache.put(request,copy));}return response;})));
     return;
   }
   if(url.pathname.endsWith(".png")){

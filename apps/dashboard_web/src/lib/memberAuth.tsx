@@ -1,3 +1,4 @@
+import { clearOfflineAccess, readOfflineAccess } from "./offlineCompetitionAccess";
 import {stopAutoCheckout,reconcileAutoCheckout} from './autoCheckout';
 import { getQaTestSession } from "./qaTestSession";
 import { QaTestBanner } from "../components/QaTestAccounts";
@@ -83,12 +84,14 @@ export function MemberAuthProvider({ children }: { children: React.ReactNode }) 
       return;
     }
     if (!data) {
+      clearOfflineAccess();
       profileRef.current = null;
       setProfile(null);
       setProfileError("This account is not connected to an approved G3 team member.");
       setLoading(false);
       return;
     }
+    if (!data.active || data.must_change_password || (readOfflineAccess() && readOfflineAccess()?.memberId !== data.id)) clearOfflineAccess();
     // Admin-issued QA login does not use or change the account's temporary password.
     profileRef.current = { ...data, must_change_password: qa ? false : data.must_change_password } as MemberProfile;
     setProfile(profileRef.current);
@@ -96,7 +99,7 @@ export function MemberAuthProvider({ children }: { children: React.ReactNode }) 
   };
 
   const refreshProfile = async () => {
-    try { const { data, error } = await supabase.auth.getSession();
+    try { const { data, error } = await Promise.race([supabase.auth.getSession(), new Promise<never>((_, reject) => setTimeout(() => reject(new Error("Session check timed out")), 12000))]);
     if(error)throw error;
     await loadProfile(data.session);
     } catch {setProfileError("Unable to verify your session. Reconnect and retry.");setLoading(false);}
@@ -113,6 +116,7 @@ export function MemberAuthProvider({ children }: { children: React.ReactNode }) 
       window.setTimeout(async () => {
         if (!alive) return;
         if (event === "SIGNED_OUT") {
+          clearOfflineAccess();
           void stopAutoCheckout().catch(()=>{});
           // Remove private build drafts from shared workshop devices on explicit logout.
           try {
@@ -164,12 +168,18 @@ export function MemberAuthProvider({ children }: { children: React.ReactNode }) 
     [loading, session, profile, profileError]
   );
   // Drop mounted private results when identity, role or team scope changes.
-  const scopeKey=JSON.stringify([profile?.id,profile?.role,profile?.active,profile?.subteam,profile?.subteams,profile?.leader_subteams]);
-  return <MemberAuthContext.Provider value={value}><QaTestBanner /><Fragment key={scopeKey}>{children}</Fragment></MemberAuthContext.Provider>;
+  return <MemberAuthContext.Provider value={value}><QaTestBanner />{children}</MemberAuthContext.Provider>;
 }
 
 export function useMemberAuth() {
   const value = useContext(MemberAuthContext);
   if (!value) throw new Error("useMemberAuth must be used inside MemberAuthProvider");
   return value;
+}
+
+// Keep private online screens scoped without remounting an unsaved offline form on reconnect.
+export function MemberScopeBoundary({children}:{children:React.ReactNode}) {
+ const {profile}=useMemberAuth();
+ const key=JSON.stringify([profile?.id,profile?.role,profile?.active,profile?.subteam,profile?.subteams,profile?.leader_subteams]);
+ return <Fragment key={key}>{children}</Fragment>;
 }

@@ -1,3 +1,4 @@
+import OfflineCompetitionBoundary from "./components/OfflineCompetitionBoundary";
 import MechanicalToolsPage from './pages/MechanicalToolsPage';
 import FundraisingPage from './pages/FundraisingPage';
 import { useG3AssistAccess } from "./lib/useG3AssistAccess";
@@ -23,7 +24,7 @@ import "./teamHub.css";
 import "./mediaFeedback.css";
 import { supabase } from "./supabase";
 import { signOut as signOutAccount } from "./lib/auth";
-import { MemberAuthProvider, useMemberAuth } from "./lib/memberAuth";
+import { MemberAuthProvider, MemberScopeBoundary, useMemberAuth } from "./lib/memberAuth";
 import { ChangePasswordPage, LoginPage } from "./pages/AuthPages";
 import MembersAdminPage from "./pages/MembersAdminPage";
 import AdminDashboardPage from "./pages/AdminDashboardPage";
@@ -815,7 +816,7 @@ function MemberGate({ children }: { children: JSX.Element }) {
     return (
       <div className="auth-page auth-single">
         <section className="auth-panel auth-form-panel">
-          <h1>{pick("Account verification incomplete","בדיקת החשבון לא הושלמה")}</h1><p>{pick("We could not finish checking your team profile. This message does not mean your account was disabled. Connect to the internet and retry; do not clear browser data or sign out if you have unsynced reports.","לא הצלחנו להשלים את בדיקת פרופיל הקבוצה. ההודעה אינה אומרת שהחשבון נחסם. התחברו לאינטרנט ולחצו ניסיון חוזר; אל תנקו נתוני דפדפן ואל תתנתקו אם יש דיווחים שטרם סונכרנו.")}</p>{profileError?<details><summary>{pick("Technical details","פרטים טכניים")}</summary><p>{profileError}</p></details>:null}<button className="hub-button" disabled={retrying} onClick={async()=>{setRetrying(true);try{await refreshProfile();}finally{setRetrying(false);}}}>{retrying?pick("Checking…","בודק…"):pick("Retry account check","ניסיון חוזר לבדיקת החשבון")}</button>
+          <button className="hub-button" onClick={()=>window.dispatchEvent(new Event("g3-enter-offline"))}>{pick("Open prepared offline competition","פתיחת התחרות שהוכנה לאופליין")}</button><h1>{pick("Account verification incomplete","בדיקת החשבון לא הושלמה")}</h1><p>{pick("We could not finish checking your team profile. This message does not mean your account was disabled. Connect to the internet and retry; do not clear browser data or sign out if you have unsynced reports.","לא הצלחנו להשלים את בדיקת פרופיל הקבוצה. ההודעה אינה אומרת שהחשבון נחסם. התחברו לאינטרנט ולחצו ניסיון חוזר; אל תנקו נתוני דפדפן ואל תתנתקו אם יש דיווחים שטרם סונכרנו.")}</p>{profileError?<details><summary>{pick("Technical details","פרטים טכניים")}</summary><p>{profileError}</p></details>:null}<button className="hub-button" disabled={retrying} onClick={async()=>{setRetrying(true);try{await refreshProfile();}finally{setRetrying(false);}}}>{retrying?pick("Checking…","בודק…"):pick("Retry account check","ניסיון חוזר לבדיקת החשבון")}</button>
           <button className="hub-button" onClick={() => supabase.auth.signOut({ scope: "local" })}>Sign out</button>
         </section>
       </div>
@@ -941,7 +942,7 @@ function AppShell() {
 
 const appRouter = createBrowserRouter([{path: "*", element:
       <AdminProvider>
-        <LocalizationProvider><MemberAuthProvider><AppShell /></MemberAuthProvider></LocalizationProvider>
+        <LocalizationProvider><MemberAuthProvider><OfflineCompetitionBoundary><MemberScopeBoundary><AppShell /></MemberScopeBoundary></OfflineCompetitionBoundary></MemberAuthProvider></LocalizationProvider>
       </AdminProvider>
 }]);
 ReactDOM.createRoot(document.getElementById("root")!).render(

@@ -24,6 +24,12 @@ jobs:
         run: npm run build
       - name: Verify public privacy and isolated review boundaries
         run: node scripts/test-store-preparation.mjs
+      - name: Verify competition offline continuation
+        run: |
+          node scripts/test-offline-competition.mjs
+          node scripts/test-member-profile-recovery.mjs
+          node scripts/test-scouting-pack.mjs
+          node scripts/test-competition-schedule.mjs
       - name: Install isolated SQL test engine
         run: npm install --prefix "$RUNNER_TEMP/g3-sql" --no-save @electric-sql/pglite@0.5.8
       - name: Local-only engineering and lifecycle acceptance

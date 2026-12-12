@@ -104,17 +104,17 @@ function offlineLikelyFromErrorMessage(msg: string) {
   );
 }
 
-export default function ScoutingPage() {
+export default function ScoutingPage({ offlineAccess }: { offlineAccess?: { memberId: string; name: string; eventId: string } } = {}) {
   const { pick, direction } = useLocalization();
   const isNarrow = useIsNarrow(600);
-  const { profile } = useMemberAuth();
+  const { profile, profileError, loading: memberLoading } = useMemberAuth();
   const [params] = useSearchParams();
 
   // =====================
   // Event + Template
   // =====================
   const [events, setEvents] = useState<EventRow[]>([]);
-  const [eventId, setEventId] = useState<string>(() => params.get("event_id") ?? localStorage.getItem("g3_event_id") ?? "");
+  const [eventId, setEventId] = useState<string>(() => offlineAccess?.eventId ?? params.get("event_id") ?? localStorage.getItem("g3_event_id") ?? "");
   const [template, setTemplate] = useState<any>(null);
   const [templateLoading, setTemplateLoading] = useState(false);
   const [templateError, setTemplateError] = useState<string>("");
@@ -166,6 +166,7 @@ export default function ScoutingPage() {
   const syncInflight = useRef<Promise<void> | null>(null);
 
   useEffect(() => {
+    if (offlineAccess) { void getCompetitionSnapshot(offlineAccess.eventId).then(c => setEvents(c?.event ? [c.event] : [])); return; }
     void supabase.from("events").select("id,name,location,start_date").eq("active", true).order("start_date", { ascending: false })
       .then(async ({ data, error }) => {
         if (!error && data?.length) { setEvents(data as EventRow[]); return; }
@@ -176,6 +177,7 @@ export default function ScoutingPage() {
   }, [eventId]);
 
   useEffect(() => {
+    if (offlineAccess) { setScoutName(offlineAccess.name); setScoutLocked(true); return; }
     if (!profile?.display_name) return;
     setScoutName(profile.display_name);
     setScoutLocked(true);
@@ -184,6 +186,7 @@ export default function ScoutingPage() {
   }, [profile?.display_name]);
 
   useEffect(() => {
+    if (offlineAccess) { void getCompetitionSnapshot(offlineAccess.eventId).then(c => setAssignments((c?.assignments ?? []).filter(a => a.member_id === offlineAccess.memberId))); return; }
     if (!eventId || !profile?.id) { setAssignments([]); return; }
     void supabase.from("competition_assignments").select("id,match_id,member_id,role,status")
       .eq("event_id", eventId).eq("member_id", profile.id).like("role", "scout_%")
@@ -213,6 +216,7 @@ export default function ScoutingPage() {
   // Background sync queued scout entries when back online
   // =====================
   const syncQueuedNow = async () => {
+    if (offlineAccess || memberLoading || profileError || !profile?.active || profile.must_change_password) return;
     if (syncInflight.current) return syncInflight.current;
 
     syncInflight.current = (async () => {
@@ -236,6 +240,7 @@ export default function ScoutingPage() {
       let sent = 0;
 
       for (const entry of queued) {
+        if (entry.data?._offline_member_id && entry.data._offline_member_id !== profile.id) continue;
         if (typeof navigator !== "undefined" && navigator.onLine === false) break;
 
         try {
@@ -310,7 +315,7 @@ export default function ScoutingPage() {
       clearInterval(interval);
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [offlineQueuedCount]);
+  }, [offlineQueuedCount, profile?.id, offlineAccess]);
 
   // ✅ If sync emptied the queue, clear stale "Saved offline..." message
   useEffect(() => {
@@ -329,6 +334,7 @@ export default function ScoutingPage() {
       setScoutsError("");
       if (!cleanEventId) return;
 
+      if (offlineAccess || !navigator.onLine) { const c = await getCachedScouts(cleanEventId); setScouts((c?.scouts ?? []) as ScoutRow[]); return; }
       setScoutsLoading(true);
       try {
         // NOTE: adjust table name if yours differs
@@ -371,6 +377,7 @@ export default function ScoutingPage() {
 
       if (!cleanEventId) return;
 
+      if (offlineAccess || !navigator.onLine) { const c = await getCachedTemplate(cleanEventId); setTemplate(c?.schema ?? null); if (!c?.schema) setTemplateError(pick("No saved form. Prepare online first.","אין טופס שמור. יש להכין עם אינטרנט תחילה.")); return; }
       setTemplateLoading(true);
       try {
         const { data, error } = await supabase
@@ -450,6 +457,7 @@ export default function ScoutingPage() {
 
       if (!cleanEventId) return;
 
+      if (offlineAccess || !navigator.onLine) { const c = await getCachedMatches(cleanEventId); setMatches((c?.matches ?? []) as MatchRow[]); return; }
       setMatchesLoading(true);
       try {
         const { data, error } = await supabase
@@ -546,6 +554,7 @@ export default function ScoutingPage() {
 
       if (!matchId) return;
 
+      if (offlineAccess || !navigator.onLine) { const c = await getCachedMatchTeams(matchId); setMatchTeams(c?.teams ?? []); return; }
       setMatchTeamsLoading(true);
       try {
         const { data, error } = await supabase
@@ -660,12 +669,18 @@ export default function ScoutingPage() {
         created_at,
         data: {
           ...values,
+          _offline_member_id: offlineAccess?.memberId ?? profile?.id,
           match_id: matchId,
           scout_name: scoutName.trim(), // saved inside JSON for now (no DB change needed)
         },
         notes: values.notes ?? null,
       };
 
+      if (offlineAccess || !navigator.onLine) {
+        try { await enqueueScoutEntry(row); const n = await getQueuedScoutEntryCount(); setOfflineQueuedCount(n); setSaveMsg(pick(`Saved on this device (${n} waiting to sync).`, `נשמר במכשיר (${n} ממתינים לסנכרון).`)); setValues(prev => ({team_number:prev.team_number,notes:""})); }
+        catch { setSaveMsg(pick("Device save failed. Keep this form open and retry.","השמירה במכשיר נכשלה. השאירו את הטופס פתוח ונסו שוב.")); }
+        return;
+      }
       // idempotent upsert
       const { error } = await supabase
         .from("scout_entries")
@@ -721,7 +736,7 @@ export default function ScoutingPage() {
     <main dir={direction} className="scouting-command-page" style={{ padding: isNarrow ? 10 : 16, maxWidth: 1020, boxSizing: "border-box", minWidth: 0 }}>
       <header className="scouting-command-hero">
         <div><span>{pick("G3 6740 · MATCH OPERATIONS", "G3 6740 · סקאוטינג משחק")}</span><h1>{pick("Scout the match", "סקאוטינג משחק")}</h1><p>{pick("One assignment, one team, one clear report.", "שיבוץ אחד, קבוצה אחת, דיווח ברור.")}</p></div>
-        <div className="scouting-sync-state"><b>{navigator.onLine ? pick("LIVE", "מחובר") : pick("OFFLINE", "ללא חיבור")}</b><small>{offlineQueuedCount ? pick(`${offlineQueuedCount} waiting to sync`, `${offlineQueuedCount} דיווחים ממתינים לסנכרון`) : pick("All reports synchronized", "כל הדיווחים סונכרנו")}</small></div>
+        <div className="scouting-sync-state"><b>{!offlineAccess && navigator.onLine ? pick("LIVE", "מחובר") : pick("OFFLINE", "ללא חיבור")}</b><small>{offlineQueuedCount ? pick(`${offlineQueuedCount} waiting to sync`, `${offlineQueuedCount} דיווחים ממתינים לסנכרון`) : pick("All reports synchronized", "כל הדיווחים סונכרנו")}</small></div>
       </header>
 
       {/* Soft offline info banner */}
@@ -746,6 +761,7 @@ export default function ScoutingPage() {
         <div style={{ fontWeight: 900, marginBottom: 6 }}>{pick("Select Event", "בחירת אירוע")}</div>
         <div style={{ width: "100%", maxWidth: 520 }}>
           <select
+            disabled={Boolean(offlineAccess)}
             value={eventId}
             onChange={(e) => {
               const v = e.target.value;
@@ -763,7 +779,7 @@ export default function ScoutingPage() {
       {!eventId && <div style={{ opacity: 0.8 }}>{pick("Choose an event to load its form and matches.","בחרו אירוע כדי לטעון את הטופס והמשחקים.")}</div>}
 
       {/* SCOUT PICKER (picklist only — no manual “previous scout name” UI) */}
-      {eventId && !profile && (
+      {eventId && !profile && !offlineAccess && (
         <div style={{ marginBottom: 14, maxWidth: 520 }}>
           <div style={{ fontWeight: 900, marginBottom: 6 }}>{pick("Choose your name (locked to this device)","בחרו את השם שלכם (ננעל למכשיר)")}</div>
 
