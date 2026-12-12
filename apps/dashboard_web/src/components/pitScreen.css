@@ -17,3 +17,11 @@
 .pit-screen{height:calc(100dvh - 62px);min-height:0}.pit-controls>*{flex-shrink:0}.pit-team-results{flex:0 0 auto;min-height:70px;max-height:240px}.pit-team-results button{min-height:48px}
 .pit-controls header{position:sticky;top:-22px;background:#fff8fd;z-index:1;padding-block:12px}.pit-control-links a{background:#c9007a;color:white;padding:12px;border-radius:10px;text-decoration:none;font-weight:700}
 @media(max-width:700px){.pit-toolbar{display:grid;grid-template-columns:1fr 1fr;padding:8px;min-height:100px}.pit-toolbar button,.pit-toolbar a{padding:10px;font-size:13px;justify-content:center}.pit-screen{height:calc(100dvh - 100px);overflow:auto}.pit-body{min-height:420px}.pit-controls{inset:8px;width:calc(100% - 16px)}.pit-team-results{max-height:220px}}
+
+/* Rows keep their natural height; pagination adapts to the measured space. */
+.pit-match-list{overflow:auto;min-height:0}.pit-match-list>header{flex:0 0 auto;min-height:54px;line-height:1.3}.pit-match-row{flex:0 0 auto;min-height:108px;padding:14px 18px;line-height:1.35;grid-template-columns:minmax(0,1fr) minmax(0,1.5fr) minmax(0,.8fr)}
+.pit-match-row>div{min-width:0}.pit-row-teams{gap:10px}.pit-row-teams>span{gap:12px;line-height:1.35;flex-wrap:wrap}.pit-match-row small{line-height:1.45;display:block}.pit-row-result{overflow-wrap:anywhere}.pit-row-result>b{display:inline-block;line-height:1.4}.pit-masthead,.pit-title,.pit-status{flex-shrink:0}
+@media(max-width:700px){.pit-match-row{min-height:88px;padding:10px 8px;grid-template-columns:minmax(0,1fr) minmax(0,1.3fr) minmax(0,.75fr)}.pit-row-teams>span{gap:7px}.pit-row-teams{gap:7px}.pit-match-list>header{min-height:44px;padding:10px}.pit-row-result{font-size:14px}}
+@media(min-width:701px) and (max-height:650px){.pit-screen{gap:8px;padding:12px 20px}.pit-masthead{padding-bottom:8px}.pit-masthead time{font-size:28px}.pit-title h1{font-size:44px;margin:4px 0}.pit-title p{font-size:16px}.pit-ranking{padding:6px 16px}.pit-ranking strong{font-size:32px}.pit-masthead small{display:none}}
+
+.pit-feature{overflow:auto}.pit-feature>*{flex-shrink:0}
