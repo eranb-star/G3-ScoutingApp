@@ -70,15 +70,15 @@ const checks = [
   ["Offline match control is limited to authorized pit operators", competition.includes('canControl=isAdmin||myAssignments.some(x=>x.role==="pit_crew")') && competition.includes("if(!canControl||!next")],
   ["Offline competition changes synchronize on reconnect", competition.includes("flushOfflineChanges") && offlineDb.includes("competitionMutations")],
   ["Web application shell is available offline", serviceWorker.includes('request.mode==="navigate"') && serviceWorker.includes('caches.match("/index.html")')],
-  ["Pit display uses the prepared competition cache", pitDisplay.includes("getCompetitionSnapshot") && pitDisplay.includes("applyOffline")],
-  ["Pit display follows the manual active match", pitDisplay.includes("getCompetitionCommand") && pitDisplay.includes("commandMatchId")],
-  ["Pit display clearly identifies cached data", pitDisplay.includes("OFFLINE PIT COMMAND") && pitDisplay.includes("prepared offline command pack")],
+  ["Pit display uses the prepared competition cache", pitDisplay.includes("getCompetitionSnapshot") && pitDisplay.includes("getPitCache") && pitDisplay.includes("fallbackPitData")],
+  ["Pit display follows explicit public display settings", read("src/components/PitStudio.tsx").includes("set_pit_display_settings") && read("src/components/PitScreen.tsx").includes("m.key===settings.match")],
+  ["Pit display clearly identifies cached data", read("src/components/PitScreen.tsx").includes("Saved copy") && read("src/components/PitScreen.tsx").includes("data.fetchedAt")],
   ["Only one competition controller can hold a live lease", realtimeCompetition.includes("lease_expires_at") && realtimeCompetition.includes("controller_device_id=target_device")],
   ["Active match changes are validated against the event", realtimeCompetition.includes("Match does not belong to this event")],
   ["Competition command state is distributed through Realtime", realtimeCompetition.includes("alter publication supabase_realtime add table public.competition_command_state") && competition.includes("postgres_changes")],
   ["Prepared competition devices publish readiness", realtimeCompetition.includes("competition_device_readiness") && competition.includes("matches_count:nextMatches.length")],
   ["TBA synchronization records schedule freshness", tbaSync.includes("scheduleFingerprint") && tbaSync.includes("schedule_synced_at")],
-  ["Pit display follows shared online command state", pitDisplay.includes('from("competition_command_state")') && pitDisplay.includes("active_match_id")],
+  ["Pit display follows shared online command state", read("src/components/PitStudio.tsx").includes("competition_command_state") && read("src/components/PitStudio.tsx").includes("settingsRevision")],
 ];
 
 for (const [name, passed] of checks) {

@@ -299,6 +299,16 @@ export async function getCompetitionSnapshot(event_id: string): Promise<Competit
   return row ?? null;
 }
 
+// A separate key preserves scouting packs and pending reports when public display data refreshes.
+export type PitCache = {event_id:string; data:import('./pitDisplay').PitData; media?:{name:string;blob:Blob}[]};
+export async function getPitCache(eventId:string):Promise<PitCache|null>{
+  return (await withStore<PitCache|undefined>('competitionCache','readonly',store=>store.get(`pit:${eventId}`)))??null;
+}
+export async function savePitCache(eventId:string,data:import('./pitDisplay').PitData,media?:PitCache['media']){
+  const old=await getPitCache(eventId);
+  await withStore<void>('competitionCache','readwrite',store=>store.put({event_id:`pit:${eventId}`,data,media:media??old?.media??[]}));
+}
+
 export async function saveCompetitionCommand(state: CompetitionCommandState): Promise<void> {
   await withStore<void>("competitionCommand", "readwrite", store => store.put(state));
 }

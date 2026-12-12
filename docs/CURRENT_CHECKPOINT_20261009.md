@@ -1,3 +1,7 @@
+## Public pit display — 12 December 2026
+
+Owner approved the final configurable public pit design and implementation. New shared online/offline presentation and controls implemented locally: searchable event teams, guest/pin/home, all-match pagination, explicit match, carousel, public results/rankings, local media and per-device preparation. Private briefings/student assignments removed from public screen only. Additive command metadata/RPC and authenticated pit-display-data service deployed; no match/report/attendance rows changed. Local build, focused data/SQL/offline tests and synthetic desktop/mobile browser inspection passed. Website deployment and actual TBA/cross-device production acceptance still pending. See [scope, evidence and limitations](PIT_DISPLAY_20261212.md). Do not claim production UI complete before release evidence is appended.
+
 ## Competition offline reopening — 12 December 2026
 
 The prior profile/display release a2c26ac is confirmed Production / Current / Ready at Vercel deployment 2LrHvteDFhY2jNeES2AWFkUxThva, g3-6740.com. The older verification-pending statement below is superseded.
