@@ -52,3 +52,6 @@
 
 /* Local ranking drill-down preserves the mounted list and its scroll/page. */
 .pit-ranking-background{visibility:hidden;pointer-events:none}.pit-team-detail{position:absolute;inset:0 0 auto;z-index:1}.pit-rank-row[role=button]{cursor:pointer}.pit-rank-row[role=button]:hover{background:#fce1f1}.pit-rank-row[role=button]:focus-visible{outline:3px solid #b90072;outline-offset:-3px}.pit-rank-hint{display:block;color:#75546c;font-size:12px;margin-top:3px}.pit-toolbar .pit-back-rankings{background:#ed008c;box-shadow:inset 0 0 0 2px #ff9cd8}
+
+/* Keep reconnect status legible on phones without overlaying the match list. */
+.pit-status{font-size:12px;line-height:1.4;flex-shrink:0}.pit-status>span{overflow-wrap:anywhere}@media(max-width:700px){.pit-status{font-size:12px;gap:3px;flex-direction:column;align-items:flex-start}}

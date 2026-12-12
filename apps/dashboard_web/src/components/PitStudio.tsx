@@ -12,6 +12,8 @@ export default function PitStudio({initialData,localOnly=false,onExit}:{initialD
   const [data,setData]=useState(initialData),[settings,setSettings]=useState(()=>readPitSettings(initialData.eventId));
   const [open,setOpen]=useState(new URLSearchParams(location.search).has('manage')),[query,setQuery]=useState(''),[chosen,setChosen]=useState(settings.team);
   const [message,setMessage]=useState(''),[busy,setBusy]=useState(false),[connected,setConnected]=useState(false),[step,setStep]=useState(0);
+  const [syncing,setSyncing]=useState(false),[syncIssue,setSyncIssue]=useState('');
+  const dataRef=useRef(initialData);
   const [detailTeam,setDetailTeam]=useState<number|null>(null),[detailStep,setDetailStep]=useState(0);
   const detailRef=useRef<number|null>(null),returnFocus=useRef<HTMLElement|null>(null);
   function openTeamMatches(team:number){returnFocus.current=document.activeElement instanceof HTMLElement?document.activeElement:null;detailRef.current=team;setDetailTeam(team);setDetailStep(0);setOpen(false);}
@@ -33,31 +35,37 @@ export default function PitStudio({initialData,localOnly=false,onExit}:{initialD
   function selectTeam(team:number){change({mode:'team',team,pinned:true,guestUntil:null,paused:true});setChosen(team);setStep(0);setOpen(false);}
   useEffect(()=>setStep(0),[settings.mode,settings.team,settings.match,settings.today,settings.eventView,rankingLayout]);
   async function refresh(follow=false){
-    if(localOnly||!navigator.onLine){if(follow)setMessage(p('Internet is required. Your local display is unchanged.','נדרש אינטרנט. התצוגה המקומית לא השתנתה.'));return;}
-    if(loading.current&&!follow)return;
+    if(!navigator.onLine){if(follow)setMessage(p('Internet is required. Your local display is unchanged.','נדרש אינטרנט. התצוגה המקומית לא השתנתה.'));return;}
+    if(loading.current)return;
     const version=editVersion.current;
-    loading.current=true;
+    loading.current=true;setSyncing(true);setSyncIssue('');
     try{
-      const {data:payload,error}=await supabase.functions.invoke('pit-display-data',{body:{event_id:eventId}});
+      if(localOnly&&!readOfflineAccess())throw new Error('offline-access');
+      const controller=new AbortController(),timeout=setTimeout(()=>controller.abort(),20000);
+      const {data:payload,error}=await supabase.functions.invoke('pit-display-data',{body:{event_id:eventId},signal:controller.signal}).finally(()=>clearTimeout(timeout));
       if(error||!payload?.data)throw new Error('refresh');
-      setData(payload.data);setConnected(!payload.stale);await savePitCache(eventId,payload.data);
-      if(payload.settingsRevision)setSharedStamp(payload.settingsRevision);
-      if(payload.settings&&(follow||payload.settingsRevision!==revision.current)&&version===editVersion.current&&detailRef.current===null){
+      if(payload.data.eventId!==eventId||!Array.isArray(payload.data.matches)||!Array.isArray(payload.data.rankings)||!Array.isArray(payload.data.teams)||!Number.isFinite(Date.parse(payload.data.fetchedAt)))throw new Error('invalid-data');
+      if(localOnly&&!readOfflineAccess())throw new Error('offline-access');
+      if(Date.parse(payload.data.fetchedAt)<Date.parse(dataRef.current.fetchedAt))throw new Error('older-data');
+      dataRef.current=payload.data;setData(payload.data);setConnected(!payload.stale);
+      try{await savePitCache(eventId,payload.data);}catch{setSyncIssue(p('Updated on screen; device save failed','מעודכן במסך; השמירה במכשיר נכשלה'));}
+      if(!localOnly&&payload.settingsRevision)setSharedStamp(payload.settingsRevision);
+      if(!localOnly&&payload.settings&&(follow||payload.settingsRevision!==revision.current)&&version===editVersion.current&&detailRef.current===null){
         if(follow||!dirty.current){const s=normalizeSettings(payload.settings);setSettings(s);setChosen(s.team);setStep(0);savePitSettings(eventId,s);revision.current=payload.settingsRevision;dirty.current=false;localStorage.removeItem(`g3_pit_local_${eventId}`);setFollowing(true);if(follow)setMessage(p('Shared settings received. This screen will follow future updates while online.','ההגדרות המשותפות התקבלו. המסך יקבל עדכונים נוספים כל עוד הוא מחובר לאינטרנט.'));}
       }else if(follow&&!payload.settings)setMessage(p('No shared display has been published for this event yet.','עדיין לא פורסמה תצוגה משותפת לאירוע הזה.'));
       return payload.data as PitData;
-    }catch{setConnected(false);if(follow)setMessage(p('Could not receive shared settings. Check the connection and try again.','לא ניתן לקבל את ההגדרות המשותפות. בדקו את החיבור ונסו שוב.'));}finally{loading.current=false;}
+    }catch{setConnected(false);setSyncIssue(p('Update unavailable · retrying automatically','העדכון לא זמין · ניסיון חוזר אוטומטי'));if(follow)setMessage(p('Could not receive shared settings. Check the connection and try again.','לא ניתן לקבל את ההגדרות המשותפות. בדקו את החיבור ונסו שוב.'));}finally{loading.current=false;setSyncing(false);}
   }
   useEffect(()=>{
     let disposed=false;
-    void getPitCache(eventId).then(c=>{if(c&&!disposed){setData(c.data);setMedia(c.media??[]);}}).finally(()=>{if(!disposed)void refresh();});
+    void getPitCache(eventId).then(c=>{if(c&&!disposed){dataRef.current=c.data;setData(c.data);setMedia(c.media??[]);}}).finally(()=>{if(!disposed)void refresh();});
     if(!localOnly)void supabase.rpc('can_control_competition',{target_event:eventId}).then(({data})=>{if(!disposed)setAllowed(Boolean(data));});
     const timer=setInterval(()=>void refresh(),60000);
-    const off=()=>setConnected(false),on=()=>void refresh(),local=()=>{if(!dirty.current)setSettings(readPitSettings(eventId));};
-    window.addEventListener('offline',off);window.addEventListener('online',on);window.addEventListener('storage',local);
+    const off=()=>setConnected(false),on=()=>void refresh(),visible=()=>{if(document.visibilityState==='visible')void refresh();},local=()=>{if(!dirty.current)setSettings(readPitSettings(eventId));};
+    document.addEventListener('visibilitychange',visible);window.addEventListener('offline',off);window.addEventListener('online',on);window.addEventListener('storage',local);
     let channel:ReturnType<typeof supabase.channel>|null=null;
     if(!localOnly)channel=supabase.channel(`pit-public-${eventId}`).on('postgres_changes',{event:'UPDATE',schema:'public',table:'competition_command_state',filter:`event_id=eq.${eventId}`},()=>void refresh()).subscribe();
-    return()=>{disposed=true;clearInterval(timer);window.removeEventListener('offline',off);window.removeEventListener('online',on);window.removeEventListener('storage',local);if(channel)void supabase.removeChannel(channel);};
+    return()=>{disposed=true;clearInterval(timer);document.removeEventListener('visibilitychange',visible);window.removeEventListener('offline',off);window.removeEventListener('online',on);window.removeEventListener('storage',local);if(channel)void supabase.removeChannel(channel);};
   },[eventId,localOnly]);
   useEffect(()=>{const rows=media.map(m=>({url:URL.createObjectURL(m.blob),type:m.blob.type,name:m.name}));setUrls(rows);return()=>rows.forEach(r=>URL.revokeObjectURL(r.url));},[media]);
   async function publish(){setBusy(true);try{
@@ -77,7 +85,7 @@ export default function PitStudio({initialData,localOnly=false,onExit}:{initialD
   }catch(e){setMessage(p('Preparation failed: ','ההכנה נכשלה: ')+(e instanceof Error?e.message:String(e)));}finally{setBusy(false);}}
   const results=data.teams.filter(t=>`${t.number} ${t.name}`.toLowerCase().includes(query.trim().toLowerCase())).sort((a,b)=>(a.number===settings.home?-1:b.number===settings.home?1:a.number-b.number));
   const pageBy=(delta:number)=>detailTeam!==null?setDetailStep(v=>Math.max(0,v+delta)):setStep(v=>settings.mode==='carousel'?v+delta:Math.max(0,v+delta));
-  return <div className="pit-studio"><div aria-hidden={detailTeam!==null} className={detailTeam!==null?'pit-ranking-background':undefined}><PitScreen data={data} settings={{...settings,rankingLayout}} connected={connected} step={step} media={urls} onSelectTeam={openTeamMatches}/></div>{detailTeam!==null&&<div className="pit-team-detail"><PitScreen data={data} settings={{...settings,mode:'team',team:detailTeam,pinned:true,guestUntil:null,today:false,paused:true}} connected={connected} step={detailStep}/></div>}<nav className="pit-toolbar" dir={he?'rtl':'ltr'} aria-label={p('Pit navigation','ניווט בתצוגת פיט')}>
+  return <div className="pit-studio"><div aria-hidden={detailTeam!==null} className={detailTeam!==null?'pit-ranking-background':undefined}><PitScreen data={data} settings={{...settings,rankingLayout}} connected={connected} syncStatus={syncing?p('Syncing…','מסנכרן…'):syncIssue} step={step} media={urls} onSelectTeam={openTeamMatches}/></div>{detailTeam!==null&&<div className="pit-team-detail"><PitScreen data={data} settings={{...settings,mode:'team',team:detailTeam,pinned:true,guestUntil:null,today:false,paused:true}} connected={connected} syncStatus={syncing?p('Syncing…','מסנכרן…'):syncIssue} step={detailStep}/></div>}<nav className="pit-toolbar" dir={he?'rtl':'ltr'} aria-label={p('Pit navigation','ניווט בתצוגת פיט')}>
       {detailTeam!==null&&<button className="pit-back-rankings" onClick={closeTeamMatches}>{p('Back to rankings','חזרה לדירוג')}</button>}
       {onExit?<button onClick={onExit}>{p('Back to competition','חזרה לתחרות')}</button>:<NavLink to="/competition">{p('Competition center','מרכז התחרות')}</NavLink>}
       {detailTeam===null&&<button onClick={()=>setOpen(true)}>{p('Choose team / settings','בחירת קבוצה / הגדרות')}</button>}
