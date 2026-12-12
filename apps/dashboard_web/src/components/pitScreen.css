@@ -10,3 +10,10 @@
 
 
 .pit-row-result>b{white-space:nowrap}
+
+/* Keep navigation visible and prevent the team list shrinking out of the controls. */
+.pit-toolbar{position:absolute;bottom:0;inset-inline:0;min-height:62px;padding:8px 16px;display:flex;justify-content:center;gap:8px;background:#24112c;border-top:1px solid #ffffff40;z-index:2}
+.pit-toolbar a{display:flex;align-items:center;background:#c9007a;color:white;text-decoration:none;border-radius:10px;padding:12px 18px;font-weight:700}
+.pit-screen{height:calc(100dvh - 62px);min-height:0}.pit-controls>*{flex-shrink:0}.pit-team-results{flex:0 0 auto;min-height:70px;max-height:240px}.pit-team-results button{min-height:48px}
+.pit-controls header{position:sticky;top:-22px;background:#fff8fd;z-index:1;padding-block:12px}.pit-control-links a{background:#c9007a;color:white;padding:12px;border-radius:10px;text-decoration:none;font-weight:700}
+@media(max-width:700px){.pit-toolbar{display:grid;grid-template-columns:1fr 1fr;padding:8px;min-height:100px}.pit-toolbar button,.pit-toolbar a{padding:10px;font-size:13px;justify-content:center}.pit-screen{height:calc(100dvh - 100px);overflow:auto}.pit-body{min-height:420px}.pit-controls{inset:8px;width:calc(100% - 16px)}.pit-team-results{max-height:220px}}
