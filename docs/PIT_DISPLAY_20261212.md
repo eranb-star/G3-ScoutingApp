@@ -46,3 +46,13 @@ Tested current released UI in an isolated localhost fixture with actual OfflineC
 
 ## Adaptive match row correction — 12 December
 Owner screenshot showed row overlap and clipping. Replaced forced five compressed flex rows with natural-height rows and ResizeObserver page capacity based on actual list/header/row size. Row content keeps explicit line-height and spacing; no shrinking below content. Short viewports compact headings; oversized feature content can scroll rather than clip. Synthetic checks1144x600,390x844 and760x440: whole rows, list scrollHeight equals clientHeight, repeated next pages and resizing retain correct capacity. Source tests/CI/release status recorded in checkpoint.
+
+Adaptive row release: source983b49c, isolated912f6f1, TypeScript passed, CI448 passed48983747134, Vercel preview6J9mbDzU1ZoFrBNzc9ZYzdWmctHm Ready. Promotion requires owner OTP at Verify Your Identity; production acceptance pending.
+
+Adaptive row production acceptance16:16 Israel: owner verified; ECR9q34hytsaa4kbE1JihdHghFmM Ready on g3-6740.com,912f6f1. Actual6740 PM6/QM2 and QM11/QM18, five-digit team numbers, screenshot1144x600 and390x844 verified. List client/scroll329/329 desktop and297/297 mobile; individual row client/scroll107/107 and87/87 respectively. Manual next1/7->2/7 works. No production attendance/scouting changes.
+
+## Compact schedule-first layout — 12 December 2026
+
+Owner requested more matches in fullscreen and adaptation to window/phone. Team spotlight now uses a compact identity/rank header, thin next-match status strip, and full-width schedule; the oversized empty next-match card is removed. Measured pagination allows up to10 natural-height rows. Match-detail mode remains available. Same renderer serves saved offline data; storage/auth/data paths are unchanged.
+
+Local TypeScript passed. Internal-browser synthetic saved-data checks:1920x1080 shows9 rows,1144x600 shows3,390x844 shows5; list content fits without overlap and mobile next/previous works. Counts depend on actual content and available height. Physical phone/fullscreen hardware acceptance is not claimed. Production release pending.
