@@ -66,3 +66,17 @@ Added Team rankings to the display-mode selector (above team search): rank-sorte
 Controls now distinguish local control and receiving shared settings, show last published timestamp, explicit no-settings/network-failure feedback and a publish success explanation. Publish targets online followers for the same event, not local-only screens; no individual delivery acknowledgement is claimed. Release control is renamed and placed under advanced controls, with two-minute expiry explanation. Manual paging/media remain local. Concurrent local edits prevent an in-flight settings fetch from overwriting the newer selection. Status messages scroll into view.
 
 TypeScript and focused pit data/settings tests passed. Isolated browser mocked-service acceptance: no shared settings, ranking publish, local mode change, follow restoring published rankings, release, explicit fetch failure and saved local-only ranking display at390x844. No production attendance/scouting changes. Physical independent-device/airplane-mode acceptance remains separate. Deployment pending.
+
+## Pit rankings and control clarity awaiting publication — 12 December 2026
+
+Source3e858d9; isolated releaseb51d2aa. TypeScript, focused pit tests and synthetic browser publish/follow/release/failure/mobile/local-only rankings passed. CI450 passed (https://github.com/eranb-star/G3-ScoutingApp/actions/runs/48987935469), preview6qnQcJZJQ1nZYK8HxcNGDvn8L2cC Ready. Production promotion is blocked only by Vercel Verify Your Identity in internal tab2. Resume after owner OTP; verify production rebuild/current, actual36-team ranking table/paging, and shared controls. Production remains643a025 until completion. No database/permission/attendance changes; no APK. Details in PIT_DISPLAY_20261212.md.
+
+## Pit rankings and control clarity deployed — 12 December 2026
+
+Source3e858d9; isolated releaseb51d2aa. CI450 passed (https://github.com/eranb-star/G3-ScoutingApp/actions/runs/48987935469). Owner verified; Production SykguHK4NQsbQgV99G3B3Y3mqNFt Ready on g3-6740.com. Actual TBA36-team ranking table, next page, successful publish receipt, local change then Follow restoring published rankings and clear receipt verified. Restored shared team6740 display and released control; local preview left on rankings. Mobile390x844 shows8 ranking rows without overflow (list580/580). Prior synthetic missing-shared/network-failure/local-only checks and TypeScript passed. No database/permission/attendance changes, no APK. Refresh online and repeat preparation for updated offline shell. Independent physical-device/airplane-mode acceptance remains separate. See PIT_DISPLAY_20261212.md.
+
+## Responsive ranking columns — 12 December 2026
+
+Ranking-only layout now uses3 columns at list width1400+,2 at800+,1 below; measured height sets rows per column. Read down each column then across (right-to-left Hebrew, left-to-right English). Compact64px rows preserve team number, rank, played count and two-line name with full-name title. Selected-team highlight retained. Match schedule layout, shared settings and offline storage unchanged.
+
+TypeScript passed. Synthetic saved/local-only36-team browser check:1920x1080 all36 in3x12 with rank ranges1–12/13–24/25–36 and correct RTL column positions;1144x600 two columns of4, next page starts9;390x844 one column of8. All list scrollHeight/clientHeight equal, no overlapping rows. Production publication pending; no new APK.
