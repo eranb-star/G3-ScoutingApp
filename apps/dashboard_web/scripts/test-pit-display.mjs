@@ -9,7 +9,7 @@ assert.equal(matches.length,4);assert.equal(matches[0].stage,'pm');assert.equal(
 assert.equal(p.hasResult(matches[1]),true,'0-0 is a published result');assert.equal(p.hasResult(matches[2]),false);assert.equal(n.score(-1),null);assert.equal(n.score(null),null);
 assert.equal(new Set(matches.map(m=>m.key)).size,4,'playoff sets stay separate');
 const data={matches,rankings:[],teams:[]};assert.equal(p.teamMatches(data,6740).length,4);assert.equal(p.teamMatches(data,999).length,0);assert.equal(p.nextTeamMatch(data,6740).key,'event_sf1m1','practice without results does not block competition matches');
-assert.deepEqual(n.normalizeRankings(null),[]);assert.deepEqual(n.normalizeRankings({rankings:[{team_key:'frc6740',rank:2,matches_played:5}]}),[{team:6740,rank:2,played:5}]);
+assert.deepEqual(n.normalizeRankings(null),[]);assert.deepEqual(n.normalizeRankings({rankings:[{team_key:'frc6740',rank:2,matches_played:5}]}),[{team:6740,rank:2,played:5,rankingScore:null,totalRankingPoints:null}]);
 assert.equal(p.normalizeSettings({seconds:1}).seconds,10);assert.equal(p.normalizeSettings({seconds:900}).seconds,60);assert.deepEqual(p.normalizeSettings({cards:[]}).cards,['team']);
 assert.match(p.pitTime(1796626800,'Asia/Jerusalem','en'),/\d{2}:\d{2}/);
 assert.equal(p.fallbackPitData({event_id:'e',matches:[{id:'id',match_type:'qm',match_number:1,result:{red_score:-1,blue_score:-1}}]}).matches[0].redScore,null);
@@ -18,3 +18,11 @@ console.log('PASS: team selection, unpublished/zero scores, practice/playoff ide
 assert.equal(p.normalizeSettings({mode:'event',eventView:'rankings'}).eventView,'rankings');
 assert.equal(p.normalizeSettings({eventView:'unknown'}).eventView,'schedule');
 assert.equal(p.normalizeSettings({mode:'event',eventView:'rankings'}).mode,'event','rankings remain compatible with the existing shared-settings RPC');
+
+const ranked={sort_order_info:[{name:'Avg Match'},{name:'Ranking Score'}],extra_stats_info:[{name:'Other'},{name:'Total Ranking Points'}],rankings:[{team_key:'frc6740',rank:27,matches_played:9,sort_orders:[194.44,1.56],extra_stats:[999,14]},{team_key:'frc1',rank:28,matches_played:9,sort_orders:[9,0],extra_stats:[3,0]}]};
+assert.deepEqual(n.normalizeRankings(ranked).map(r=>[r.rankingScore,r.totalRankingPoints]),[[1.56,14],[0,0]]);
+ranked.rankings[0].sort_orders[1]=NaN;ranked.rankings[0].extra_stats[1]=-1;
+assert.equal(n.normalizeRankings(ranked)[0].rankingScore,null);assert.equal(n.normalizeRankings(ranked)[0].totalRankingPoints,null);
+assert.equal(p.normalizeSettings({rankingLayout:'invalid'}).rankingLayout,'auto');
+assert.equal(p.normalizeSettings({rankingLayout:'scroll'}).rankingLayout,'scroll');assert.equal(p.normalizeSettings({rankingLayout:'columns'}).rankingLayout,'columns');
+console.log('PASS: metadata-based RS/RP including zero, absent/invalid values, no rounded-total inference, layout compatibility.');

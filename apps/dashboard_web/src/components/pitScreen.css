@@ -38,3 +38,14 @@
 
 /* Rankings read down each column, then across in the page language direction. */
 .pit-rank-columns{display:grid;flex:1;min-height:0;align-content:start}.pit-rank-column{min-width:0}.pit-rank-column+.pit-rank-column{border-inline-start:2px solid #e4d5e1}.pit-compact .pit-rank-row{height:64px;min-height:64px;padding:6px 14px;grid-template-columns:52px minmax(0,1fr) 65px;gap:10px}.pit-compact .pit-rank-row>div{display:grid;grid-template-columns:65px minmax(0,1fr);gap:8px;align-items:center}.pit-compact .pit-rank-row>div>b{font-size:19px;direction:ltr}.pit-rank-name{font-size:18px;line-height:21px;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}.pit-rank-row>span{text-align:center}.pit-compact .pit-rank-row>span small{font-size:11px}.pit-rank-row>strong{font-size:24px}@media(max-width:700px){.pit-compact .pit-rank-row{padding:6px 8px;grid-template-columns:40px minmax(0,1fr) 48px;gap:6px}.pit-compact .pit-rank-row>div{grid-template-columns:52px minmax(0,1fr);gap:5px}.pit-compact .pit-rank-row>div>b{font-size:16px}.pit-rank-name{font-size:14px;line-height:19px}.pit-rank-row>strong{font-size:20px}}
+
+/* Ranking metrics remain readable in both saved/offline layouts. */
+.pit-compact .pit-rank-row{grid-template-columns:44px minmax(0,1fr) 62px 62px 48px;gap:8px;height:64px;min-height:64px}
+.pit-compact .pit-rank-row>div{display:flex;flex-direction:column;align-items:flex-start;gap:2px;min-width:0}
+.pit-rank-name{font-size:15px;line-height:18px;-webkit-line-clamp:1;max-width:100%}
+.pit-rank-row>span{font-size:18px;font-variant-numeric:tabular-nums}
+.pit-rank-list>header{position:sticky;top:0;z-index:1;background:#f0e5ef}
+.pit-rank-scroll{overscroll-behavior:contain;scrollbar-gutter:stable;scrollbar-width:auto}
+.pit-rank-scroll .pit-rank-columns{flex:0 0 auto;min-height:auto}
+.pit-rank-scroll .pit-rank-row{grid-template-columns:64px minmax(0,1fr) 100px 100px 80px}
+@media(max-width:700px){.pit-compact .pit-rank-row,.pit-rank-scroll .pit-rank-row{grid-template-columns:34px minmax(0,1fr) 44px 48px 36px;gap:4px;padding:6px}.pit-compact .pit-rank-row>div>b{font-size:16px}.pit-rank-name{font-size:12px;line-height:16px}.pit-rank-row>span{font-size:15px}.pit-compact .pit-rank-row>span small{font-size:9px}.pit-rank-row>strong{font-size:17px}}

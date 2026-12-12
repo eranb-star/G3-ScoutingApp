@@ -80,3 +80,20 @@ Source3e858d9; isolated releaseb51d2aa. CI450 passed (https://github.com/eranb-s
 Ranking-only layout now uses3 columns at list width1400+,2 at800+,1 below; measured height sets rows per column. Read down each column then across (right-to-left Hebrew, left-to-right English). Compact64px rows preserve team number, rank, played count and two-line name with full-name title. Selected-team highlight retained. Match schedule layout, shared settings and offline storage unchanged.
 
 TypeScript passed. Synthetic saved/local-only36-team browser check:1920x1080 all36 in3x12 with rank ranges1–12/13–24/25–36 and correct RTL column positions;1144x600 two columns of4, next page starts9;390x844 one column of8. All list scrollHeight/clientHeight equal, no overlapping rows. Production publication pending; no new APK.
+
+## Ranking columns awaiting Vercel verification — 12 December 2026
+
+Sourcef86d4a3; isolated release1d6fc8f. TypeScript and synthetic local-only36-team checks passed:1920x1080 three columns of12, all36 in one page;1144x600 two columns of4 and next starts9;390x844 one column of8. Correct down-column RTL order, no list overflow. CI451 passed (https://github.com/eranb-star/G3-ScoutingApp/actions/runs/48992513974); previewGg8dKaK7NhAb2nKauTrw6F23UawA Ready. Promotion stopped at Vercel Verify Your Identity in internal tab2; resume after owner OTP, verify production rebuild/current and actual TBA rankings. Production remainsb51d2aa until completion. No data/backend/auth/offline storage changes or APK.
+
+## Ranking columns deployed — 12 December 2026
+
+Sourcef86d4a3; isolated release1d6fc8f. CI451 passed48992513974. Owner verified; Production HBnUgHFkq14sswGjkxAKMPp7obSn Ready on g3-6740.com. Actual TBA36-team acceptance:1920x1080 all36 in3 columns of12 (1–12,13–24,25–36), page1/1;1144x600 two columns of4, next page starts rank9;390x844 one column of8. List client/scroll heights827/827,352/352,580/580 respectively. No overlap; mobile screenshot reviewed. No data/backend/attendance/offline-storage changes or APK. Refresh online and reprepare offline shell. Physical phone/TV acceptance separate.
+
+
+## Ranking metrics and scrolling — 12 December 2026
+
+Approved: add Ranking Score and Total Ranking Points from TBA; scroll for interactive use, columns for pit screens. Backend maps named sort_order_info/extra_stats_info to each row, never assumes positions or multiplies rounded RS by played count. Unknown/old-snapshot metrics remain null/undefined and show a dash; zero stays zero. Total RP is the TBA-provided total, which TBA identifies as an extra statistic. No schema/auth/attendance changes.
+
+Ranking layout setting: auto (default) scrolls in a regular window and uses columns in application fullscreen; explicit scroll/columns overrides persist and can be shared through existing settings. Scrolling renders all ranked teams with sticky heading and no paging buttons. Columns remain measured/manual with 3 at1650px+,2 at1100px+,1 otherwise. RS, total RP and played are labeled per row; team names retain accessible full title. Fullscreen through browser F11 may require choosing columns explicitly if the Fullscreen API does not report it.
+
+Focused normalizer/settings tests and TypeScript passed. Synthetic localOnly browser test:390x844 all36 rankings in scroll, Control+End reaches36, no horizontal overflow;1920x1080 columns display36 with827px client/scroll height, metrics and missing dashes visible. Selection survives reload. Deployment and real TBA acceptance pending. No physical phone/airplane-mode claim.

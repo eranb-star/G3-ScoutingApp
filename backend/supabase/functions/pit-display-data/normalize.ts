@@ -11,4 +11,14 @@ export function normalizeMatches(rows:any[]){
   const stages=['pm','qm','ef','qf','sf','f'];
   return [...unique.values()].sort((a,b)=>(a.scheduled??Infinity)-(b.scheduled??Infinity)||stages.indexOf(a.stage)-stages.indexOf(b.stage)||a.key.localeCompare(b.key,undefined,{numeric:true}));
 }
-export function normalizeRankings(payload:any){return (Array.isArray(payload?.rankings)?payload.rankings:[]).filter((r:any)=>Number.isInteger(r.rank)&&r.rank>0&&/^frc\d+$/.test(r.team_key)).map((r:any)=>({team:Number(r.team_key.slice(3)),rank:r.rank,played:Number.isInteger(r.matches_played)?r.matches_played:0}));}
+export function normalizeRankings(payload:any){
+  // Match year-specific metadata, never positions or rounded RS * games.
+  const metric=(row:any,name:string)=>{
+    for(const [info,values] of [['sort_order_info','sort_orders'],['extra_stats_info','extra_stats']]){
+      const index=Array.isArray(payload?.[info])?payload[info].findIndex((field:any)=>String(field?.name??'').toLowerCase().replace(/[^a-z]/g,'')===name):-1;
+      if(index>=0)return score(row[values]?.[index]);
+    }
+    return null;
+  };
+  return (Array.isArray(payload?.rankings)?payload.rankings:[]).filter((r:any)=>Number.isInteger(r.rank)&&r.rank>0&&/^frc\d+$/.test(r.team_key)).map((r:any)=>({team:Number(r.team_key.slice(3)),rank:r.rank,played:Number.isInteger(r.matches_played)?r.matches_played:0,rankingScore:metric(r,'rankingscore'),totalRankingPoints:metric(r,'totalrankingpoints')}));
+}
