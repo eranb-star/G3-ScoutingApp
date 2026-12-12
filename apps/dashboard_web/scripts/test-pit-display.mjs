@@ -14,3 +14,7 @@ assert.equal(p.normalizeSettings({seconds:1}).seconds,10);assert.equal(p.normali
 assert.match(p.pitTime(1796626800,'Asia/Jerusalem','en'),/\d{2}:\d{2}/);
 assert.equal(p.fallbackPitData({event_id:'e',matches:[{id:'id',match_type:'qm',match_number:1,result:{red_score:-1,blue_score:-1}}]}).matches[0].redScore,null);
 console.log('PASS: team selection, unpublished/zero scores, practice/playoff identities, distinct time semantics, settings limits and missing rankings.');
+
+assert.equal(p.normalizeSettings({mode:'event',eventView:'rankings'}).eventView,'rankings');
+assert.equal(p.normalizeSettings({eventView:'unknown'}).eventView,'schedule');
+assert.equal(p.normalizeSettings({mode:'event',eventView:'rankings'}).mode,'event','rankings remain compatible with the existing shared-settings RPC');

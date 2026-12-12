@@ -2,10 +2,11 @@ import { scheduleInstant } from './competitionSchedule';
 
 export type PitMatch = { key:string; label:string; stage:string; scheduled:number|null; predicted:number|null; actual:number|null; red:number[]; blue:number[]; redScore:number|null; blueScore:number|null };
 export type PitData = { eventId:string; eventName:string; timezone:string; fetchedAt:string; teams:{number:number;name:string}[]; matches:PitMatch[]; rankings:{team:number;rank:number;played:number}[]; warnings:string[] };
-export type PitSettings = { home:number; mode:'team'|'event'|'match'|'carousel'; team:number; match:string; seconds:number; guestUntil:number|null; returnMode?:'team'|'event'|'match'|'carousel'; pinned:boolean; paused:boolean; language:'he'|'en'; today:boolean; cards:('team'|'event'|'match')[] };
+export type PitSettings = { eventView?:'schedule'|'rankings'; home:number; mode:'team'|'event'|'match'|'carousel'; team:number; match:string; seconds:number; guestUntil:number|null; returnMode?:'team'|'event'|'match'|'carousel'; pinned:boolean; paused:boolean; language:'he'|'en'; today:boolean; cards:('team'|'event'|'match')[] };
 export const defaultPitSettings: PitSettings = {home:6740,mode:'team',team:6740,match:'',seconds:20,guestUntil:null,pinned:false,paused:false,language:'he',today:false,cards:['team','event']};
 export function normalizeSettings(value:Partial<PitSettings>|null):PitSettings {
   const s={...defaultPitSettings,...value};
+  s.eventView=s.eventView==='rankings'?'rankings':'schedule';
   s.mode=['team','event','match','carousel'].includes(s.mode)?s.mode:'team';
   s.home=Number.isInteger(s.home)&&s.home>0?s.home:6740;
   s.team=Number.isInteger(s.team)&&s.team>0?s.team:s.home;
