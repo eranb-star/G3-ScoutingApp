@@ -107,7 +107,7 @@ function offlineLikelyFromErrorMessage(msg: string) {
 export default function ScoutingPage({ offlineAccess }: { offlineAccess?: { memberId: string; name: string; eventId: string } } = {}) {
   const { pick, direction } = useLocalization();
   const isNarrow = useIsNarrow(600);
-  const { profile, profileError, loading: memberLoading } = useMemberAuth();
+  const { profile } = useMemberAuth();
   const [params] = useSearchParams();
 
   // =====================
@@ -158,11 +158,13 @@ export default function ScoutingPage({ offlineAccess }: { offlineAccess?: { memb
 
   // Save UI
   const [saving, setSaving] = useState(false);
+  const savingRef=useRef(false);
   const [saveMsg, setSaveMsg] = useState<string>("");
 
   const [offlineQueuedCount, setOfflineQueuedCount] = useState<number>(0);
 
   // Prevent overlapping sync runs
+  const [syncing,setSyncing]=useState(false),[syncError,setSyncError]=useState(''),[lastSync,setLastSync]=useState('');
   const syncInflight = useRef<Promise<void> | null>(null);
 
   useEffect(() => {
@@ -216,7 +218,8 @@ export default function ScoutingPage({ offlineAccess }: { offlineAccess?: { memb
   // Background sync queued scout entries when back online
   // =====================
   const syncQueuedNow = async () => {
-    if (offlineAccess || memberLoading || profileError || !profile?.active || profile.must_change_password) return;
+    const owner=offlineAccess?.memberId??profile?.id;
+    if(!owner)return;
     if (syncInflight.current) return syncInflight.current;
 
     syncInflight.current = (async () => {
@@ -234,21 +237,33 @@ export default function ScoutingPage({ offlineAccess }: { offlineAccess?: { memb
         return;
       }
 
+      setSyncing(true);setSyncError('');
+      try {
+        const {data:auth,error:authError}=await Promise.race([supabase.auth.getUser(),new Promise<never>((_,reject)=>setTimeout(()=>reject(new Error('timeout')),12000))]);
+        if(authError||auth.user?.id!==owner)throw new Error('identity');
+        const {data:member,error}=await supabase.from('team_members').select('id,active,must_change_password').eq('id',owner).abortSignal(AbortSignal.timeout(12000)).maybeSingle();
+        if(error||!member?.active||member.must_change_password)throw new Error('membership');
+      } catch {
+        setSyncError(pick('Saved on this device. Could not verify your account; retrying automatically.','נשמר במכשיר. לא ניתן לאמת את החשבון; ננסה שוב אוטומטית.'));return;
+      }
       // oldest-first (stable)
       queued.sort((a: any, b: any) => String(a.created_at).localeCompare(String(b.created_at)));
 
       let sent = 0;
 
       for (const entry of queued) {
-        if (entry.data?._offline_member_id && entry.data._offline_member_id !== profile.id) continue;
+        if (entry.data?._offline_member_id !== owner) continue;
         if (typeof navigator !== "undefined" && navigator.onLine === false) break;
 
         try {
+          const {data:session}=await supabase.auth.getSession();
+          if(session.session?.user.id!==owner)throw new Error('identity changed');
           const { error } = await supabase
             .from("scout_entries")
-            .upsert([entry], { onConflict: "entry_uuid", ignoreDuplicates: true });
+            .upsert([entry], { onConflict: "entry_uuid", ignoreDuplicates: true }).abortSignal(AbortSignal.timeout(15000));
 
           if (error) {
+            setSyncError(pick('Saved on this device. Upload failed; retrying automatically.','נשמר במכשיר. השליחה נכשלה; ננסה שוב אוטומטית.'));
             const msg = error.message ?? String(error);
             if (offlineLikelyFromErrorMessage(msg)) break;
             continue; // keep queued
@@ -257,6 +272,7 @@ export default function ScoutingPage({ offlineAccess }: { offlineAccess?: { memb
           await removeQueuedScoutEntry(entry.entry_uuid);
           sent += 1;
         } catch {
+          setSyncError(pick('Saved on this device. Upload interrupted; retrying automatically.','נשמר במכשיר. השליחה נקטעה; ננסה שוב אוטומטית.'));
           break;
         }
       }
@@ -266,13 +282,14 @@ export default function ScoutingPage({ offlineAccess }: { offlineAccess?: { memb
         setOfflineQueuedCount(n);
 
         if (sent > 0) {
+          setLastSync(new Date().toLocaleTimeString());
           setOfflineInfo(pick(`Synced ${sent} offline entries ✅`, `סונכרנו ${sent} דיווחים מהמכשיר ✅`));
         }
       } catch {
         // ignore
       }
     })().finally(() => {
-      syncInflight.current = null;
+      syncInflight.current = null;setSyncing(false);
     });
 
     return syncInflight.current;
@@ -300,6 +317,8 @@ export default function ScoutingPage({ offlineAccess }: { offlineAccess?: { memb
       await syncQueuedNow();
     };
 
+    const onVisible=()=>{if(document.visibilityState==='visible')void onOnline();};
+    document.addEventListener("visibilitychange",onVisible);
     window.addEventListener("online", onOnline);
 
     const interval = setInterval(() => {
@@ -311,16 +330,17 @@ export default function ScoutingPage({ offlineAccess }: { offlineAccess?: { memb
 
     return () => {
       alive = false;
+      document.removeEventListener("visibilitychange",onVisible);
       window.removeEventListener("online", onOnline);
       clearInterval(interval);
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [offlineQueuedCount, profile?.id, offlineAccess]);
+  }, [offlineQueuedCount, profile?.id, offlineAccess?.memberId]);
 
   // ✅ If sync emptied the queue, clear stale "Saved offline..." message
   useEffect(() => {
     if (offlineQueuedCount === 0) {
-      setSaveMsg((prev) => (/saved offline|נשמר במכשיר/i.test(prev ?? "") ? "" : prev));
+      setSaveMsg((prev) => (/saved offline|saved on this device|נשמר במכשיר/i.test(prev ?? "") ? "" : prev));
     }
   }, [offlineQueuedCount]);
 
@@ -615,6 +635,8 @@ export default function ScoutingPage({ offlineAccess }: { offlineAccess?: { memb
   // Save entry to scout_entries (ONLINE or queue offline)
   // =====================
   const handleSave = async () => {
+    if(savingRef.current)return;
+    savingRef.current=true;
     try {
       setSaving(true);
       setSaveMsg("");
@@ -677,7 +699,7 @@ export default function ScoutingPage({ offlineAccess }: { offlineAccess?: { memb
       };
 
       if (offlineAccess || !navigator.onLine) {
-        try { await enqueueScoutEntry(row); const n = await getQueuedScoutEntryCount(); setOfflineQueuedCount(n); setSaveMsg(pick(`Saved on this device (${n} waiting to sync).`, `נשמר במכשיר (${n} ממתינים לסנכרון).`)); setValues(prev => ({team_number:prev.team_number,notes:""})); }
+        try { await enqueueScoutEntry(row); const n = await getQueuedScoutEntryCount(); setOfflineQueuedCount(n); setSaveMsg(pick(`Saved on this device (${n} waiting to sync).`, `נשמר במכשיר (${n} ממתינים לסנכרון).`)); setValues(prev => prev===values?{team_number:prev.team_number,notes:""}:prev); }
         catch { setSaveMsg(pick("Device save failed. Keep this form open and retry.","השמירה במכשיר נכשלה. השאירו את הטופס פתוח ונסו שוב.")); }
         return;
       }
@@ -716,6 +738,7 @@ export default function ScoutingPage({ offlineAccess }: { offlineAccess?: { memb
         notes: "",
       }));
     } finally {
+      savingRef.current=false;
       setSaving(false);
     }
   };
@@ -736,7 +759,7 @@ export default function ScoutingPage({ offlineAccess }: { offlineAccess?: { memb
     <main dir={direction} className="scouting-command-page" style={{ padding: isNarrow ? 10 : 16, maxWidth: 1020, boxSizing: "border-box", minWidth: 0 }}>
       <header className="scouting-command-hero">
         <div><span>{pick("G3 6740 · MATCH OPERATIONS", "G3 6740 · סקאוטינג משחק")}</span><h1>{pick("Scout the match", "סקאוטינג משחק")}</h1><p>{pick("One assignment, one team, one clear report.", "שיבוץ אחד, קבוצה אחת, דיווח ברור.")}</p></div>
-        <div className="scouting-sync-state"><b>{!offlineAccess && navigator.onLine ? pick("LIVE", "מחובר") : pick("OFFLINE", "ללא חיבור")}</b><small>{offlineQueuedCount ? pick(`${offlineQueuedCount} waiting to sync`, `${offlineQueuedCount} דיווחים ממתינים לסנכרון`) : pick("All reports synchronized", "כל הדיווחים סונכרנו")}</small></div>
+        <div className="scouting-sync-state" role="status" aria-live="polite"><b>{navigator.onLine ? (offlineAccess?pick("Local workspace · network detected","עותק מקומי · זוהתה רשת"):pick("LIVE", "מחובר")) : pick("OFFLINE", "ללא חיבור")}</b><small>{offlineQueuedCount ? pick(`${offlineQueuedCount} waiting to sync`, `${offlineQueuedCount} דיווחים ממתינים לסנכרון`) : pick("No saved reports waiting to sync", "אין דוחות שמורים שממתינים לסנכרון")}</small>{syncing&&<small>{pick("Syncing saved reports…","מסנכרן דוחות שמורים…")}</small>}{syncError&&<small>{syncError}</small>}{lastSync&&<small>{pick("Last successful upload: ","שליחה מוצלחת אחרונה: ")}{lastSync}</small>}</div>
       </header>
 
       {/* Soft offline info banner */}

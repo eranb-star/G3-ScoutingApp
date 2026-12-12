@@ -27,6 +27,7 @@ jobs:
       - name: Verify competition offline continuation
         run: |
           node scripts/test-offline-competition.mjs
+          node scripts/test-scouting-reconnect.mjs
           node scripts/test-member-profile-recovery.mjs
           node scripts/test-scouting-pack.mjs
           node scripts/test-competition-schedule.mjs
