@@ -97,3 +97,17 @@ Approved: add Ranking Score and Total Ranking Points from TBA; scroll for intera
 Ranking layout setting: auto (default) scrolls in a regular window and uses columns in application fullscreen; explicit scroll/columns overrides persist and can be shared through existing settings. Scrolling renders all ranked teams with sticky heading and no paging buttons. Columns remain measured/manual with 3 at1650px+,2 at1100px+,1 otherwise. RS, total RP and played are labeled per row; team names retain accessible full title. Fullscreen through browser F11 may require choosing columns explicitly if the Fullscreen API does not report it.
 
 Focused normalizer/settings tests and TypeScript passed. Synthetic localOnly browser test:390x844 all36 rankings in scroll, Control+End reaches36, no horizontal overflow;1920x1080 columns display36 with827px client/scroll height, metrics and missing dashes visible. Selection survives reload. Deployment and real TBA acceptance pending. No physical phone/airplane-mode claim.
+
+
+## Ranking metrics and scrolling deployed — 12 December 2026
+
+Source2ebfac1; isolated release10e247da4bc859d0c2cfb7627460e499dbecb206. CI452 passed in2m57s (https://github.com/eranb-star/G3-ScoutingApp/actions/runs/48995396557). Production ARLr4yBc7aLwwHZrDEt7FQNzK1eL Ready on g3-6740.com; no new OTP required. pit-display-data production Edge updated only in normalizeRankings, preserving deployed code/auth; actual cached TBA1690 RS4.888889/RP44 and6740 RS1.5555556/RP14 verified read-only. Website renders4.89/44 and1.56/14 correctly,36 scroll rows, sticky heading, no horizontal overflow; columns/manual pages verified. Production offline preparation saved36teams/75matches/36rankings.
+
+TypeScript and focused pit tests passed. Synthetic390x844 metrics/scroll and1920x1080 all36 in3 columns inspected. Isolated real-service-worker/IndexedDB fixture: prepared shell/data, changed server to503, cold reload, reopened saved pit, retained36 ranking metrics and scroll selection; reached finalrank36 and switched to columns/manualpage2 starting13 without server. These are browser/synthetic outage checks, not physical phone/TV or airplane-mode certification. No attendance/auth/schema changes, no APK. Refresh website online and repeat offline preparation per device. Settings: ranking layout auto scrolls normally and uses columns through app fullscreen; explicit scroll/columns available. F11 fullscreen may require manual columns.
+
+
+## Ranking to team match drill-down — 12 December 2026
+
+Each ranking row is now clickable and keyboard-operable (Enter/Space), with a visible instruction. It opens that team's existing all-match/results display and an explicit Back to rankings button. The ranking screen stays mounted but hidden/accessibility-hidden, preserving scroll, page and focus; match paging is separate. The drill-down is transient/local, does not publish or save a different team, ignores the Today filter to show all team games, and pauses incoming shared-setting application until returning. TBA data refresh continues. No new network dependency, data schema, auth, attendance or backend change.
+
+Focused pit tests and TypeScript passed. Synthetic browser:6740 results and separate match paging; return focus/scroll retained; page2 ranking preserved after keyboard-open of a team with no games;390x844 back and paging controls visible. Production and outage acceptance pending.

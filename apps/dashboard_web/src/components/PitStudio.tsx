@@ -12,6 +12,10 @@ export default function PitStudio({initialData,localOnly=false,onExit}:{initialD
   const [data,setData]=useState(initialData),[settings,setSettings]=useState(()=>readPitSettings(initialData.eventId));
   const [open,setOpen]=useState(new URLSearchParams(location.search).has('manage')),[query,setQuery]=useState(''),[chosen,setChosen]=useState(settings.team);
   const [message,setMessage]=useState(''),[busy,setBusy]=useState(false),[connected,setConnected]=useState(false),[step,setStep]=useState(0);
+  const [detailTeam,setDetailTeam]=useState<number|null>(null),[detailStep,setDetailStep]=useState(0);
+  const detailRef=useRef<number|null>(null),returnFocus=useRef<HTMLElement|null>(null);
+  function openTeamMatches(team:number){returnFocus.current=document.activeElement instanceof HTMLElement?document.activeElement:null;detailRef.current=team;setDetailTeam(team);setDetailStep(0);setOpen(false);}
+  function closeTeamMatches(){detailRef.current=null;setDetailTeam(null);requestAnimationFrame(()=>returnFocus.current?.focus({preventScroll:true}));}
   const [sharedStamp,setSharedStamp]=useState(''),[following,setFollowing]=useState(()=>localStorage.getItem(`g3_pit_local_${initialData.eventId}`)!=='true');
   const [remote,setRemote]=useState(false),[allowed,setAllowed]=useState(false),[media,setMedia]=useState<NonNullable<PitCache['media']>>([]),[urls,setUrls]=useState<{url:string;type:string;name:string}[]>([]);
   const [device]=useState(()=>{let id=localStorage.getItem('g3_competition_device_id');if(!id){id=crypto.randomUUID();localStorage.setItem('g3_competition_device_id',id);}return id;});
@@ -25,7 +29,7 @@ export default function PitStudio({initialData,localOnly=false,onExit}:{initialD
   const noticeRef=useRef<HTMLParagraphElement>(null);
   useEffect(()=>{if(message&&open)noticeRef.current?.scrollIntoView({block:'nearest'});},[message,open]);
   const eventId=initialData.eventId;
-  function change(next:Partial<PitSettings>){editVersion.current++;setFollowing(false);setMessage('');const s=normalizeSettings({...settings,...next});setSettings(s);dirty.current=true;localStorage.setItem(`g3_pit_local_${eventId}`,'true');try{savePitSettings(eventId,s);}catch{setMessage(p('Settings could not be saved on this device.','לא ניתן לשמור הגדרות במכשיר הזה.'));}}
+  function change(next:Partial<PitSettings>){detailRef.current=null;setDetailTeam(null);editVersion.current++;setFollowing(false);setMessage('');const s=normalizeSettings({...settings,...next});setSettings(s);dirty.current=true;localStorage.setItem(`g3_pit_local_${eventId}`,'true');try{savePitSettings(eventId,s);}catch{setMessage(p('Settings could not be saved on this device.','לא ניתן לשמור הגדרות במכשיר הזה.'));}}
   function selectTeam(team:number){change({mode:'team',team,pinned:true,guestUntil:null,paused:true});setChosen(team);setStep(0);setOpen(false);}
   useEffect(()=>setStep(0),[settings.mode,settings.team,settings.match,settings.today,settings.eventView,rankingLayout]);
   async function refresh(follow=false){
@@ -38,7 +42,7 @@ export default function PitStudio({initialData,localOnly=false,onExit}:{initialD
       if(error||!payload?.data)throw new Error('refresh');
       setData(payload.data);setConnected(!payload.stale);await savePitCache(eventId,payload.data);
       if(payload.settingsRevision)setSharedStamp(payload.settingsRevision);
-      if(payload.settings&&(follow||payload.settingsRevision!==revision.current)&&version===editVersion.current){
+      if(payload.settings&&(follow||payload.settingsRevision!==revision.current)&&version===editVersion.current&&detailRef.current===null){
         if(follow||!dirty.current){const s=normalizeSettings(payload.settings);setSettings(s);setChosen(s.team);setStep(0);savePitSettings(eventId,s);revision.current=payload.settingsRevision;dirty.current=false;localStorage.removeItem(`g3_pit_local_${eventId}`);setFollowing(true);if(follow)setMessage(p('Shared settings received. This screen will follow future updates while online.','ההגדרות המשותפות התקבלו. המסך יקבל עדכונים נוספים כל עוד הוא מחובר לאינטרנט.'));}
       }else if(follow&&!payload.settings)setMessage(p('No shared display has been published for this event yet.','עדיין לא פורסמה תצוגה משותפת לאירוע הזה.'));
       return payload.data as PitData;
@@ -72,10 +76,12 @@ export default function PitStudio({initialData,localOnly=false,onExit}:{initialD
     setMessage(p(`Pit display saved on this device: ${prepared.teams.length} teams, ${prepared.matches.length} matches, ${prepared.rankings.length} rankings, ${media.length} media files. Match scouting preparation is separate in Competition center.`,`תצוגת הפיט נשמרה במכשיר הזה: ${prepared.teams.length} קבוצות, ${prepared.matches.length} משחקים, ${prepared.rankings.length} דירוגים, ${media.length} קובצי מדיה. הכנת טופס הסקאוטינג מתבצעת במרכז התחרות.`));
   }catch(e){setMessage(p('Preparation failed: ','ההכנה נכשלה: ')+(e instanceof Error?e.message:String(e)));}finally{setBusy(false);}}
   const results=data.teams.filter(t=>`${t.number} ${t.name}`.toLowerCase().includes(query.trim().toLowerCase())).sort((a,b)=>(a.number===settings.home?-1:b.number===settings.home?1:a.number-b.number));
-  return <div className="pit-studio"><PitScreen data={data} settings={{...settings,rankingLayout}} connected={connected} step={step} media={urls}/><nav className="pit-toolbar" dir={he?'rtl':'ltr'} aria-label={p('Pit navigation','ניווט בתצוגת פיט')}>
+  const pageBy=(delta:number)=>detailTeam!==null?setDetailStep(v=>Math.max(0,v+delta)):setStep(v=>settings.mode==='carousel'?v+delta:Math.max(0,v+delta));
+  return <div className="pit-studio"><div aria-hidden={detailTeam!==null} className={detailTeam!==null?'pit-ranking-background':undefined}><PitScreen data={data} settings={{...settings,rankingLayout}} connected={connected} step={step} media={urls} onSelectTeam={openTeamMatches}/></div>{detailTeam!==null&&<div className="pit-team-detail"><PitScreen data={data} settings={{...settings,mode:'team',team:detailTeam,pinned:true,guestUntil:null,today:false,paused:true}} connected={connected} step={detailStep}/></div>}<nav className="pit-toolbar" dir={he?'rtl':'ltr'} aria-label={p('Pit navigation','ניווט בתצוגת פיט')}>
+      {detailTeam!==null&&<button className="pit-back-rankings" onClick={closeTeamMatches}>{p('Back to rankings','חזרה לדירוג')}</button>}
       {onExit?<button onClick={onExit}>{p('Back to competition','חזרה לתחרות')}</button>:<NavLink to="/competition">{p('Competition center','מרכז התחרות')}</NavLink>}
-      <button onClick={()=>setOpen(true)}>{p('Choose team / settings','בחירת קבוצה / הגדרות')}</button>
-      {!scrollingRankings&&<><button onClick={()=>setStep(s=>settings.mode==='carousel'?s-1:Math.max(0,s-1))}>{p('Previous page','עמוד קודם')}</button><button onClick={()=>setStep(s=>s+1)}>{p('Next page','עמוד הבא')}</button></>}
+      {detailTeam===null&&<button onClick={()=>setOpen(true)}>{p('Choose team / settings','בחירת קבוצה / הגדרות')}</button>}
+      {(!scrollingRankings||detailTeam!==null)&&<><button onClick={()=>pageBy(-1)}>{p('Previous page','עמוד קודם')}</button><button onClick={()=>pageBy(1)}>{p('Next page','עמוד הבא')}</button></>}
     </nav>
     {open&&<aside className="pit-controls" dir={he?'rtl':'ltr'} aria-label={p('Display controls','ניהול תצוגה')}><header><h2>{p('Pit display','תצוגת פיט')}</h2><button onClick={()=>setOpen(false)}>{p('Show screen','הצגת המסך')}</button></header><div className="pit-control-links">{onExit?<button onClick={onExit}>{p('Back','חזרה')}</button>:<NavLink to="/competition">{p('Competition center','מרכז התחרות')}</NavLink>}<button onClick={()=>{void document.documentElement.requestFullscreen?.().catch(()=>setMessage(p('Use the browser fullscreen option.','השתמשו באפשרות מסך מלא בדפדפן.')));setOpen(false);}}>{p('Fullscreen','מסך מלא')}</button></div>
     <p>{data.eventName} · {localOnly?p('Local controls only','שליטה במכשיר הזה בלבד'):p('Changes preview here. Publish to update connected screens.','שינויים מוצגים כאן בתצוגה מקדימה. פרסמו לעדכון המסכים המחוברים.')}</p>
