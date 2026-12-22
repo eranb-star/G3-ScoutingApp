@@ -10,7 +10,8 @@ const freshness=url(fs.readFileSync(root+'buildFreshness.ts','utf8'));
 const budget=url(fs.readFileSync(root+'../frc-assistant/budgeted-gemini.ts','utf8'));
 const review=url(fs.readFileSync(root+'review.ts','utf8').replace("'./security.ts'",JSON.stringify(security)).replace("'./snapshot.ts'",JSON.stringify(snapshot)).replace("'../frc-assistant/budgeted-gemini.ts'",JSON.stringify(budget)));
 let handler,authenticated=true,active=true,role='admin',states=new Map(),lastInsert;
-const client={auth:{getUser:async()=>({data:{user:authenticated?{id:'member-1'}:null}})},rpc:async()=>({data:Buffer.alloc(32,1).toString('base64')}),from(table){let operation='select',filters={},data;const q={select:()=>q,eq:(key,value)=>(filters[key]=value,q),gt:()=>q,is:()=>q,delete:()=>(operation='delete',q),insert:value=>(operation='insert',data=value,q),maybeSingle:async()=>{
+let revoked=false;
+const client={auth:{getUser:async()=>({data:{user:authenticated?{id:'member-1'}:null}})},rpc:async(name)=>({data:name==="cad_role_access"?!revoked&&["mentor","team_leader"].includes(role):Buffer.alloc(32,1).toString('base64')}),from(table){let operation='select',filters={},data;const q={select:()=>q,eq:(key,value)=>(filters[key]=value,q),gt:()=>q,is:()=>q,delete:()=>(operation='delete',q),insert:value=>(operation='insert',data=value,q),maybeSingle:async()=>{
  if(table==='team_members')return {data:{active,role}};
  if(table==='cad_oauth_states'){const row=states.get(filters.state_hash);states.delete(filters.state_hash);return {data:row};}
  return {data:null};
@@ -37,4 +38,5 @@ const callback=()=>handler(new Request('https://project.supabase.co/functions/v1
 assert.equal((await callback()).status,400);assert.equal((await (await callback()).json()).code,'INVALID_STATE');
 assert.equal((await handler(new Request('https://project.supabase.co/functions/v1/onshape-connector?state=bad&code=bad'))).status,400);
 role='team_leader';assert.equal((await call({action:'status'})).status,200);assert.equal((await call({action:'disconnect'})).status,403);assert.equal((await call({action:'share-connection',enabled:true})).status,403);
+role='mentor';assert.equal((await call({action:'status'})).status,200);revoked=true;assert.equal((await call({action:'status'})).status,403);
 console.log('PASS: admin-only connection management, leader status, secrets server-side, OAuth read-only and single-use callback');
