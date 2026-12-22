@@ -1,3 +1,5 @@
+import {useSeasonControl} from "../components/Kickoff";
+import {scopeQuestion} from "../lib/kickoff";
 import SoftwareFindings from '../components/SoftwareFindings';
 import SavedSoftwareEvidence, {type SavedReviewEvidence} from "../components/SavedSoftwareEvidence";
 import SoftwareEvidencePreview,{reviewSignature,type EvidencePreview} from '../components/SoftwareEvidencePreview';
@@ -43,7 +45,7 @@ export default function FrcAssistantPage({embedded=false,initialReview,onNewRevi
   const [params,setParams]=useSearchParams();
   const selectedEvidence=params.get('evidence')?.split(',').filter(Boolean)??[];
   function clearEvidence(){setParams(current=>{const next=new URLSearchParams(current);next.delete('evidence');next.delete('generation');return next;},{replace:true});}
-  const { language, pick } = useLocalization();
+  const { language, pick } = useLocalization();const {control:seasonControl}=useSeasonControl();
   const { profile } = useMemberAuth();
   const [preview,setPreview]=useState<EvidencePreview|null>(null);
   const [draftRevision,setDraftRevision]=useState(initialReview?.draftRevision??0);
@@ -237,7 +239,12 @@ export default function FrcAssistantPage({embedded=false,initialReview,onNewRevi
 
   async function send(event: FormEvent) {
     event.preventDefault();
-    const clean = question.trim();
+    const raw=question.trim();
+    const kickoff=params.get("season")==="2027"&&!software&&!params.get("robotRepository");
+    const clean=software||params.get("robotRepository")?raw:kickoff&&raw&&!/\b20\d\d\b/.test(raw)?"FRC 2027 · "+raw:scopeQuestion(raw,seasonControl?.planning_year??2027);
+    if(!software&&!params.get("robotRepository")&&/\b2027\b|biocore/i.test(clean)&&!seasonControl?.released){
+      setStatus(pick("The 2027 game is not activated. Check FIRST before relying on any rule.","המשחק לשנת 2027 טרם הופעל. בדקו באתר FIRST לפני שמסתמכים על חוק."));return
+    }
     if ((!clean && !image) || busy || !canUseAssist || (BUDGET_PILOT&&pendingRequest)) return;
     if (image && !privacyConfirmed) { setStatus(pick("Confirm the image contains no people or personal student information.", "יש לאשר שאין בתמונה אנשים או מידע אישי על תלמידים.")); return; }
     setBusy(true); setStatus("");
@@ -310,6 +317,7 @@ export default function FrcAssistantPage({embedded=false,initialReview,onNewRevi
     </section>
     {!canUseAssist ? <section className="assistant-safety" role="status"><b>{accessLoading ? pick("Checking G3 Assist access…", "בודק הרשאת גישה ל-G3 Assist…") : pick("Paid AI access is not enabled for your role.", "גישה לבינה מלאכותית בתשלום אינה מופעלת לתפקיד שלכם.")}</b><span>{pick("An administrator can enable access in Roles & permissions. Your saved conversations remain available.", "מנהל יכול להפעיל גישה במסך תפקידים והרשאות. השיחות השמורות שלכם נשארות זמינות.")}</span></section> : null}
     {BUDGET_PILOT&&pendingRequest?<section className="assistant-active-conversation" aria-label={pick("Request recovery","שחזור בקשה")}><p>{pick("A request is recorded. Check its status or cancel before sending another.","קיימת בקשה מתועדת. בדקו את מצבה או בטלו לפני שליחת בקשה נוספת.")}</p><button type="button" onClick={()=>void recoverRequest()}>{pick("Check request","בדיקת בקשה")}</button><button type="button" onClick={()=>void cancelRequest()}>{pick("Cancel request","ביטול בקשה")}</button></section>:null}
+    {params.get("season")==="2027"&&<p role="status">BIOCORE 2027 · {seasonControl?.released?pick("Verify the source, revision and rule before acting. AI advice is interpretation.","בדקו מקור, גרסה ומספר חוק. המלצת העוזר היא פרשנות."):pick("Waiting for official materials and activation.","בהמתנה לחומרים רשמיים ולהפעלה.")}</p>}
     <fieldset disabled={!canUseAssist} style={{border:0,padding:0,margin:0,minWidth:0}} aria-label={pick("Ask G3 Assist", "שאלו את G3 Assist")}><form className="assistant-composer" onSubmit={send}>
     {BUDGET_PILOT&&<SoftwareMentorContext value={software} onChange={value=>{setPreview(null);setSoftware(value);if(value)questionRef.current?.focus();}} locked={!canUseAssist||busy||conversationLoading||!!conversationId||!!pendingRequest}/>}
     {!!changePaths.length&&software&&!conversationId&&<details className="software-change-files"><summary>{pick('Changed source files · choose up to 12 for this review','קבצי מקור שהשתנו · בחרו עד 12 לביקורת זו')} ({changePaths.length})</summary><p>{pick('Supported source files only. Renames appear as removed/added; excluded files are outside this comparison.','קבצי מקור נתמכים בלבד. שינויי שם מוצגים כהסרה והוספה; קבצים מסוננים מחוץ להשוואה.')}</p>{changePaths.map(c=><label key={c.path}><input type="checkbox" checked={software.paths.includes(c.path)} disabled={busy||(!software.paths.includes(c.path)&&software.paths.length>=12)} onChange={e=>{setPreview(null);setSoftware({...software,paths:e.target.checked?[...software.paths,c.path]:software.paths.filter(p=>p!==c.path)});}}/><span dir="ltr">{c.path}</span> · {c.status}</label>)}</details>}

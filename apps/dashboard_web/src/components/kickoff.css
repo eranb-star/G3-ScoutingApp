@@ -1,0 +1,15 @@
+.ko-banner,.ko-stage{display:flex;flex-wrap:wrap;gap:1rem;align-items:center;justify-content:space-between;color:white;background:linear-gradient(115deg,#200f28,#570c40 70%,#890352);border-radius:18px;padding:clamp(16px,3vw,36px);margin-block:14px;text-decoration:none}
+.ko-banner strong,.ko-stage h2{font-size:clamp(1.35rem,3vw,2.25rem);color:white;line-height:1.15;margin:5px 0 12px}
+.ko-stage small{color:#ffb9df;font-weight:800;letter-spacing:.1em}
+.ko-links,.ko-nav{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-block:14px}
+.ko-links a,.ko-stage a,.ko-banner b,.ko button,.ko-links button,.ko-nav button{display:inline-flex;justify-content:center;align-items:center;border:0;border-radius:12px;background:#b5006a;color:white;font:inherit;font-weight:700;padding:10px 16px;min-height:46px;cursor:pointer;text-decoration:none}
+.ko-nav button{background:#f7e6f1;color:#4c153b}
+.ko-nav button[aria-pressed=true]{color:white;background:#ae0066}
+.ko button:disabled,.ko-links button:disabled{opacity:.6;cursor:default}
+.ko-grid{display:grid;grid-template-columns:minmax(0,2fr) minmax(0,3fr);gap:22px;align-items:start}
+.ko fieldset,.ko label,.ko-form{display:grid;gap:10px;min-width:0;padding:0;border:none;margin-block:12px}
+.ko select,.ko textarea,.ko-nav select,.ko-form select{font:inherit;color:#2b1729;background:white;border:1px solid #b79fb6;border-radius:10px;width:100%;min-width:0;min-height:46px;padding:9px}
+.ko article,.ko-grid>div{min-width:0;overflow-wrap:anywhere}
+.ko article p{white-space:pre-wrap}
+.ko-grid article{margin-block:10px}
+@media(max-width:700px){.ko-grid{grid-template-columns:100%}.ko-nav button,.ko-links>*{flex:1 1 42%}.ko-banner b{width:100%}}

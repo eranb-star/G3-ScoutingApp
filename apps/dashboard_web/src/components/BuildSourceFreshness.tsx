@@ -1,3 +1,4 @@
+import {useAccessControl} from "../lib/accessControl";
 import {useEffect,useRef,useState} from 'react';
 import {supabase} from '../supabase';
 import {useLocalization} from '../lib/localization';
@@ -6,7 +7,7 @@ type Check={bom_id:string;checked_at:string|null;current_microversion:string|nul
 type Bom={id:string;name:string;snapshot_id:string|null;owner_id:string};
 /** Advisory source checks never update the imported BOM or a released drawing. */
 export default function BuildSourceFreshness({boms}:{boms:Bom[]}){
- const {pick}=useLocalization(),{profile}=useMemberAuth();
+ const cad=useAccessControl().can('view_team_cad'); const {pick}=useLocalization(),{profile}=useMemberAuth();
  const [sourceLinks,setSourceLinks]=useState<Record<string,string>>({});
  const [checks,setChecks]=useState<Check[]>([]),[busy,setBusy]=useState(false),[failed,setFailed]=useState(false);
  const trigger=useRef<()=>void>(()=>{});
@@ -20,7 +21,7 @@ export default function BuildSourceFreshness({boms}:{boms:Bom[]}){
    lastAttempt=Date.now();running=true;setBusy(true);setFailed(false);
    try{
     const links:Record<string,string>={};
-    if((force||!hidden())&&['admin','team_leader'].includes(profile?.role??''))for(const bom of sourceBoms){
+    if((force||!hidden())&&(profile?.role==='admin'||cad))for(const bom of sourceBoms){
      if(cancelled||(!force&&hidden()))break;
      const r=await supabase.functions.invoke('onshape-connector',{body:{action:'build-freshness',bomId:bom.id}});
      if(r.error||r.data?.error){if(!cancelled)setFailed(true);continue;}
@@ -39,7 +40,7 @@ export default function BuildSourceFreshness({boms}:{boms:Bom[]}){
   const wake=()=>{if(!hidden())void refresh();},timer=setInterval(wake,300000);
   window.addEventListener('focus',wake);document.addEventListener('visibilitychange',wake);
   return()=>{cancelled=true;clearInterval(timer);window.removeEventListener('focus',wake);document.removeEventListener('visibilitychange',wake);};
- },[identity,profile?.id,profile?.role]);
+ },[identity,profile?.id,profile?.role,cad]);
  if(!imports.length)return null;
  return <section aria-label={pick('CAD source freshness','עדכניות מקור CAD')} className="build-job">
   <div className="build-job-summary"><strong>{pick('CAD source freshness','עדכניות מקור CAD')}</strong><button type="button" disabled={busy} onClick={()=>trigger.current()}>{busy?pick('Checking…','בודק…'):pick('Check now','בדיקה כעת')}</button></div>

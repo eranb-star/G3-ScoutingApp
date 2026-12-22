@@ -42,6 +42,12 @@ export default function ProjectsPage() {
   const [subteam, setSubteam] = useState(selected || profile?.subteam?.toLowerCase() || "");
   const [due, setDue] = useState("");
   const [taskProject, setTaskProject] = useState<string|null>(null);
+  const [kickDraft,setKickDraft]=useState(false);
+  useEffect(()=>{if(!profile||params.get("kickoff")!=="1"||params.has("assistantDraft"))return;
+    try{const draft=JSON.parse(sessionStorage.getItem("ko-task:"+profile.id)??"null");
+     if(draft?.title&&draft.details){setTaskTitle(draft.title);setTaskDescription(draft.details);setKickDraft(true)}
+    }catch{setMessage(pick("Draft unavailable","הטיוטה אינה זמינה"))}
+  },[profile?.id]);
   const [taskDescription,setTaskDescription]=useState("");
   const [taskTitle, setTaskTitle] = useState("");
   const [taskDue, setTaskDue] = useState("");
@@ -99,7 +105,7 @@ export default function ProjectsPage() {
     const {error,data:createdTask}=outcome;
     setCreatingTask(false);
     setMessage(error?.message ?? pick("Task created.", "המשימה נוצרה."));
-    if (!error) { if(assistContext){try{sessionStorage.removeItem(assistDraftKey(profile.id));}catch{/* Saved task remains durable if browser storage is unavailable. */}setAssistContext(null);setParams({project:taskProject,task:createdTask});}setAssistantDraft(false);setTaskProject(null); setTaskMembers([]); setTaskTitle(""); setTaskDescription(""); setTaskDue(""); await load();notifyProjectChange(); }
+    if (!error) { if(kickDraft){setKickDraft(false);try{sessionStorage.removeItem("ko-task:"+profile.id)}catch{/* task saved */}setParams({project:taskProject,task:createdTask})} if(assistContext){try{sessionStorage.removeItem(assistDraftKey(profile.id));}catch{/* Saved task remains durable if browser storage is unavailable. */}setAssistContext(null);setParams({project:taskProject,task:createdTask});}setAssistantDraft(false);setTaskProject(null); setTaskMembers([]); setTaskTitle(""); setTaskDescription(""); setTaskDue(""); await load();notifyProjectChange(); }
   }
   async function updateProject(project:Project, status:string) { if(project.owner_id!==profile?.id&&!access.can("manage_team_projects",project.subteam)){setMessage(pick("Only the project owner or an authorized team leader can change this status.","רק בעלי הפרויקט או מוביל/ת צוות מורשה יכולים לשנות את הסטטוס."));return;} const {error}=await supabase.from("team_projects").update({status,updated_at:new Date().toISOString()}).eq("id",project.id).select("id").single(); setMessage(error?.message??pick("Project updated.","הפרויקט עודכן.")); if(!error){await load();notifyProjectChange();} }
   async function saveOwner(task:Task){const owner=ownerDrafts[task.id];if(!owner)return;const {error}=await supabase.rpc("assign_project_task_owner",{p_task:task.id,p_owner:owner});setMessage(error?.message??pick("Task owner updated.","אחראי המשימה עודכן."));if(!error){setOwnerDrafts(d=>{const n={...d};delete n[task.id];return n;});await load();notifyProjectChange();}}
@@ -143,6 +149,7 @@ export default function ProjectsPage() {
   const workspaceName=(key:string)=>{const team=teamByKey(key)??frcTeams.find(item=>teamMatches(key,item));return team?pick(team.name,team.nameHe):key;};
 
   return <main className="hub-page projects-page"><ProjectChangeImpact/>
+ {kickDraft&&<section className="hub-card"><strong>BIOCORE 2027 · {taskTitle}</strong><p>{pick("Select an existing project, then Add task. Check the assignment, due date and description before saving.","בחרו פרויקט קיים ולחצו על הוספת משימה. בדקו את השיבוץ, התאריך והתיאור לפני שמירה.")}</p><button className="hub-button" onClick={()=>{setTaskTitle("");setTaskDescription("");setKickDraft(false);setParams({});sessionStorage.removeItem("ko-task:"+profile?.id)}}>{pick("Discard draft","ביטול הטיוטה")}</button></section>}
     <header className="hub-page-header"><div><div className="hub-eyebrow">{pick("Work / Projects", "עבודה / פרויקטים")}</div><h1>{selected ? pick(`${workspaceName(selected)} workspace`, `מרחב ${workspaceName(selected)}`) : pick("Project portfolio", "תיק הפרויקטים")}</h1><p>{selected?pick("Create and run projects inside this FRC workspace.","יצירה וניהול של פרויקטים בתוך מרחב FRC זה."):pick("A team-wide overview. Choose a workspace before creating new work.","סקירה כלל־קבוצתית. יש לבחור מרחב עבודה לפני יצירת עבודה חדשה.")}</p></div>{isAdmin?<button className="hub-button secondary" onClick={()=>setArchived(value=>!value)}>{archived?pick("Active projects","פרויקטים פעילים"):pick("Archive","ארכיון")}</button>:null}</header>
     <section className="workspace-picker" aria-label={pick("Choose a workspace","בחירת מרחב עבודה")}><button className={!selected?"is-active":""} onClick={()=>setParams({})}><span>ALL</span><strong>{pick("Portfolio","תיק פרויקטים")}</strong><small>{projects.filter(project=>project.status!=="archived").length} {pick("active","פעילים")}</small></button>{workstreams.map(item=><button className={selected===item?"is-active":""} key={item} onClick={()=>setParams({subteam:item})}><span>{item.slice(0,4).toUpperCase()}</span><strong>{workspaceName(item)}</strong><small>{workspaceCounts[item]} {pick("projects","פרויקטים")}</small></button>)}</section>
     {!archived&&selected&&access.can("manage_team_projects",selected)?<form className="hub-card operations-form project-create-form" onSubmit={createProject}><div className="project-form-heading"><small>{pick("New deliverable in","תוצר חדש בתוך")}</small><strong>{workspaceName(selected)}</strong></div><label><span>{pick("Project name","שם הפרויקט")}</span><input required value={name} onChange={event=>setName(event.target.value)}/></label><input type="hidden" value={subteam}/><label><span>{pick("Target date","תאריך יעד")}</span><input type="date" value={due} onChange={event=>setDue(event.target.value)}/></label><button className="hub-button">{pick("Create project","יצירת פרויקט")}</button></form>:null}

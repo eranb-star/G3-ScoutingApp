@@ -2,7 +2,11 @@ import {CadError} from './security.ts';
 /** Resolve credentials only after role, explicit sharing and source identity checks. */
 export async function cadAccess(db:any,id:string,body:any){
  const member=await db.from('team_members').select('active,role').eq('id',id).maybeSingle();
- if(member.error||!member.data?.active||!['admin','team_leader'].includes(member.data.role))throw new CadError('ACCESS_DENIED','An active admin or team leader is required for team CAD.',403);
+ if(member.error||!member.data?.active)throw new CadError('ACCESS_DENIED','Active membership required.',403);
+ if(member.data.role!=='admin'){
+  const grant=await db.rpc('cad_role_access',{p_actor:id});
+  if(grant.error||grant.data!==true)throw new CadError('ACCESS_DENIED','Shared CAD permission required.',403);
+ }
  const admin=member.data.role==='admin';
  if(['connect','disconnect','share-connection'].includes(body.action)&&!admin)throw new CadError('ACCESS_DENIED','Only the connection administrator can manage Onshape authorization.',403);
  let sourceId=body.sourceId,connectionId;
