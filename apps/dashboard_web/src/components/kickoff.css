@@ -37,3 +37,41 @@
 @container workspace (max-width:760px){.ko-grid{grid-template-columns:100%}.ko-empty{padding:20px 12px}.ko-empty svg{height:48px}.ko-head select{min-width:0}}
 @container workspace (max-width:340px){.ko-compose fieldset{grid-template-columns:1fr}.ko-head select{width:100%}}
 @media(max-width:700px){.ko-grid{grid-template-columns:100%}.ko-nav button,.ko-links>*{flex:1 1 42%}.ko-banner b{width:100%}}
+.ko-space,.season-planning-page{container-type:inline-size;min-width:0}
+.ko-season,.ko-tabs{margin:0 0 12px;gap:8px}
+.ko-season label,.ko-season .ko-links{display:flex;align-items:center;gap:10px;margin:0;flex-wrap:wrap}
+.ko-season label select{width:auto}
+.ko-season strong{font-size:.86rem;color:#7c2461}
+.ko-season .ko-links,.ko-tabs .ko-reload{margin-inline-start:auto}
+.ko-tabs button{flex:1 1 auto;padding:8px 12px}
+.ko-tabs .ko-reload{flex:0 1 auto;background:white;border:1px solid #e3cfdd;color:#832258}
+.ko-space .ko-stage{padding:clamp(17px,2.3cqi,28px);gap:14px;margin-top:0}
+.ko-space .ko-stage>div{flex:1 1 300px}
+.ko-space .ko-stage h1{font-size:clamp(1.36rem,3cqi,2rem);color:white;margin:4px 0 8px;line-height:1.18;letter-spacing:normal}
+.ko-space .ko-stage :is(button,a){background:#c10070}
+.ko-path{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}
+.ko-path button,.ko-panel,.ko-editor{min-width:0;background:#fff;border:1px solid #e5d6e1;border-radius:16px;color:#24162d;padding:clamp(16px,2cqi,22px);overflow-wrap:anywhere}
+.ko-path button{display:grid;text-align:start;grid-template-columns:auto 1fr;align-content:start;gap:10px}
+.ko-path button:hover{border-color:#bd006e;background:#fff9fd}
+.ko-path b{border-radius:50%;background:#ae0066;color:white;width:28px;height:28px;text-align:center;line-height:28px}
+.ko-path span{grid-column:1/-1;font-weight:400;font-size:.96rem;color:#5e5365}
+.ko-panel,.ko-editor{margin:14px 0}
+.ko-panel h2,.ko-panel h3{font-size:1.15rem;line-height:1.35;margin:4px 0}
+.ko-panel h3{font-size:1.05rem}
+.ko-panel p,.ko-panel dd{margin:6px 0 12px;white-space:pre-wrap}
+.ko-panel summary,.ko-panel>a,.ko-panel dt,.ko-panel small{color:#990057;font-weight:700;cursor:pointer}
+.ko-panel dt,.ko-panel small{cursor:auto}
+.ko-panel .ko-mine{display:block;margin:8px 0;text-align:start}
+.ko-row{display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;padding:14px 0;border-top:1px solid #eee3eb;margin-top:10px}
+.ko-row>div{flex:1 1 220px;min-width:0}
+.ko-row span{color:#5e5365}
+.ko-row b{background:#f9eaf4;color:#81184f;border-radius:10px;padding:6px 12px}
+.ko .ko-row select{width:auto;max-width:100%}
+.ko-editor{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px;align-items:start}
+.ko-editor label{display:grid;gap:6px;min-width:0;font-weight:700}
+.ko-editor :is(input,select,textarea){box-sizing:border-box;width:100%;min-width:0;min-height:46px;border:1px solid #cbb6c7;border-radius:10px;padding:10px;font:inherit;font-weight:400;background:white;color:#24162d}
+.ko-editor textarea{resize:vertical}
+.ko-editor .ko-save{grid-column:1/-1;justify-self:end}
+.ko-space :focus-visible{outline:3px solid #b5006a;outline-offset:2px}
+@container (max-width:820px){.ko-path{grid-template-columns:repeat(2,minmax(0,1fr))}.ko-tabs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr))}.ko-tabs button{margin:0;width:100%;padding:6px 3px;font-size:.92rem}}
+@container (max-width:560px){.ko-editor{grid-template-columns:1fr}.ko-path{grid-template-columns:1fr;gap:8px}.ko-path button{padding:12px;gap:4px 10px}.ko-path span{grid-column:2}.ko-editor .ko-save,.ko-stage button,.ko-stage a{width:100%}.ko-season label{font-size:.88rem}.ko-season .ko-links{margin:0}.ko-season button{font-size:.85rem}.ko-season label select{max-width:100%}.ko-tabs button{font-size:.84rem}}

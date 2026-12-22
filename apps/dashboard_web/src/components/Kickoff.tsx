@@ -27,7 +27,7 @@ export function KickoffBanner(){
 }
 type Note={id:string;author:string;body:string;kind:string;workstream:string};
 type Props={strategy:boolean;owner:(id:string)=>string;decide:(body:string,stream:string)=>void;assign:(title:string,details:string)=>void};
-export function Kickoff({strategy,owner,decide,assign}:Props){
+export function Kickoff({strategy,owner,decide,assign,refreshId}:Props & {refreshId?:number}){
  const evidence=useAccessControl().can("view_evidence_search");const {profile}=useMemberAuth(),{pick}=useLocalization();
  const kinds:Record<string,string>={question:pick("Open question","שאלה פתוחה"),finding:pick("Finding","ממצא"),must:pick("Must have","יכולת חובה"),want:pick("Nice to have","יכולת רצויה"),alternative:pick("Alternative","חלופה")};
  const key="g3:kickoff:2027:"+profile?.id+":"+strategy;
@@ -43,7 +43,7 @@ export function Kickoff({strategy,owner,decide,assign}:Props){
   refresh();const t=setInterval(()=>{tick(Date.now());refresh()},30000);
   window.addEventListener("online",refresh);window.addEventListener("focus",refresh);
   return ()=>{alive=false;clearInterval(t);window.removeEventListener("online",refresh);window.removeEventListener("focus",refresh)}
- },[]);
+ },[refreshId]);
  async function save(){
   if(!profile||busy||!draft.body.trim())return;
   setBusy(true);msg("");
@@ -63,10 +63,10 @@ export function Kickoff({strategy,owner,decide,assign}:Props){
  const options=streams.map(s=><option key={s} value={s}>{streamLabel(s)}</option>);
  return <section className="ko">
  <div className="ko-stage"><div><small dir="ltr">G3 6740 / BIOCORE 2027</small>
- <h2>{strategy?pick("Compare approaches","השוואת חלופות"):pick("Kickoff · 9 Jan · 19:00 Israel","קיקאוף · 9 בינואר · 19:00 שעון ישראל")}</h2>
- {remaining>0?<b>{pick("Time to reveal","עד החשיפה")} · {Math.floor(remaining/1440)} {pick("days","ימים")} <bdi>{Math.floor(remaining%1440/60)}:{String(remaining%60).padStart(2,"0")}</bdi></b>:<b>{pick("Check FIRST for published materials","בדקו אילו חומרים פורסמו באתר FIRST")}</b>}</div>
+ <h1>{strategy?pick("Robot strategy","אסטרטגיית הרובוט"):pick("Kickoff · 9 Jan · 19:00 Israel","קיקאוף · 9 בינואר · 19:00 שעון ישראל")}</h1>
+ {strategy?pick("Describe one capability. Is it essential, optional or an alternative?","הציעו יכולת אחת לרובוט. האם היא חובה, רצויה או חלופה לרעיון קיים?"):remaining>0?<b>{pick("Time to reveal","עד החשיפה")} · {Math.floor(remaining/1440)} {pick("days","ימים")} <bdi>{Math.floor(remaining%1440/60)}:{String(remaining%60).padStart(2,"0")}</bdi></b>:<b>{pick("Check FIRST for published materials","בדקו אילו חומרים פורסמו באתר FIRST")}</b>}</div>
  <a href={official} target="_blank" rel="noreferrer">{pick("Broadcast & official resources","שידור וחומרים רשמיים")}</a></div>
- <div className="ko-links">{evidence?<Link to="/knowledge?view=sources&season=2027">{pick("Manual & updates","חוקים ועדכונים")}</Link>:<a href="https://www.firstinspires.org/resources/library/frc/season-materials" target="_blank" rel="noreferrer">{pick("Official materials","חומרים רשמיים")}</a>}<Link to="/work">{pick("My work","העבודה שלי")}</Link><Link to="/assistant?season=2027">{pick("Ask G3 Assist","שאלו את G3 Assist")}</Link><Link to="/projects">{pick("Projects & tasks","פרויקטים ומשימות")}</Link><Link to="/robot-build">{pick("Robot Build","בניית רובוט")}</Link></div>
+ <div className="ko-links">{evidence?<Link to="/knowledge?view=sources&season=2027">{pick("Manual & updates","חוקים ועדכונים")}</Link>:<a href="https://www.firstinspires.org/resources/library/frc/season-materials" target="_blank" rel="noreferrer">{pick("Official materials","חומרים רשמיים")}</a>}<Link to="/assistant?season=2027">{pick("Ask G3 Assist","שאלו את G3 Assist")}</Link>{!strategy&&<><Link to="/work">{pick("My work","העבודה שלי")}</Link><Link to="/projects">{pick("Projects & tasks","פרויקטים ומשימות")}</Link><Link to="/robot-build">{pick("Robot Build","בניית רובוט")}</Link></>}</div>
  <div className="ko-grid"><form className="ko-compose" onSubmit={e=>{e.preventDefault();void save()}}>
  <h2>{strategy?pick("Propose a capability","הצעת יכולת"):pick("Share a finding or question","שיתוף ממצא או שאלה")}</h2>
  <fieldset disabled={busy}><label>{pick("Team","תחום")}<select value={draft.workstream} onChange={e=>setDraft({...draft,id:crypto.randomUUID(),workstream:e.target.value})}>{options}</select></label>
