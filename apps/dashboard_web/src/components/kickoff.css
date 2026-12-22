@@ -73,5 +73,23 @@
 .ko-editor textarea{resize:vertical}
 .ko-editor .ko-save{grid-column:1/-1;justify-self:end}
 .ko-space :focus-visible{outline:3px solid #b5006a;outline-offset:2px}
+/* Keep the existing assistant action in flow so it cannot cover planning controls. */
+.season-planning-page ~ .assistant-fab {
+  position:static;
+  display:flex;
+  gap:9px;
+  align-items:center;
+  margin:12px auto calc(24px + env(safe-area-inset-bottom));
+  width:fit-content;
+  height:46px;
+  padding:6px 16px;
+  border-radius:12px;
+  background:#ae0066;
+  color:white;
+  font-weight:700;
+  box-shadow:none;
+}
+.season-planning-page ~ .assistant-fab img{width:30px;height:30px}
+.season-planning-page ~ .assistant-fab::after{content:"G3 Assist"}
 @container (max-width:820px){.ko-path{grid-template-columns:repeat(2,minmax(0,1fr))}.ko-tabs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr))}.ko-tabs button{margin:0;width:100%;padding:6px 3px;font-size:.92rem}}
 @container (max-width:560px){.ko-editor{grid-template-columns:1fr}.ko-path{grid-template-columns:1fr;gap:8px}.ko-path button{padding:12px;gap:4px 10px}.ko-path span{grid-column:2}.ko-editor .ko-save,.ko-stage button,.ko-stage a{width:100%}.ko-season label{font-size:.88rem}.ko-season .ko-links{margin:0}.ko-season button{font-size:.85rem}.ko-season label select{max-width:100%}.ko-tabs button{font-size:.84rem}}
