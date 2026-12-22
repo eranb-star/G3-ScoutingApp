@@ -74,13 +74,14 @@
 .ko-editor .ko-save{grid-column:1/-1;justify-self:end}
 .ko-space :focus-visible{outline:3px solid #b5006a;outline-offset:2px}
 /* Keep the existing assistant action in flow so it cannot cover planning controls. */
-.season-planning-page ~ .assistant-fab {
+.hub-page.season-planning-page ~ .assistant-fab {
   position:static;
   display:flex;
   gap:9px;
   align-items:center;
   margin:12px auto calc(24px + env(safe-area-inset-bottom));
-  width:fit-content;
+  width:max-content;
+  white-space:nowrap;
   height:46px;
   padding:6px 16px;
   border-radius:12px;
