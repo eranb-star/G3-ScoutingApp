@@ -6,10 +6,34 @@
 .ko-nav button{background:#f7e6f1;color:#4c153b}
 .ko-nav button[aria-pressed=true]{color:white;background:#ae0066}
 .ko button:disabled,.ko-links button:disabled{opacity:.6;cursor:default}
-.ko-grid{display:grid;grid-template-columns:minmax(0,2fr) minmax(0,3fr);gap:22px;align-items:start}
-.ko fieldset,.ko label,.ko-form{display:grid;gap:10px;min-width:0;padding:0;border:none;margin-block:12px}
+.ko{container:workspace / inline-size}
+.ko-grid{display:grid;grid-template-columns:minmax(350px,2fr) minmax(0,3fr);gap:18px;align-items:start}
+.ko-form{display:grid;gap:10px;min-width:0;padding:0;border:none;margin-block:12px}
 .ko select,.ko textarea,.ko-nav select,.ko-form select{font:inherit;color:#2b1729;background:white;border:1px solid #b79fb6;border-radius:10px;width:100%;min-width:0;min-height:46px;padding:9px}
-.ko article,.ko-grid>div{min-width:0;overflow-wrap:anywhere}
-.ko article p{white-space:pre-wrap}
-.ko-grid article{margin-block:10px}
+.ko-grid>*{min-width:0;overflow-wrap:anywhere;background:white;border:1px solid #e5d6e1;border-radius:18px;box-shadow:0 5px 18px #30102a08}
+.ko-grid .ko-compose,.ko-head,.ko-board article{padding:clamp(16px,2cqi,26px);margin:0}
+.ko-grid h2{font-size:clamp(1.15rem,2cqi,1.4rem);line-height:1.25;margin:0;color:#21172c}
+.ko-compose fieldset{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:15px 12px;padding:0;margin:20px 0 0;min-width:0;border:0}
+.ko-compose label{display:grid;min-width:0;gap:6px;margin:0;font-weight:700;font-size:.92rem}
+.ko-compose fieldset>:nth-child(n+3){grid-column:1/-1}
+.ko-grid :is(select,textarea){font-size:1rem;font-weight:400;box-sizing:border-box;line-height:1.4;padding:10px;border-color:#d2bfce}
+.ko-grid textarea{resize:vertical;min-height:104px}
+.ko-grid textarea::placeholder{color:#716678;opacity:1}
+.ko-grid :focus-visible{outline:3px solid #bc006d;outline-offset:2px}
+.ko-compose p:empty{display:none}
+.ko-head{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;padding-block:15px;border-bottom:1px solid #eee3eb}
+.ko-head h2 span{display:inline-block;vertical-align:middle;font-size:.85rem;color:#9b0059;background:#ffe7f4;border-radius:20px;padding:4px 10px}
+.ko-head select{width:auto;max-width:100%;min-width:9rem}
+.ko-board{align-self:stretch;display:flex;flex-direction:column}
+.ko-empty{display:grid;flex:1;align-content:center;justify-items:center;text-align:center;gap:10px;padding:32px 18px;background:radial-gradient(ellipse at center,#fff4fa,transparent 72%)}
+.ko-empty strong{font-size:1.15rem;color:#291a30}
+.ko-empty p{margin:0;max-width:35ch;color:#65576d}
+.ko-board article+article{border-top:1px solid #eee3eb}
+.ko-board article strong{color:#a0005c}
+.ko-board article p{white-space:pre-wrap;margin:10px 0 0}
+.ko-board .ko-links{margin-bottom:0}
+.ko-board [role=alert]{padding-inline:18px}
+.ko .ko-guidance{font-size:.88rem;color:#65576d}
+@container workspace (max-width:760px){.ko-grid{grid-template-columns:100%}.ko-empty{padding:20px 12px}.ko-empty svg{height:48px}.ko-head select{min-width:0}}
+@container workspace (max-width:340px){.ko-compose fieldset{grid-template-columns:1fr}.ko-head select{width:100%}}
 @media(max-width:700px){.ko-grid{grid-template-columns:100%}.ko-nav button,.ko-links>*{flex:1 1 42%}.ko-banner b{width:100%}}
