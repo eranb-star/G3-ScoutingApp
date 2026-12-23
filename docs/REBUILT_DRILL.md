@@ -1,0 +1,11 @@
+# Shared REBUILT rehearsal
+
+[Open practice](https://g3-6740.com/season-planning?season=2027&view=rehearsal) from 2027 overview or Game. The year in the URL is the return destination. The practice banner identifies the separate 2026 room. Leaving via Exit returns to real planning. Field-only preview remains local.
+
+1. Watch the [animation](https://www.youtube.com/watch?v=_fybREErgyM) and compare the 14 bilingual summaries to the [official English manual](https://firstfrc.blob.core.windows.net/frc2026/Manual/HTML/2026GameManual.htm), especially 6.4, tables 6-4/5, G417–420 and R101–105. Review the field and share practice routes. Export at chapter 4 for a still. Video, manual and shared updates require connectivity. Summaries and sample thresholds are teaching aids.
+2. Assign an analysis topic to an owner plus collaborators with a due date and criterion. Each group posts three findings, two questions and one required capability with references. Leads may answer, prioritize and convert a finding into a test.
+3. Compare qualification points and ranking points by event level. Use actual active fuel and awarded foul points. No disqualification overrides. Compare hypothetical cycle time, accuracy and weighted ratings using identical weights.
+4. Choose a prototype example or enter your own. Set the criterion, select participants and assign. Students open My tasks in the rehearsal. Record results and mark ready. A lead reviews and decides.
+5. Download a practice summary privately. An admin may start another round after confirmation. Old records are retained separately and readable to authorized members. This is a shared training room, never enter sensitive information. A stale client must rejoin.
+
+Technical boundaries: append-only public.rebuilt_drill with RLS, current role, read-only scoped directory and actor derived from authentication. No operational identifiers for tasks, no operational writes, no notifications. One shared round with 15 s refresh while visible. Reconnection reloads the board, never queues new writes. Reset appends a round marker. Roll back web first and retain the isolated table. Run node scripts/test-rebuilt-drill.mjs from apps/dashboard_web with the kickoff PGlite fixture. Rehearse on real phones and projector before kickoff.

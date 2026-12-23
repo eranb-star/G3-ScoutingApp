@@ -1,0 +1,9 @@
+.drill26>header{position:sticky;top:0;z-index:6;background:linear-gradient(110deg,#2a102c,#7b074c);color:white;padding:14px 18px;border-radius:16px;display:flex;gap:8px;flex-wrap:wrap;align-items:center;border-inline-start:6px solid #ffb43b}
+.drill26>header b{color:#ffdf96;letter-spacing:.05em}
+.drill26>header a{color:white;margin-inline-start:auto;font-weight:bold;text-decoration:underline}
+.drill26>header small{flex-basis:100%;color:white}
+.drill26 article,.drill26 .ko-panel p{white-space:pre-line}
+.drill26 .ko-panel h3{white-space:pre-line;font-size:1.18rem}
+.drill26 nav button{flex:1 1 140px}
+.drill26 .ko-panel form button{justify-self:start}
+@media(max-width:550px){.drill26>header{padding:9px;font-size:.91rem}.drill26 nav button{padding:8px}}

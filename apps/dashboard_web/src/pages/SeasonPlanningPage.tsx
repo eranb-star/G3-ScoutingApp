@@ -1,4 +1,5 @@
 import {lazy,Suspense} from 'react';
+const RebuiltDrill=lazy(()=>import('../components/RebuiltDrill'));
 const Night=lazy(()=>import('../components/KickoffNight'));
 import {useSearchParams,Link,useNavigate} from "react-router-dom";
 import {useSeasonControl,Kickoff} from "../components/Kickoff";
@@ -15,6 +16,7 @@ export default function SeasonPlanningPage(){
   save(true);const {data,error}=await supabase.from("g3_season_control").update({planning_year,released}).eq("singleton",true).eq("planning_year",control.planning_year).eq("released",control.released).select().single();
   save(false);if(error||!data)warn(pick("Update failed. Reload and check the season.","העדכון נכשל. טענו מחדש ובדקו את העונה."));else {set(data);warn("")}
  }
+ if(params.get("view")==="rehearsal")return <Suspense fallback="…"><RebuiltDrill key={profile?.id}/></Suspense>;
  if(!control&&!failed)return <p role="status">{pick("Loading season…","טעינת העונה…")}</p>;
  if(!control&&year===2027)return <p role="alert">{pick("Connect to load 2027. No data changed.","התחברו כדי לטעון את 2027. לא בוצעו שינויים.")}</p>;
  return <main className="hub-page season-planning-page">
@@ -52,6 +54,7 @@ function Workspace({year,initial}:{year:number;initial:string|null}){const {pick
  const date=(v:string|null)=>v?v.slice(0,10).split("-").reverse().join("."):pick("No date","ללא תאריך");
  function open(v:string){setShow(false);setTab(v)}
  return <div className="ko-space">
+ {year===2027&&tab==="overview"&&<div className="ko-links"><button onClick={()=>open("rehearsal")}>{pick("Shared rehearsal · REBUILT 2026","חזרה גנרלית משותפת · REBUILT 2026")}</button></div>}
  <nav className="ko-nav ko-tabs" aria-label={pick("Season planning","תכנון העונה")}>
  {views.map(v=><button key={v} aria-pressed={v===tab} onClick={()=>{if(v!==tab)open(v)}}>{names[v]}</button>)}
  <button className="ko-reload" onClick={()=>{refresh(i=>i+1);void load()}}>↻ {pick("Refresh","רענון")}</button></nav>
