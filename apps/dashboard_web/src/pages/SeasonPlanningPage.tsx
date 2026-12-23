@@ -1,3 +1,5 @@
+import {lazy,Suspense} from 'react';
+const Night=lazy(()=>import('../components/KickoffNight'));
 import {useSearchParams,Link,useNavigate} from "react-router-dom";
 import {useSeasonControl,Kickoff} from "../components/Kickoff";
 import {canDecide,reveal,streamNames} from "../lib/kickoff";
@@ -24,7 +26,7 @@ export default function SeasonPlanningPage(){
  {control&&<Workspace key={year+":" +profile?.id} year={year} initial={params.get("view")}/>}</main>
 }
 function Workspace({year,initial}:{year:number;initial:string|null}){const {pick}=useLocalization(),{profile}=useMemberAuth();const navigate=useNavigate();const [params,change]=useSearchParams();
- const views=year===2027?["overview","kickoff","strategy","decisions","roadmap"]:["roadmap","decisions"];
+ const views=year===2027?["overview","game","kickoff","strategy","prototypes","decisions","roadmap",...(canDecide(profile?.role)?["manage"]:[])]:["roadmap","decisions"];
  const tab=initial&&views.includes(initial)?initial:views[0];
  function setTab(view:string){const next=new URLSearchParams(params);next.set("season",String(year));next.set("view",view);change(next);setMessage("")}
  useEffect(()=>{const reset=()=>setShow(false);window.addEventListener("popstate",reset);return ()=>window.removeEventListener("popstate",reset)},[]);
@@ -39,8 +41,8 @@ function Workspace({year,initial}:{year:number;initial:string|null}){const {pick
  const stream=(s:string)=>pick(s==="drive_pit"?"Drive & pit":s.charAt(0).toUpperCase()+s.slice(1),streamNames[s]??s);
  const states:Record<string,string>={planned:pick("Planned","בתכנון"),in_progress:pick("In progress","בביצוע"),at_risk:pick("At risk","בסיכון"),blocked:pick("Blocked","חסומה"),completed:pick("Completed","הושלמה")};
  const verdict:Record<string,string>={proposed:pick("Proposed","הצעה"),approved:pick("Approved","אושרה"),superseded:pick("Superseded","הוחלפה")};
- const names:Record<string,string>={overview:pick("Overview","סקירה"),kickoff:pick("Kickoff","קיקאוף"),strategy:pick("Strategy","אסטרטגיה"),roadmap:pick("Milestones","אבני דרך"),decisions:pick("Decisions","החלטות")};
- const hints:Record<string,string>={
+ const names:Record<string,string>={game:pick("Game","הצגת המשחק"),prototypes:pick("Prototypes","אבות טיפוס"),manage:pick("Run kickoff","ניהול הערב"),overview:pick("Overview","סקירה"),kickoff:pick("Kickoff","קיקאוף"),strategy:pick("Strategy","אסטרטגיה"),roadmap:pick("Milestones","אבני דרך"),decisions:pick("Decisions","החלטות")};
+ const hints:Record<string,string>={game:pick("Present rules and explore the field","הצגת החוקים והמגרש"),prototypes:pick("Assign experiments and review results","שיבוץ לניסויים ובדיקת תוצאות"),manage:pick("Groups, questions and summary","קבוצות, שאלות וסיכום"),
  kickoff:pick("Read the rules and share a question or finding.","קראו את החוקים ושתפו שאלה או ממצא."),
  strategy:pick("Suggest a capability and a way to test it.","הציעו יכולת לרובוט ודרך לבדוק אותה."),
  decisions:pick("See what the team chose and why.","בדקו מה הקבוצה בחרה ולמה."),
@@ -55,7 +57,7 @@ function Workspace({year,initial}:{year:number;initial:string|null}){const {pick
  <button className="ko-reload" onClick={()=>{refresh(i=>i+1);void load()}}>↻ {pick("Refresh","רענון")}</button></nav>
  {message&&<p role="status">{message}</p>}
  {loadError&&<p role="alert">{pick("Could not load all planning data. Refresh.","שגיאה בטעינת התכנון. רעננו.")}</p>}
- {tab==="kickoff"||tab==="strategy"?<Kickoff key={tab} refreshId={refreshId} strategy={tab==="strategy"} owner={owner} decide={decide} assign={assign}/>:!loaded?(!loadError&&<p role="status">{pick("Loading…","בטעינה…")}</p>):tab==="overview"?
+ {["game","manage","prototypes","strategy"].includes(tab)&&<Suspense fallback="…"><Night decisions={decisions} milestones={milestones} key={tab} view={tab} refreshId={refreshId} decide={decide}/></Suspense>}{["game","manage","prototypes"].includes(tab)?null:tab==="kickoff"||tab==="strategy"?<Kickoff key={tab} refreshId={refreshId} strategy={tab==="strategy"} owner={owner} decide={decide} assign={assign}/>:!loaded?(!loadError&&<p role="status">{pick("Loading…","בטעינה…")}</p>):tab==="overview"?
  <section className="ko">
  <div className="ko-stage"><div><small dir="ltr">G3 6740 / BIOCORE 2027</small><h1>{pick("Season overview","סקירת העונה")}</h1>
  {milestones.length} {pick("milestones","אבני דרך")} · {blocked+atRisk} {pick("need attention","דורשות טיפול")} · {decisions.length} {pick("decisions","החלטות")}</div>

@@ -1,0 +1,41 @@
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import {pathToFileURL} from 'node:url';
+import ts from 'typescript';
+const {PGlite}=await import(process.env.PGLITE_MODULE?pathToFileURL(process.env.PGLITE_MODULE).href:'../../../docs/staging/ops-qa/node_modules/@electric-sql/pglite/dist/index.js');
+const read=p=>fs.readFileSync(p,'utf8');
+const url=(name,dep='')=>'data:text/javascript;base64,'+Buffer.from(ts.transpileModule(read('src/lib/'+name+'.ts').replace('./seasonPackage',dep),{compilerOptions:{module:99,target:99}}).outputText).toString('base64')
+const {parseGame,template,estimate,offlineDeck,weighted}=await import(url('kickoffNight',url('seasonPackage')))
+const game=parseGame(template())
+assert.equal(game.slides.length,14)
+assert.throws(()=>parseGame({...game,video:'javascript:alert(1)'}))
+game.slides[0].state='official';assert.throws(()=>parseGame(game))
+game.slides[0].he='<script>alert(1)</script>'
+assert(!offlineDeck(game,true,'',game.slides.map(s=>s.state)).includes('<script>'))
+assert.deepEqual(estimate(100,10,50,4,1,10,0),{attempts:9,score:19})
+assert.equal(estimate(100,0,100,3,1,0,0),null)
+assert.equal(weighted([4,8],[3,1]),5)
+const db=new PGlite()
+try{
+await db.exec(`create role anon;create role authenticated;create schema auth;
+create function auth.uid() returns uuid language sql as $$ select '00000000-0000-0000-0000-000000000001'::uuid $$;
+create function current_team_role() returns text language sql as $$select current_setting('test.role')$$;
+create table team_members(id uuid primary key);insert into team_members values(auth.uid());
+create table g3_season_control(planning_year int,released boolean);insert into g3_season_control values(2027,false);
+create table project_tasks(id uuid primary key,created_by uuid);
+grant usage on schema auth to authenticated;grant select on g3_season_control,project_tasks to authenticated;
+create function create_described_project_task(uuid,text,uuid,timestamptz,uuid[],text) returns uuid language sql security definer as $$ insert into public.project_tasks values(gen_random_uuid(),auth.uid()) returning id $$;`)
+const sql=read('../../backend/supabase/kickoff_night.sql')
+await db.exec(sql);await db.exec(sql)
+await db.exec("set role authenticated;set test.role='member'")
+const write=(topic,r=1)=>db.exec("insert into kickoff_log_2027(request_id,item,topic,revision,payload) values(gen_random_uuid(),auth.uid(),'"+topic+"',"+r+",'{\"title\":\"test\",\"criteria\":\"check\"}')")
+await db.exec("insert into kickoff_log_2027(request_id,item,topic,revision,payload) values(auth.uid(),auth.uid(),'concept',1,'{}')");await assert.rejects(write('prototype'));await assert.rejects(write('concept',2))
+await db.exec("set test.role='mentor'")
+await write('prototype');await assert.rejects(write('prototype',3))
+const assign=()=>db.exec("select kickoff_assign_2027(auth.uid(),auth.uid(),auth.uid(),'{}'::uuid[],current_date,1)")
+await assign();await assert.rejects(assign())
+await db.exec("set test.role='admin'")
+await assert.rejects(db.exec("insert into kickoff_log_2027(request_id,item,topic,revision,payload) values(gen_random_uuid(),'00000000-0000-0000-0000-000000002027','game',1,'{}')"))
+assert.equal((await db.query('select * from project_tasks')).rows.length,1)
+console.log('PASS package, offline escape, scenario, comparison, privileges, revision, release guard and atomic assignment')
+}finally{await db.close()}

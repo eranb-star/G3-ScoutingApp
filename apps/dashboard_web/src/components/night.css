@@ -1,0 +1,25 @@
+.ko-space .night{display:grid;grid-template-columns:minmax(0,1fr);gap:14px;margin-block:14px;overflow-wrap:anywhere}
+.night .ko-panel{padding:clamp(14px,2vw,26px);display:block}
+.night summary{font-size:1.1rem;font-weight:750;cursor:pointer;padding:10px 0}
+.night form,.night label{display:grid;gap:8px;margin-block:10px;min-width:0}
+.night form{border-block-start:1px solid #ecdfea;padding-block-start:8px}
+.night label:has([type=checkbox]){display:flex;align-items:center}
+.night-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(190px,100%),1fr));gap:12px}
+.night .night-tools{display:flex;align-items:center;gap:9px;flex-wrap:wrap;margin-block:10px}
+.night .night-tools>*{min-width:0;max-width:100%}
+.night input:not([type=checkbox]),.night select,.night textarea{max-width:100%;min-width:0;width:100%;color:#26152a;background:white;padding:10px;border:1px solid #aa92a5;border-radius:10px;min-height:44px;box-sizing:border-box}
+.night .night-tools select{flex:1 1 220px}
+.ko-space .night button{min-height:44px;padding:10px 16px;border:0;background:#b00066;color:white;font-weight:750;border-radius:12px;cursor:pointer;white-space:normal}
+.ko-space .night button[aria-pressed=false]{background:#ffe1f2;color:#82134c}
+.ko-space .night button:disabled{opacity:.55;cursor:default}
+.night-stage,.night-field{background:#1d1026;color:white;padding:clamp(14px,2vw,30px);border-radius:20px;overflow:auto}
+.night-stage{background:linear-gradient(125deg,#1d1026,#520e3e)}
+.night-stage h2{color:white;font-size:clamp(2rem,4vw,5rem);margin-block:18px}
+.night-stage p{font-size:clamp(1.2rem,2vw,2.6rem);white-space:pre-wrap;color:white}
+.night-stage a,.night-stage small,.night-stage b{color:#ffb5dc}
+.night-field{margin-top:14px;padding:10px}
+.night-canvas{width:100%;height:clamp(270px,50vh,780px)}
+.night-canvas canvas{display:block;max-width:100%}
+.night-status:not(:empty){position:sticky;top:4px;z-index:3;background:#ffedf7;color:#6a1749;padding:10px;border-radius:12px}
+.night-status:empty{display:none}
+@media(max-width:540px){.night .night-tools button{flex:1 1 100px}.night-stage .night-tools select{order:-1;flex-basis:100%}}
