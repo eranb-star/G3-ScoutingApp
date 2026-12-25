@@ -1,0 +1,34 @@
+# Guided strategy release plan · 2026 practice and 2027
+
+One journey runs in SessionGuide. Keep the 2026 run and private preview isolated from 2027 project tasks, decisions and notes. Preserve deep links, role checks, original estimates, weights and existing project assignments.
+
+P0
+1. Four primary destinations, explicit exit vs return, previous, group confirmation, private exploration and clear download scope.
+2. Guide students to their own question, suggest balanced groups from selected participants and use the existing assignment forms.
+3. Track references and revisions. Use the existing 2026 scoring function. No inferred 2027 scoring before the manual is checked.
+4. Compare time-limited robot plans with delays, resource limits and reliability. Distinguish sources, constraints and estimates.
+5. Save alternatives, link experiments and measurements, review a new version and hand off to existing assignments. Never overwrite prior evidence.
+
+P1
+6. Compare three roles per side with shared resources, defense and uncertainty. Separate qualifications from playoffs.
+7. Rank marginal improvements and show crossover thresholds, assumptions and effort.
+8. Project a public summary, prepare optional G3 Assist questions, retain private drafts and replay explicitly submitted work with stable IDs.
+
+Release gates include bilingual phone and desktop fixtures, simulation boundaries, student/lead access, stale data, rehearsal reset isolation and deployment checks. Real projector, workshop network, phones and comprehension require an on-site rehearsal. P2 live scouting calibration stays separate.
+
+## Facilitator runbook
+
+- [Shared REBUILT](https://g3-6740.com/season-planning?season=2027&view=rehearsal) uses the resettable room. [Guided 2027](https://g3-6740.com/season-planning?season=2027&view=game) stays on preparation until reviewed content is published. Select private practice to explore without posting. The main season destinations retain the older tools under More.
+- Step 1. Send the student link. Students confirm readiness. This counts responses for the current opening and revision, not device presence or attendance. Start together. Use the visible previous button or numbered steps to change the group step. Student exploration is private. Return to group before submitting. Pause under facilitator tools to resume another day.
+- Steps 2–3. Play official video separately, capture impressions, discuss each chapter and add questions at the source. Download the HTML backup from the deck. Download in chapter four with the field loaded to include its still. Open the file before disconnecting. Save video and manual separately.
+- Step 4. Select participants, leads first. Pick group count and a question. Use Fill suggested group for a matching topic. Verify the owner, members and due date before assigning. Suggestions are tab-local and round-robin. 2027 requires an accessible project. Practice never creates project tasks. Students open their own question and submit a finding with source or ask for help.
+- Steps 5–6. Read the scoring references. Start with one repeatable action, enter the available driver window including the finish, delays, units per cycle, accuracy and points per unit. Auto contributes separately. Try the alliance, comparison and improvement tabs. Save named versions with a reference. Check eligibility, weight, cost, build days, integration and practice time. Missing values remain unknown. Retain old estimates and team weights. Approval remains with facilitators. No deadline forces advancement.
+- Steps 7–8. From a saved comparison plan a test. Record actual mean cycle seconds, successes and attempts with notes on conditions. A facilitator can accept a linked report as a separate model. Review unresolved risks, work assignments and decisions. On 2027 use the project link and the existing prototype decision action.
+- AI links prepare a question only. The user reviews and submits separately. Keep school or student information out of prompts. Recheck against the manual.
+- In an already open guide, explicit submissions use a per-user, per-run and per-revision local queue with stable IDs. Keep the guide open or return to the same account, revision and run to sync. Resolve pending sends before reset or changing revisions. Unsent drafts stay local. Room controls, assignments and approvals need connectivity. Full offline reload of an authenticated guide is not promised.
+
+## Simulation assumptions
+
+Results are conditional comparisons and training aids. The deterministic estimate uses complete cycles, availability and expected finish, less points ceded. The scenario generator uses 1,000 seeded trials with independent unit successes and robot availability, fixed defense delay, optional per-side cap, other robots' successful units including auto and separate finish inputs. It reports the win/tie frequency, margin and 10th–90th percentile alliance scores for those assumptions. It does not infer collision physics, actual possessions or tournament odds. Opposing extra points and alliance auto climbs are fixed. Use the REBUILT thresholds only for the matching practice format. Playoffs omit RP. The generic 2027 what-if covers one configurable unit bonus and user-specified win/tie values. After reveal verify the real format, bonus conditions, timings and exceptions against FIRST examples and extend rules as needed before relying on results. Never transfer 2026 thresholds to 2027.
+- Improvement estimates change one input at a time. Days are local what-if estimates. Constraint limits are entered manually. Scouting availability risk uses the existing threshold helper. Live data calibration remains P2.
+- Regression commands in apps/dashboard_web include node scripts/test-strategy-model.mjs, test-session-guide.mjs, test-rebuilt-drill.mjs, test-kickoff-night.mjs and test-kickoff-2027.mjs. For browser fixtures run node scripts/preview-guided-kickoff.mjs then node scripts/check-strategy-ui.mjs with Chrome and Playwright. GUIDE_PORT selects a loopback port. PLAYWRIGHT_MODULE can point at an existing Playwright install.

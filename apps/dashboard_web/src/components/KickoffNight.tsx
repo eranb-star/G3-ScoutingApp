@@ -1,5 +1,7 @@
+import {StrategyLab,experiment,Allocation,Suggest} from './StrategyLab'
+import {parseModel} from '../lib/strategyModel'
 import SessionGuide from './SessionGuide'
-import {decode,prompts} from '../lib/sessionGuide'
+import {decode,prompts,marker} from '../lib/sessionGuide'
 import {template,parseGame} from '../lib/kickoffNight'
 import {lazy,Suspense,useState,useRef,useEffect} from 'react'
 import {Link} from 'react-router-dom'
@@ -53,9 +55,11 @@ export default function KickoffNight({view,refreshId,decide,decisions,milestones
  function latest(topic:string){const seen=new Set<string>();return list.filter(x=>x.topic===topic&&!seen.has(x.item)&&seen.add(x.item))}
  const lines=list.flatMap(x=>['answer','scenario'].includes(x.topic)?decode(x.item,x.actor,x.topic==='answer',x.payload.guided):[])
  const finding=new URLSearchParams(location.search).get('finding')
- const chosen=lines.find(x=>x.id===finding&&['idea','scenario','option','help','report'].includes(x.kind))
+ const chosen=lines.find(x=>x.id===finding&&['idea','scenario','option','help','report','model'].includes(x.kind))
  const initialized=useRef(false)
- useEffect(()=>{if(view==='prototypes'&&lead&&chosen&&!initialized.current){initialized.current=true;set({source:chosen.id,title:chosen.value.split('\n').pop()?.slice(0,90)||'',goal:chosen.value,criteria:''})}},[view,lead,chosen])
+ useEffect(()=>{if(view==='prototypes'&&lead&&chosen&&!initialized.current){initialized.current=true;const m=chosen.kind==='model'?parseModel(chosen.value):null
+ const text=m?experiment(m,p('en','he')==='he'):chosen.value
+ set({source:chosen.id,title:(m?text.split('\n')[0]:text.split('\n').pop()||'').slice(0,90),goal:text,criteria:m?text.split('\n')[1]:''})}},[view,lead,chosen])
  const published=latest('game')[0]
  const game=(()=>{try{return parseGame(published?.payload)}catch{return template()}})()
  const w={list,latest,save,ready}
@@ -80,12 +84,13 @@ export default function KickoffNight({view,refreshId,decide,decisions,milestones
  {view!=='game'&&<Link to="/season-planning?season=2027&view=game">{p('Return to the guided session','חזרה למפגש המודרך')}</Link>}
  {view==='game'?<SessionGuide practice={false} me={profile?.id||''} scope="kickoff2027" lead={lead} ready={ready&&!error} people={people} game={game} version={game.revision.slice(0,100)+' / '+(published?.revision||0)} lines={lines}
  plan={x=>{const a=new URLSearchParams(location.search);a.set('view','prototypes');a.set('finding',x.id);location.assign('/season-planning?'+a)}}
- post={(control,guided)=>save(control?'answer':'scenario',{guided})}
- items={work.map(x=>{const t=task(x);return {id:x.item,title:str(x.payload.title),goal:str(x.payload.goal)+' · '+str(x.payload.criteria),prototype:x.topic==='prototype',members:t?[t.assignee_id,...(t.project_task_collaborators||[]).map(c=>c.member_id)]:[],link:t?'/projects?project='+t.project_id+'&task='+t.id:undefined}})}
+ post={(control,guided,token)=>token&&!control?run(()=>db.from('kickoff_log_2027').insert({topic:'scenario',payload:{guided},item:token,request_id:token,revision:1})):save(control?'answer':'scenario',{guided})}
+ items={work.map(x=>{const t=task(x);return {id:x.item,source:str(x.payload.source),title:str(x.payload.title),goal:str(x.payload.goal)+' · '+str(x.payload.criteria),prototype:x.topic==='prototype',members:t?[t.assignee_id,...(t.project_task_collaborators||[]).map(c=>c.member_id)]:[],link:t?'/projects?project='+t.project_id+'&task='+t.id:undefined}})}
  deck={(chapter,onChapter,solo,language)=><Suspense fallback="…"><Deck language={language} solo={solo} chapter={chapter} onChapter={onChapter} w={w} admin={!solo&&profile?.role==='admin'}/></Suspense>}
  tools={i=><div className="night-tools">{i>=3&&<Link className={i===3||i===6?'sg-start':''} to={'/season-planning?season=2027&view='+(['', '', '',lead?'manage':'kickoff','strategy','prototypes','prototypes','decisions'][i])}>{[lead?p('Create a question, then assign it','יצירת שאלה ושיבוץ תלמידים'):p('Team board','לוח הקבוצה'),p('Strategy board','לוח אסטרטגיה'),p('Plan prototype','תכנון אבטיפוס'),p('Set up and assign a test','יצירת ניסוי ושיבוץ תלמידים'),p('Decisions','החלטות')][i-3]} ↗</Link>}
  {i===0&&<Link to="/season-planning?season=2027&view=rehearsal">{p('Practice with 2026','תרגול עם 2026')}</Link>}</div>}/>:<>
- {strategy&&<><details className="ko-panel"><summary>{p('Compare game scenarios','השוואת תרחישי משחק')}</summary>
+ {strategy&&<>{ready&&profile&&<StrategyLab key={game.revision+(published?.revision||0)} storage={'kickoff2027:'+profile.id+':'+game.revision.slice(0,100)+' / '+(published?.revision||0)+':'} lines={lines} practice={false} version={game.revision.slice(0,100)+' / '+(published?.revision||0)} preview={false} ready={!error&&!!published} tests={latest('prototype').map(x=>({source:str(x.payload.source),title:str(x.payload.title),id:x.item}))} submit={body=>save('scenario',{guided:marker+JSON.stringify(['model','',body,game.revision.slice(0,100)+' / '+published?.revision])})} plan={lead?x=>location.assign('/season-planning?season=2027&view=prototypes&finding='+x.id):undefined}/>}
+ {!published&&<p>{p('Private estimates until material is published.','עד פרסום החומרים האומדנים פרטיים בלבד.')}</p>}<details className="ko-panel"><summary>{p('Compare game scenarios','השוואת תרחישי משחק')}</summary>
  <p>{p('Estimate only. Bonus is fixed. Cap 0 means unlimited.','אומדן בלבד. הבונוס קבוע. מגבלה 0 פירושה ללא הגבלה.')}</p>
  <form onSubmit={async e=>{e.preventDefault();const f=e.currentTarget;if(result&&await save('scenario',{title:new FormData(f).get('title'),numbers,...result}))f.reset()}}>
  {numberFields([p('Seconds','שניות זמינות'),p('Seconds per cycle','שניות למחזור'),p('Success %','הצלחה %'),p('Points','נקודות להצלחה'),p('Bonus','בונוס'),p('Delay (s)','עיכוב בשניות'),p('Attempt cap','מגבלת ניסיונות')],numbers,num)}
@@ -106,10 +111,11 @@ export default function KickoffNight({view,refreshId,decide,decisions,milestones
  {questions.map(q=><form key={q.id} className="ko-panel" onSubmit={e=>{e.preventDefault();void save('answer',{title:new FormData(e.currentTarget).get('answer')},q.id)}}><label>{q.body}<input required name="answer" placeholder={p('Answer and rule','תשובה וסעיף חוק')}/></label><button>{p('Resolve','שמירת תשובה')}</button></form>)}</>}
 {!strategy&&<>
  {lead&&!manage&&flagged.map(n=><button key={n.id} onClick={()=>{set({title:n.body.slice(0,90),goal:n.body,criteria:'',source:n.id});document.querySelector('.night details')?.setAttribute('open','')}}>{p('Plan experiment','תכנון ניסוי')} · {n.body.slice(0,80)}</button>)}
+ {lead&&manage&&<Allocation storage={'kickoff2027:'+profile?.id+':'+game.revision.slice(0,100)+' / '+(published?.revision||0)+':groups'} people={people} topics={prompts(p,false).map(t=>t[0])}/>}
  {lead&&<details className="ko-panel" open={!work.length||!!chosen}><summary>{manage?p('Create analysis group','יצירת קבוצת ניתוח'):p('New prototype','אבטיפוס חדש')}</summary>
  <form onSubmit={async e=>{e.preventDefault();if(await save(manage?'group':'prototype',draft))set({title:'',goal:'',criteria:'',source:''})}}>
  {manage&&<label>{p('Start with a question','התחלה משאלה מוכנה')}<select value={draft.title} onChange={e=>{const title=e.target.value;set({...draft,title,goal:prompts(p,false).find(x=>x[0]===title)?.[1]||'',criteria:p('Cite the rule, explain the impact and propose a test','ציינו סעיף חוק, הסבירו את ההשפעה והציעו ניסוי')})}}><option value="">—</option>{prompts(p,false).map(([t])=><option key={t}>{t}</option>)}</select></label>}
- {!manage&&<label>{p('Start from strategy','בחירה מהאסטרטגיה')}<select value={draft.source} onChange={e=>{const source=e.target.value,goal=lines.find(x=>x.id===source)?.value||notes.find(n=>n.id===source)?.body||str(lookup('concept',source)?.payload.title);set({...draft,source,title:goal.slice(0,90),goal})}}><option value="">—</option>{[...lines.filter(x=>['idea','scenario','option','help','report'].includes(x.kind)).map(x=>({id:x.id,text:x.value})),...notes.map(n=>({id:n.id,text:n.body})),...latest('concept').map(x=>({id:x.item,text:str(x.payload.title)}))].map(x=><option value={x.id} key={x.id}>{x.text.slice(0,90)}</option>)}</select></label>}
+ {!manage&&<label>{p('Start from strategy','בחירה מהאסטרטגיה')}<select value={draft.source} onChange={e=>{const source=e.target.value,model=lines.find(x=>x.id===source&&x.kind==='model'),a=model&&parseModel(model.value),goal=a?experiment(a,p('en','he')==='he'):lines.find(x=>x.id===source)?.value||notes.find(n=>n.id===source)?.body||str(lookup('concept',source)?.payload.title);set({...draft,source,title:goal.split('\n')[0].slice(0,90),goal})}}><option value="">—</option>{[...lines.filter(x=>['idea','scenario','option','help','report','model'].includes(x.kind)).map(x=>({id:x.id,text:x.kind==='model'?parseModel(x.value)?.name||'—':x.value})),...notes.map(n=>({id:n.id,text:n.body})),...latest('concept').map(x=>({id:x.item,text:str(x.payload.title)}))].map(x=><option value={x.id} key={x.id}>{x.text.slice(0,90)}</option>)}</select></label>}
  {(['title','goal','criteria'] as const).map((k,i)=><label key={k}>{[p('Name','שם'),manage?p('Question for the group','השאלה לקבוצה'):p('What are we testing?','מה בודקים?'),manage?p('What to submit','מה להגיש'):p('How will we decide?','איך נמדוד הצלחה?')][i]}<input required maxLength={i?2000:100} value={draft[k]} onChange={e=>set({...draft,[k]:e.target.value})}/></label>)}
  <button disabled={!ready}>{p('Save draft, then assign below','שמירת טיוטה והמשך לשיבוץ למטה')}</button></form></details>}
  {!work.length&&ready&&<p>{p('No assignments yet. Start by defining a goal and success criterion.','אין עדיין שיבוצים. ראש צוות יגדיר מטרה ומדד הצלחה.')}</p>}
@@ -118,14 +124,16 @@ export default function KickoffNight({view,refreshId,decide,decisions,milestones
  <p>{str(x.payload.goal)}</p><strong>{str(x.payload.criteria)}</strong>
  {t?<p><Link to={'/projects?project='+t.project_id+'&task='+t.id}>{p('Open task','פתיחת משימה')} · {team(t)} · {t.due_at?.slice(0,10)} · {t.status}</Link></p>:lead?<details><summary>{p('Assign a task','שיבוץ למשימה')}</summary>
  <form onSubmit={e=>{e.preventDefault();const f=new FormData(e.currentTarget);void run(()=>db.rpc('kickoff_assign_2027',{p_item:x.item,p_revision:x.revision,p_project:f.get('project'),p_owner:f.get('owner'),p_due:f.get('due'),p_members:f.getAll('members').filter(v=>v!==f.get('owner'))}))}}>
+ {x.topic==='group'&&<Suggest storage={'kickoff2027:'+profile?.id+':'+game.revision.slice(0,100)+' / '+(published?.revision||0)+':groups'} topic={prompts(p,false).findIndex(t=>t[0]===x.payload.title)} people={people}/>}
  <div className="night-grid"><label>{p('Project','פרויקט')}<select name="project" required><option value="">—</option>{projects.map(j=><option key={j.id} value={j.id}>{j.name}</option>)}</select></label>
  <label>{p('Owner','אחראי')}<select required name="owner"><option value="">—</option>{people.map(j=><option key={j.id} value={j.id}>{j.display_name}</option>)}</select></label>
  <label>{p('Due date','תאריך יעד')}<input name="due" required type="date"/></label></div>
  <details><summary>{p('Add teammates','הוספת חברי צוות')}</summary><div className="night-grid">{people.map(j=><label key={j.id}><input name="members" type="checkbox" value={j.id}/>{j.display_name}</label>)}</div></details>
  <button disabled={!ready||error}>{p('Create and assign','יצירת משימה ושיבוץ')}</button></form></details>:null}
+ {lines.filter(l=>l.kind==='report'&&l.target===x.item).map(l=><p key={l.id}>{l.value}</p>)}
  {trials(x).map(r=><p key={r.seq}>{str(r.payload.title)}</p>)}
  {lead&&<div className="night-tools"><form onSubmit={async e=>{e.preventDefault();const f=e.currentTarget;if(await save('trial',{source:x.item,title:new FormData(f).get('result')}))f.reset()}}><label>{p('Result compared with target','תוצאה ביחס ליעד')}<input required maxLength={1000} name="result"/></label><button>{p('Save result','תיעוד תוצאה')}</button></form>
- <button onClick={()=>decide([x.payload.title,x.payload.criteria,...trials(x).map(v=>v.payload.title)].join(' · '),'mechanical')}>{p('Draft decision','ניסוח החלטה')}</button><Link to="/robot-build">{p('Robot build','בניית רובוט')}</Link></div>}
+ <button onClick={()=>decide([x.payload.title,x.payload.criteria,...lines.filter(l=>l.kind==='report'&&l.target===x.item).map(l=>l.value),...trials(x).map(v=>v.payload.title)].join(' · '),'mechanical')}>{p('Draft decision','ניסוח החלטה')}</button><Link to="/robot-build">{p('Robot build','בניית רובוט')}</Link></div>}
  </article>})}</>}
  {strategy&&<details className="ko-panel"><summary>{p('Priorities and experiments','תעדוף וסימון לניסוי')}</summary>
  {notes.map(n=>{const v=lookup('priority',n.id);return <div key={n.id}><p>{n.body}</p>

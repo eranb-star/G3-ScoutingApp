@@ -30,7 +30,7 @@ export default function SeasonPlanningPage(){
 function Workspace({year,initial}:{year:number;initial:string|null}){const {pick}=useLocalization(),{profile}=useMemberAuth();const navigate=useNavigate();const [params,change]=useSearchParams();
  const views=year===2027?["overview","game","kickoff","strategy","prototypes","decisions","roadmap",...(canDecide(profile?.role)?["manage"]:[])]:["roadmap","decisions"];
  const tab=initial&&views.includes(initial)?initial:views[0];
- function setTab(view:string){const next=new URLSearchParams(params);next.set("season",String(year));next.set("view",view);change(next);setMessage("")}
+ function setTab(view:string){const next=new URLSearchParams(params);next.set("season",String(year));next.set("view",view);next.delete("finding");change(next);setMessage("")}
  useEffect(()=>{const reset=()=>setShow(false);window.addEventListener("popstate",reset);return ()=>window.removeEventListener("popstate",reset)},[]);
  const [refreshId,refresh]=useState(0);
  const [loaded,ready]=useState(false), [loadError,fail]=useState(false);
@@ -43,7 +43,7 @@ function Workspace({year,initial}:{year:number;initial:string|null}){const {pick
  const stream=(s:string)=>pick(s==="drive_pit"?"Drive & pit":s.charAt(0).toUpperCase()+s.slice(1),streamNames[s]??s);
  const states:Record<string,string>={planned:pick("Planned","בתכנון"),in_progress:pick("In progress","בביצוע"),at_risk:pick("At risk","בסיכון"),blocked:pick("Blocked","חסומה"),completed:pick("Completed","הושלמה")};
  const verdict:Record<string,string>={proposed:pick("Proposed","הצעה"),approved:pick("Approved","אושרה"),superseded:pick("Superseded","הוחלפה")};
- const names:Record<string,string>={game:pick("Guided kickoff","קיקאוף מודרך"),prototypes:pick("Prototypes","אבות טיפוס"),manage:pick("Groups & assignments","קבוצות ושיבוצים"),overview:pick("Overview","סקירה"),kickoff:pick("Findings & questions","ממצאים ושאלות"),strategy:pick("Strategy","אסטרטגיה"),roadmap:pick("Milestones","אבני דרך"),decisions:pick("Decisions","החלטות")};
+ const names:Record<string,string>={game:pick("Guided kickoff","קיקאוף מודרך"),prototypes:pick("Prototypes","אבות טיפוס"),manage:pick("Groups & assignments","קבוצות ושיבוצים"),overview:pick("Overview","סקירה"),kickoff:pick("Findings & questions","ממצאים ושאלות"),strategy:pick("Strategy center","מרכז אסטרטגיה"),roadmap:pick("Milestones","אבני דרך"),decisions:pick("Decisions","החלטות")};
  const hints:Record<string,string>={game:pick("Present rules and explore the field","הצגת החוקים והמגרש"),prototypes:pick("Assign experiments and review results","שיבוץ לניסויים ובדיקת תוצאות"),manage:pick("Groups, questions and summary","קבוצות, שאלות וסיכום"),
  kickoff:pick("Read the rules and share a question or finding.","קראו את החוקים ושתפו שאלה או ממצא."),
  strategy:pick("Suggest a capability and a way to test it.","הציעו יכולת לרובוט ודרך לבדוק אותה."),
@@ -54,7 +54,8 @@ function Workspace({year,initial}:{year:number;initial:string|null}){const {pick
  const date=(v:string|null)=>v?v.slice(0,10).split("-").reverse().join("."):pick("No date","ללא תאריך");
  function open(v:string){setShow(false);setTab(v)}
  const seasonNav=<nav className="ko-nav ko-tabs" aria-label={pick("Season planning","תכנון העונה")}>
- {views.map(v=><button key={v} aria-pressed={v===tab} onClick={()=>{if(v!==tab)open(v)}}>{names[v]}</button>)}
+ {views.filter(v=>year!==2027||["game","strategy","prototypes","decisions"].includes(v)).map(v=><button key={v} aria-pressed={v===tab} onClick={()=>{if(v!==tab)open(v)}}>{names[v]}</button>)}
+ {year===2027&&<label>{pick("More","עוד")} <select value={["overview","kickoff","manage","roadmap"].includes(tab)?tab:""} onChange={e=>open(e.target.value)}><option value="" disabled>…</option>{views.filter(v=>["overview","kickoff","manage","roadmap"].includes(v)).map(v=><option key={v} value={v}>{names[v]}</option>)}</select></label>}
  <button className="ko-reload" onClick={()=>{refresh(i=>i+1);void load()}}>↻ {pick("Refresh","רענון")}</button></nav>;
  return <div className="ko-space">
  {year===2027&&tab==="overview"&&<div className="ko-links"><button onClick={()=>open("game")}>{pick("Open guided kickoff","פתיחת הקיקאוף המודרך")}</button><button onClick={()=>open("rehearsal")}>{pick("Shared rehearsal · REBUILT 2026","חזרה גנרלית משותפת · REBUILT 2026")}</button></div>}
@@ -65,7 +66,7 @@ function Workspace({year,initial}:{year:number;initial:string|null}){const {pick
  <section className="ko">
  <div className="ko-stage"><div><small dir="ltr">G3 6740 / BIOCORE 2027</small><h1>{pick("Season overview","סקירת העונה")}</h1>
  {milestones.length} {pick("milestones","אבני דרך")} · {blocked+atRisk} {pick("need attention","דורשות טיפול")} · {decisions.length} {pick("decisions","החלטות")}</div>
- <button onClick={()=>open("kickoff")}>{pick("Open kickoff","כניסה לקיקאוף")}</button></div>
+ <button onClick={()=>open("game")}>{pick("Open guided kickoff","כניסה לקיקאוף המודרך")}</button></div>
  <div className="ko-path">{views.slice(1).map((v,i)=><button key={v} onClick={()=>open(v)}><b>{i+1}</b><strong>{names[v]}</strong><span>{hints[v]}</span></button>)}</div>
  <section className="ko-panel"><h2>{pick("My milestones","אבני הדרך שלי")}</h2>
  {mine.length?mine.map(x=><button className="ko-mine" key={x.id} onClick={()=>open("roadmap")}>{x.title} · {date(x.due_at)} · {states[x.status]}</button>):<p>{pick("You have no open milestones. Check your tasks in My work.","אין לכם אבני דרך פתוחות. משימות אישיות מופיעות בעבודה שלי.")}</p>}

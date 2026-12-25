@@ -29,7 +29,7 @@ export function decode(id:string,actor:string,control:boolean,body:unknown):Reco
  if(typeof body!=='string'||!body.startsWith(marker))return []
  try{
  const [kind,target,value,version]=JSON.parse(body.slice(marker.length))
- if(![kind,target,value,version].every(v=>typeof v==='string')||(!control&&!['report','option','scenario','idea','help'].includes(kind)))return []
+ if(![kind,target,value,version].every(v=>typeof v==='string')||(!control&&!['report','option','scenario','idea','help','model','join'].includes(kind)))return []
  return [{id,actor,control,kind,target,value,version}]
  }catch{return []}
 }

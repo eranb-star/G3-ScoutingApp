@@ -40,10 +40,10 @@ export default function NightDeck({w,admin,drill,chapter,onChapter,language,solo
  {index===3&&(g.geometry?<Suspense fallback="3D…"><Field key={g.revision+version} geo={g.geometry} file={file} paths={draft?[]:paths} save={draft||solo?undefined:(points,name)=>void w.save('route',{points,name,version})}/></Suspense>:<p>{p('Waiting for verified field dimensions','ממתינים למידות המגרש')}</p>)}
  {admin&&s.notes&&<details><summary>{p('Presenter notes','הערות למנחה')}</summary>{s.notes}</details>}
  </article>
- <details><summary>{p('Offline slides and extra resources','מצגת לאופליין ומשאבים נוספים')}</summary>
+ <details><summary>{p('Presentation backup & resources','גיבוי המצגת ומשאבים')}</summary><p>{p('Download a local HTML file. Open it in your browser without internet. Includes chapter text and references. For a field image, download from chapter 4 after the model loads. Save video and manual separately. No live controls or interactive 3D.','אין צורך להעלות קובץ. הורידו קובץ HTML ופתחו בדפדפן גם בלי אינטרנט. הוא כולל פרקים ומקורות. לתמונת מגרש הורידו מפרק 4 אחרי טעינת המודל. שמרו סרטון וספר חוקים בנפרד. תפעול קבוצתי ותלת־ממד אינטראקטיבי אינם כלולים.')}</p>
   <div className="night-tools">{!drill&&<><Link className="ko-drill-link" to="/season-planning?season=2027&view=rehearsal">{p("Shared rehearsal · 2026","חזרה גנרלית משותפת · 2026")}</Link><button onClick={async()=>{const ref=(await import('../lib/planningReference')).planningReference();load({...template(2026),geometry:ref,revision:ref.revision})}}>{p('Field only · local','מגרש בלבד · מקומי')}</button></>}
  {draft&&<button onClick={()=>load()}>{p('Discard preview · back to 2027','סגירת התצוגה המקדימה וחזרה ל־2027')}</button>}
- <button onClick={()=>download('G3-'+g.season+'.html',offlineDeck(g,he,stage.current?.querySelector('canvas')?.toDataURL()||'',labels),'text/html')}>{p('Save offline slides','שמירת מצגת לאופליין')}</button></div>
+ <button onClick={()=>download('G3-'+g.season+'.html',offlineDeck(g,he,stage.current?.querySelector('canvas')?.toDataURL()||'',labels),'text/html')}>{p('Download presentation backup','הורדת מצגת גיבוי למכשיר')}</button></div>
  <small>{p('Save on the field chapter to include a snapshot. Download video and manual separately.','שמירה בפרק המגרש תכלול תמונה שלו. הורידו את הסרטון וספר החוקים בנפרד.')}</small>
 </details>
  <div>{g.slides.filter(x=>x.state!=='open').length}/14 · {p('Prepared chapters','פרקים שהוכנו')} · {s.owner||p('No chapter owner','אין אחראי לפרק')}</div>

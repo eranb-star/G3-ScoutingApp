@@ -1,3 +1,4 @@
+import {Suggest} from './StrategyLab'
 import SessionGuide from './SessionGuide'
 import {decode,prompts,marker} from '../lib/sessionGuide'
 import {useState,useEffect,useRef} from 'react'
@@ -23,6 +24,7 @@ export default function RebuiltDrill(){
  const [room,setRoom]=useState<{run:string;rows:Row[]}>(),[people,setPeople]=useState<Person[]>([]),[err,error]=useState(false),[busy,writing]=useState(false),[msg,tell]=useState(''),[stale,warn]=useState(false)
  const lock=useRef(false),seq=useRef(0),retry=useRef({key:'',token:''})
  const [step,go]=useState(0),[game]=useState(drillGame)
+ const [trialGoal,setGoal]=useState('')
  const [source,from]=useState(''),[linkedTitle,fill]=useState(''),[category,choose]=useState(0)
  const [stage,select]=useState(0),[nums,calc]=useState([0,0,0,0,0,0,0,0]),[weights,weigh]=useState([4,3,2,1]),[ratings,rate]=useState([5,5,5,5]),[cycle,time]=useState([25,8,70,5])
  const tabs=[p('Guided rehearsal','חזרה מודרכת'),p('Analysis','ניתוח וחלוקה'),p('Strategy','אסטרטגיה'),p('Prototypes','אבות טיפוס'),p('My tasks','המשימות שלי'),p('Decisions & recap','החלטות וסיכום')]
@@ -48,10 +50,10 @@ export default function RebuiltDrill(){
  return()=>{active=false}},[])
  useEffect(()=>{void refresh();const tick=()=>{if(!document.hidden&&!lock.current)void refresh()};const timer=setInterval(tick,15000);document.addEventListener('visibilitychange',tick);window.addEventListener('online',tick);return()=>{seq.current++;clearInterval(timer);document.removeEventListener('visibilitychange',tick);window.removeEventListener('online',tick)}},[room?.run])
  const ready=!!room&&!err&&!stale&&!busy
- async function save(kind:string,body:string,parent:string|null=null,assignees:string[]=[],deadline:string|null=null){
+ async function save(kind:string,body:string,parent:string|null=null,assignees:string[]=[],deadline:string|null=null,stable?:string){
  if(!ready||!room||lock.current||!body.trim())return false
  const data={kind,body:body.trim(),parent,assignees,deadline,run_id:room.run},key=JSON.stringify(data)
- if(retry.current.key!==key)retry.current={key,token:uid()}
+ if(stable||retry.current.key!==key)retry.current={key:stable?"":key,token:stable||uid()}
  lock.current=true;writing(true);tell('')
  try{
  const r=await db.from('rebuilt_drill').insert({...data,token:retry.current.token})
@@ -87,8 +89,9 @@ export default function RebuiltDrill(){
  if(title.trim()&&await save('task',(group?'🔍 ':'🛠 ')+title+'\n'+d.get('goal'),source||null,members,String(d.get('due')))){changeTitle('');from('');f.reset()}}}>
  <label>{group?p('1. Choose the question','1. בחרו שאלה לקבוצה'):p('1. Choose a test','1. בחרו ניסוי')}<select value={sample?.[0]||""} onChange={e=>changeTitle(e.target.value)}><option value="">{p("Choose a topic or write your own","בחרו נושא או כתבו בעצמכם")}</option>{samples.map(([n])=><option key={n}>{n}</option>)}</select></label>
  <label>{p('Assignment','משימה')}<input required maxLength={240} value={title} onChange={e=>changeTitle(e.target.value)}/></label>
- <label>{group?p('What should the students investigate?','מה התלמידים צריכים לבדוק?'):p('What counts as success?','מה נחשב להצלחה?')}<textarea name="goal" required maxLength={900} key={sample?.[0]} defaultValue={prior?.body.split('\n').slice(1).join('\n')||sample?.[1]||''}/></label>
+ <label>{group?p('What should the students investigate?','מה התלמידים צריכים לבדוק?'):p('What counts as success?','מה נחשב להצלחה?')}<textarea name="goal" required maxLength={900} key={sample?.[0]} defaultValue={prior?.body.split('\n').slice(1).join('\n')||(!group&&source?trialGoal:'')||sample?.[1]||''}/></label>
  {prior?<p>{p('Replace the current assignment. Earlier results stay in history.','השיבוץ יוחלף. התוצאות הקודמות נשמרות בהיסטוריה.')}</p>:source&&<button type="button" onClick={()=>{from('');fill('')}}>{p('Remove source','ביטול הקישור לממצא')}</button>}
+ {group&&room&&!prior&&<Suggest storage={room.run+':'+profile?.id+':'+game.revision+':groups'} topic={samples.findIndex(t=>t[0]===title)} people={people}/>}
  <div className="night-grid"><label>{p('2. Who leads?','2. מי אחראי?')}<select required name="owner"><option value="">—</option>{people.map(x=><option key={x.id} value={x.id}>{x.display_name}</option>)}</select></label>
  <label>{p('Due','יעד')}<input type="date" name="due" defaultValue={prior?.deadline||new Date().toLocaleDateString("sv-SE",{timeZone:"Asia/Jerusalem"})} required/></label></div>
  <details><summary>{p('Add teammates','צירוף תלמידים')}</summary><div className="night-grid">{people.map(x=><label key={x.id}><input type="checkbox" name="member" value={x.id}/>{x.display_name}</label>)}</div></details>
@@ -113,9 +116,9 @@ export default function RebuiltDrill(){
  {step!==0&&<button onClick={()=>switchTo(0)}>{p("Back to guided session","חזרה למפגש המודרך")}</button>}
  {(busy||err||!room||msg)&&<div className="night-tools"><span role="status">{err?p('Connection lost. Sharing paused.','אין חיבור. השיתוף מושהה.'):busy||!room?p('Loading…','טוען…'):msg}</span>{err&&<button onClick={()=>void refresh()}>{p('Retry','ניסיון חוזר')}</button>}</div>}
  {step===0&&room&&<SessionGuide practice scope={room.run} me={profile?.id||''} lead={lead} ready={ready} game={game} version={game.revision} people={people} lines={lines}
- items={tasks.map(t=>({id:t.token,title:t.body.split('\n')[0],goal:t.body.split('\n').slice(1).join('\n')+' · '+t.deadline,members:t.assignees,prototype:t.body.startsWith('🛠')}))}
- plan={x=>{if(history.some(t=>t.parent===x.id)){switchTo(3);tell(p('Already assigned. Review the existing test.','כבר שובץ. בדקו את הניסוי הקיים.'));return}from(x.id);fill(x.value.slice(0,170));switchTo(3)}}
- post={(control,body)=>{const x=decode('', '',control,body)[0];return !control&&x?.target&&tasks.some(t=>t.token===x.target)?save('result',body,x.target):save(control?'decision':'plan',body)}}
+ items={tasks.map(t=>({id:t.token,source:t.parent||'',title:t.body.split('\n')[0],goal:t.body.split('\n').slice(1).join('\n')+' · '+t.deadline,members:t.assignees,prototype:t.body.startsWith('🛠')}))}
+ plan={x=>{if(history.some(t=>t.parent===x.id)){switchTo(3);tell(p('Already assigned. Review the existing test.','כבר שובץ. בדקו את הניסוי הקיים.'));return}from(x.id);setGoal(x.kind==='model'?x.value.slice(0,900):'');fill(x.value.split('\n')[0].slice(0,170));switchTo(3)}}
+ post={(control,body,token)=>{const x=decode('', '',control,body)[0];return !control&&x?.target&&tasks.some(t=>t.token===x.target)?save('result',body,x.target,[],null,token):save(control?'decision':'plan',body,null,[],null,token)}}
  deck={(chapter,onChapter,solo,language)=><NightDeck language={language} solo={solo} chapter={chapter} onChapter={onChapter} drill={game} admin={false} w={{list:[],latest:()=>all('route').flatMap(route),ready,save:async(kind,data)=>kind==='route'&&save('route',JSON.stringify(data))}}/>}
  tools={i=><>{(i===3||i===6)&&<div key={i}>{assign(i===3)}</div>}
  {i>=3&&<details><summary>{p("More tools","כלים נוספים")}</summary><button onClick={()=>switchTo(i===3?1:i===4||i===5?2:i===6?3:5)}>{[p('Open findings board','פתיחת לוח הממצאים'),p('Scoring calculator','מחשבון ניקוד'),p('Robot estimates','אומדני רובוט'),p('Manage test status','ניהול מצב הניסוי'),p('Decisions and reset','החלטות ואיפוס')][i-3]}</button></details>}</>}/>}
