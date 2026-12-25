@@ -17,7 +17,22 @@ Approved scope builds on [rehearsal](REBUILT_DRILL.md) and [live night](KICKOFF_
 Reserve the next full day or more for rule analysis and strategy. Days 2–4 test risky assumptions. Days 4–7 compare alternatives and record decisions as evidence permits. Official English manual and updates govern. After reveal prepare, review and publish the bilingual package once as admin. Verify geometry against drawings before manufacture. Save slides, manual and video ahead of disconnection. Shared writes require connectivity.
 
 ## Operating guide
-Open Guided kickoff in Game, or Guided rehearsal in REBUILT. The selector is private navigation. A facilitator explicitly broadcasts the preview or advances together. Allow up to 15 seconds with the tab visible. Use one designated facilitator. Concurrent commands stay in history and the latest wins. Use Present here if the browser blocks a separate projector. The field mirror needs a rendering browser. Keep the controller open.
+
+Local revision pending release. Before reveal open 2026 rehearsal. Individual practice uses example assignments and private responses. To lead a group, copy the student link for that season, have students sign in and start together. Play the official video on the shared screen. Students record a first impression. Explore the field, assign a question, collect answers, compare scoring scenarios and options, then assign experiments and review owners. Strategy can continue next session. No projector window or file upload is required to participate.
+
+Start with [2026 practice](https://g3-6740.com/season-planning?season=2027&view=rehearsal) or [guided 2027](https://g3-6740.com/season-planning?season=2027&view=game). Technical uploads are optional and restricted to preparation. Use an explicit test plan to carry a finding to a prototype. Independent practice analysis and experiment forms keep separate title selections. Save the assignment before leaving to preserve edits to other fields.
+
+## Workshop acceptance
+
+1. Use one facilitator laptop and two student accounts on physical Android and iPhone browsers. In rehearsal broadcast Analysis, assign a question, check a late join, submit evidence, request mentor help and review. Check that no real task or message is created.
+2. Use the extended projector desktop. Check popups, sound, Hebrew chapter navigation, CAD orbit and labels, readability from the back and downloaded slides during disconnection. Restore connectivity before sharing.
+3. Plan a test from the finding. Reassign a missing participant, report a failed and successful trial, review, pause and resume the next day. Coordinate any round reset with all participants.
+4. After reveal review official sources and geometry, then validate a genuine authorized project assignment with the recipient. Do not create dummy work in 2027.
+
+## Controls
+Use one facilitator. Advance the group at the bottom of the step. Changing a field chapter locally is separate from sharing it. Allow up to 15 seconds with the tab visible. Concurrent commands stay in history and the latest wins. For an extended desktop move the optional audience window to the second display and keep the controller open. End day shows students their assignments or whom to ask. Resume together restores the shared step via the same link.
+
+Local checks used scripts/preview-guided-kickoff.mjs with simulated adapters. Checked desktop and narrow browser layouts, 2026 private practice and shared submission, 2027 before publication and all eight steps with sample content, closing and resuming. Before workshop use, have a new facilitator and two students join without coaching on separate devices. Check late join, assigned and unassigned views, shared answer, sound, projection and next-day return. Confirm actual 2027 resources after publication.
 
 Analysis starts with a question, responsible person, partners and date. Practice assignments are local to the shared round. In live use Manage, save the group and then assign to an authorized project. Open existing tasks for operational changes. The directory is permission scoped, not a roll call. Verify membership and attendance manually. Students can submit findings or help requests to the team board. No automatic private messaging. First impressions and report drafts are browser-local per user, revision and round until explicitly shared. Clear on shared devices. Other forms require explicit save. Check for a newer revision before sharing old notes.
 

@@ -1,0 +1,27 @@
+// Local fixtures only. All data adapters use browser storage on this loopback origin.
+import {createServer} from 'vite'
+import react from '@vitejs/plugin-react'
+import path from 'node:path'
+import fs from 'node:fs'
+import os from 'node:os'
+import {fileURLToPath} from 'node:url'
+const app=fileURLToPath(new URL('../',import.meta.url))
+const root=fs.mkdtempSync(path.join(os.tmpdir(),'g3-guided-'))
+const src='/@fs/'+app.replaceAll('\\','/')+'src/'
+fs.writeFileSync(root+'/index.html','<html><meta name="viewport" content="width=device-width,initial-scale=1"><div id="root"></div><script type="module" src="/entry.tsx"></script></html>')
+fs.writeFileSync(root+'/entry.tsx',`import React from 'react';import{createRoot}from'react-dom/client';import{BrowserRouter}from'react-router-dom'
+import Drill from '${src}components/RebuiltDrill.tsx'
+import Night from '${src}components/KickoffNight.tsx'
+import '${src}index.css';import '${src}teamHub.css';import '${src}components/kickoff.css'
+const q=new URLSearchParams(location.search)
+document.documentElement.dir=q.has('en')?'ltr':'rtl'
+createRoot(document.getElementById("root")).render(<BrowserRouter><main className="hub-page season-planning-page"><div className="ko-space">{q.has('live')?<Night view={q.get('view')||'game'} decisions={[]} milestones={[]} refreshId={0}/>:<Drill/>}</div></main></BrowserRouter>)`)
+const mock=`const q=new URLSearchParams(location.search),student=q.has('student'),id=student?'s':'m'
+export const useLocalization=()=>({pick:(a,b)=>q.has('en')?a:b}),useMemberAuth=()=>({profile:{id,role:student?'member':'admin'}})
+export const supabase={rpc:async()=>({data:[{id:'s',display_name:'Student'},{id:'m',display_name:'Lead'}]}),from(t){let key='qa'+t,rows=JSON.parse(localStorage.getItem(key)||'[]');
+if(q.has('published')&&t==='kickoff_log_2027')rows.unshift({topic:'game',actor:'m',item:'demo',seq:0,revision:1,payload:{season:2027,revision:'QA',manual:'https://www.firstinspires.org/',video:'https://www.firstinspires.org/',slides:Array.from({length:14},()=>({he:'דוגמה בלבד',en:'Example only',ref:'Fixture',page:1,state:'summary',owner:'',notes:''}))}})
+return {select(){return this},eq(k,v){rows=rows.filter(x=>x[k]===v);return this},neq(){return this},order(){return this},limit(){return {data:rows}},range(){return {data:rows}},then(cb){cb({data:rows})},insert(v){localStorage.setItem(key,JSON.stringify([...rows.filter(r=>r.item!=='demo'),{actor:id,seq:rows.length+1,...v}]));return {error:null}}}}}`
+const server=await createServer({root,configFile:false,publicDir:path.join(app,'public'),plugins:[{name:'fixture',enforce:'pre',resolveId(id){if(/(?:localization|memberAuth|supabase)$/.test(id))return '\0fixture'},load(id){if(id==='\0fixture')return mock}},react()],resolve:{dedupe:['react','react-dom'],alias:{react:path.join(app,'node_modules/react'),'react-dom':path.join(app,'node_modules/react-dom'),'react-router-dom':path.join(app,'node_modules/react-router-dom')}},server:{host:'127.0.0.1',port:4297,strictPort:true,fs:{allow:[app,root]}}})
+await server.listen()
+server.printUrls()
+setTimeout(async()=>{await server.close();process.exit(0)},900000)

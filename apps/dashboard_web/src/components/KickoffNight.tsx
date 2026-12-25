@@ -77,12 +77,13 @@ export default function KickoffNight({view,refreshId,decide,decisions,milestones
  const numberFields=(names:string[],v:number[],update:(a:number[])=>void,max=100000)=><div className="night-grid">{names.map((name,i)=><label key={name}>{name}<input type="number" min={0} max={max} step="any" required value={Number.isNaN(v[i])?'':v[i]} onChange={e=>update(v.map((a,j)=>i===j?e.target.valueAsNumber:a))}/></label>)}</div>
  return <section className="night">
  <div role="status" className="night-status">{error?feedback:!ready?p('Loading…','טוען…'):msg}</div>
+ {view!=='game'&&<Link to="/season-planning?season=2027&view=game">{p('Return to the guided session','חזרה למפגש המודרך')}</Link>}
  {view==='game'?<SessionGuide practice={false} me={profile?.id||''} scope="kickoff2027" lead={lead} ready={ready&&!error} people={people} game={game} version={game.revision.slice(0,100)+' / '+(published?.revision||0)} lines={lines}
  plan={x=>{const a=new URLSearchParams(location.search);a.set('view','prototypes');a.set('finding',x.id);location.assign('/season-planning?'+a)}}
  post={(control,guided)=>save(control?'answer':'scenario',{guided})}
  items={work.map(x=>{const t=task(x);return {id:x.item,title:str(x.payload.title),goal:str(x.payload.goal)+' · '+str(x.payload.criteria),prototype:x.topic==='prototype',members:t?[t.assignee_id,...(t.project_task_collaborators||[]).map(c=>c.member_id)]:[],link:t?'/projects?project='+t.project_id+'&task='+t.id:undefined}})}
- deck={(chapter,onChapter)=><Suspense fallback="…"><Deck chapter={chapter} onChapter={onChapter} w={w} admin={profile?.role==='admin'}/></Suspense>}
- tools={i=><div className="night-tools">{i>=3&&<Link to={'/season-planning?season=2027&view='+(['', '', '',lead?'manage':'kickoff','strategy','prototypes','prototypes','decisions'][i])}>{[lead?p('Assign groups and check attendance','שיבוץ קבוצות ובדיקת נוכחות'):p('Team board','לוח הקבוצה'),p('Strategy board','לוח אסטרטגיה'),p('Plan prototype','תכנון אבטיפוס'),p('Manage trials','ניהול ניסויים'),p('Decisions','החלטות')][i-3]} ↗</Link>}
+ deck={(chapter,onChapter,solo)=><Suspense fallback="…"><Deck solo={solo} chapter={chapter} onChapter={onChapter} w={w} admin={!solo&&profile?.role==='admin'}/></Suspense>}
+ tools={i=><div className="night-tools">{i>=3&&<Link className={i===3||i===6?'sg-start':''} to={'/season-planning?season=2027&view='+(['', '', '',lead?'manage':'kickoff','strategy','prototypes','prototypes','decisions'][i])}>{[lead?p('Create a question, then assign it','יצירת שאלה ושיבוץ תלמידים'):p('Team board','לוח הקבוצה'),p('Strategy board','לוח אסטרטגיה'),p('Plan prototype','תכנון אבטיפוס'),p('Set up and assign a test','יצירת ניסוי ושיבוץ תלמידים'),p('Decisions','החלטות')][i-3]} ↗</Link>}
  {i===0&&<Link to="/season-planning?season=2027&view=rehearsal">{p('Practice with 2026','תרגול עם 2026')}</Link>}</div>}/>:<>
  {strategy&&<><details className="ko-panel"><summary>{p('Compare game scenarios','השוואת תרחישי משחק')}</summary>
  <p>{p('Estimate only. Bonus is fixed. Cap 0 means unlimited.','אומדן בלבד. הבונוס קבוע. מגבלה 0 פירושה ללא הגבלה.')}</p>

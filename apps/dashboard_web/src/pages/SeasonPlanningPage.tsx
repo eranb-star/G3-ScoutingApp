@@ -43,7 +43,7 @@ function Workspace({year,initial}:{year:number;initial:string|null}){const {pick
  const stream=(s:string)=>pick(s==="drive_pit"?"Drive & pit":s.charAt(0).toUpperCase()+s.slice(1),streamNames[s]??s);
  const states:Record<string,string>={planned:pick("Planned","בתכנון"),in_progress:pick("In progress","בביצוע"),at_risk:pick("At risk","בסיכון"),blocked:pick("Blocked","חסומה"),completed:pick("Completed","הושלמה")};
  const verdict:Record<string,string>={proposed:pick("Proposed","הצעה"),approved:pick("Approved","אושרה"),superseded:pick("Superseded","הוחלפה")};
- const names:Record<string,string>={game:pick("Guided kickoff","קיקאוף מודרך"),prototypes:pick("Prototypes","אבות טיפוס"),manage:pick("Run kickoff","ניהול הערב"),overview:pick("Overview","סקירה"),kickoff:pick("Kickoff","קיקאוף"),strategy:pick("Strategy","אסטרטגיה"),roadmap:pick("Milestones","אבני דרך"),decisions:pick("Decisions","החלטות")};
+ const names:Record<string,string>={game:pick("Guided kickoff","קיקאוף מודרך"),prototypes:pick("Prototypes","אבות טיפוס"),manage:pick("Groups & assignments","קבוצות ושיבוצים"),overview:pick("Overview","סקירה"),kickoff:pick("Findings & questions","ממצאים ושאלות"),strategy:pick("Strategy","אסטרטגיה"),roadmap:pick("Milestones","אבני דרך"),decisions:pick("Decisions","החלטות")};
  const hints:Record<string,string>={game:pick("Present rules and explore the field","הצגת החוקים והמגרש"),prototypes:pick("Assign experiments and review results","שיבוץ לניסויים ובדיקת תוצאות"),manage:pick("Groups, questions and summary","קבוצות, שאלות וסיכום"),
  kickoff:pick("Read the rules and share a question or finding.","קראו את החוקים ושתפו שאלה או ממצא."),
  strategy:pick("Suggest a capability and a way to test it.","הציעו יכולת לרובוט ודרך לבדוק אותה."),
@@ -53,11 +53,12 @@ function Workspace({year,initial}:{year:number;initial:string|null}){const {pick
  const road=tab==="roadmap", manage=lead||year===2026;
  const date=(v:string|null)=>v?v.slice(0,10).split("-").reverse().join("."):pick("No date","ללא תאריך");
  function open(v:string){setShow(false);setTab(v)}
+ const seasonNav=<nav className="ko-nav ko-tabs" aria-label={pick("Season planning","תכנון העונה")}>
+ {views.map(v=><button key={v} aria-pressed={v===tab} onClick={()=>{if(v!==tab)open(v)}}>{names[v]}</button>)}
+ <button className="ko-reload" onClick={()=>{refresh(i=>i+1);void load()}}>↻ {pick("Refresh","רענון")}</button></nav>;
  return <div className="ko-space">
  {year===2027&&tab==="overview"&&<div className="ko-links"><button onClick={()=>open("game")}>{pick("Open guided kickoff","פתיחת הקיקאוף המודרך")}</button><button onClick={()=>open("rehearsal")}>{pick("Shared rehearsal · REBUILT 2026","חזרה גנרלית משותפת · REBUILT 2026")}</button></div>}
- <nav className="ko-nav ko-tabs" aria-label={pick("Season planning","תכנון העונה")}>
- {views.map(v=><button key={v} aria-pressed={v===tab} onClick={()=>{if(v!==tab)open(v)}}>{names[v]}</button>)}
- <button className="ko-reload" onClick={()=>{refresh(i=>i+1);void load()}}>↻ {pick("Refresh","רענון")}</button></nav>
+ {tab==="game"?<details><summary>{pick("Season navigation","ניווט בעונה")}</summary>{seasonNav}</details>:seasonNav}
  {message&&<p role="status">{message}</p>}
  {loadError&&<p role="alert">{pick("Could not load all planning data. Refresh.","שגיאה בטעינת התכנון. רעננו.")}</p>}
  {["game","manage","prototypes","strategy"].includes(tab)&&<Suspense fallback="…"><Night decisions={decisions} milestones={milestones} key={tab} view={tab} refreshId={refreshId} decide={decide}/></Suspense>}{["game","manage","prototypes"].includes(tab)?null:tab==="kickoff"||tab==="strategy"?<Kickoff key={tab} refreshId={refreshId} strategy={tab==="strategy"} owner={owner} decide={decide} assign={assign}/>:!loaded?(!loadError&&<p role="status">{pick("Loading…","בטעינה…")}</p>):tab==="overview"?

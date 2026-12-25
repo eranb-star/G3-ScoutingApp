@@ -4,7 +4,7 @@ import {useLocalization} from '../lib/localization'
 import {template,parseGame,chapters,download,offlineDeck,gameId,type Game} from '../lib/kickoffNight'
 import type {Workspace} from './KickoffNight'
 const Field=lazy(()=>import('./NightField'))
-export default function NightDeck({w,admin,drill,chapter,onChapter}:{chapter?:number;onChapter?:(i:number)=>void;w:Workspace;admin:boolean;drill?:Game}){
+export default function NightDeck({w,admin,drill,chapter,onChapter,solo=false}:{solo?:boolean;chapter?:number;onChapter?:(i:number)=>void;w:Workspace;admin:boolean;drill?:Game}){
  const {pick:p}=useLocalization(),stage=useRef<HTMLDivElement>(null)
  const versions=w.list.filter(x=>x.topic==='game'),version=versions[0]?.revision||0
  const [draft,set]=useState<Game>(),[base,at]=useState(0),[localPage,localGo]=useState(0),[he,lang]=useState(p('en','he')==='he'),[file,model]=useState<ArrayBuffer>(),[msg,say]=useState('')
@@ -23,23 +23,25 @@ export default function NightDeck({w,admin,drill,chapter,onChapter}:{chapter?:nu
  if(confirm(p('Publish reviewed content to everyone?','האם החומר עבר בדיקה נוספת ומוכן לפרסום לקבוצה?'))&&await w.save('game',game,gameId,base+1))load()
  }catch{say(invalid)}
  }
- const paths=w.latest('route').filter(x=>x.payload.version===version&&Array.isArray(x.payload.points)&&x.payload.points.every((v:unknown)=>Array.isArray(v)&&v.length===2&&v.every(Number.isFinite))).map(x=>({name:String(x.payload.name),points:x.payload.points}))
+ const paths=solo?[]:w.latest('route').filter(x=>x.payload.version===version&&Array.isArray(x.payload.points)&&x.payload.points.every((v:unknown)=>Array.isArray(v)&&v.length===2&&v.every(Number.isFinite))).map(x=>({name:String(x.payload.name),points:x.payload.points}))
  return <>
- <div className="night-tools">{!drill&&<><Link className="ko-drill-link" to="/season-planning?season=2027&view=rehearsal">{p("Shared rehearsal · 2026","חזרה גנרלית משותפת · 2026")}</Link><button onClick={async()=>{const ref=(await import('../lib/planningReference')).planningReference();load({...template(2026),geometry:ref,revision:ref.revision})}}>{p('Field only · local','מגרש בלבד · מקומי')}</button></>}
- {draft&&<button onClick={()=>load()}>{p('Discard preview · back to 2027','סגירת התצוגה המקדימה וחזרה ל־2027')}</button>}
- <button onClick={()=>download('G3-'+g.season+'.html',offlineDeck(g,he,stage.current?.querySelector('canvas')?.toDataURL()||'',labels),'text/html')}>{p('Save offline slides','שמירת מצגת לאופליין')}</button></div>
- <small>{p('Save on the field chapter to include a snapshot. Download video and manual separately.','שמירה בפרק המגרש תכלול תמונה שלו. הורידו את הסרטון וספר החוקים בנפרד.')}</small>
  <article className="night-stage" ref={stage} tabIndex={0} onKeyDown={e=>{if((e.target as Element).matches('input,select,textarea'))return;if(e.key==='ArrowRight'||e.key==='ArrowLeft')go(Math.max(0,Math.min(13,index+((e.key==='ArrowRight')!==he?1:-1))))}}>
- <div className="night-tools"><b>G3 · {g.season} / {drill?p('Shared rehearsal','חזרה משותפת'):rehearsal?p('Local rehearsal','חזרה מקומית'):draft?p('Preview','טיוטה'):version?'v'+version:p('Awaiting reveal','ממתינים לחשיפה')}</b>
+ <div className="night-tools"><b>G3 · {g.season} / {solo?p('Private practice','תרגול אישי'):drill?p('Shared rehearsal','חזרה משותפת'):rehearsal?p('Local rehearsal','חזרה מקומית'):draft?p('Preview','טיוטה'):version?'v'+version:p('Awaiting reveal','ממתינים לחשיפה')}</b>
  <button onClick={()=>lang(!he)}>{he?'English':'עברית'}</button><button onClick={()=>document.fullscreenElement?document.exitFullscreen():stage.current?.requestFullscreen?.()}>{p('Fullscreen','מסך מלא')}</button></div>
- <div className="night-tools"><button disabled={!index} onClick={()=>go(index-1)}>{p('Previous','הקודם')}</button><select aria-label="Chapter" value={index} onChange={e=>go(+e.target.value)}>{chapters.map((c,i)=><option key={i} value={i}>{i+1}. {c[+he]} · {labels[i]}</option>)}</select><button disabled={index===13} onClick={()=>go(index+1)}>{p('Next','הבא')}</button></div>
+ <div className="night-tools"><button disabled={!index} onClick={()=>go(index-1)}>{p('Previous chapter','הפרק הקודם')}</button><select aria-label={p("Chapter","פרק")} value={index} onChange={e=>go(+e.target.value)}>{chapters.map((c,i)=><option key={i} value={i}>{i+1}. {c[+he]} · {labels[i]}</option>)}</select><button disabled={index===13} onClick={()=>go(index+1)}>{p('Next chapter','הפרק הבא')}</button></div>
  <div dir={he?'rtl':'ltr'}><small>{index+1}/14 · {labels[index]} · {g.revision}</small>
  <h2>{chapters[index][+he]}</h2>
  <p>{(he?s.he:s.en)||(he?'טרם הוזן תוכן. בדקו את המקור הרשמי ורשמו שאלות בלוח הקיקאוף.':'Content pending. Read the source and post questions on the kickoff board.')}</p></div>
  <a href={g.manual.split('#')[0]+(s.page?'#page='+s.page:'')} target="_blank" rel="noreferrer">{p('English manual','ספר החוקים באנגלית')} {s.ref} {s.page||''} ↗</a> · <a href={g.video} target="_blank" rel="noreferrer">{p('Video / game resources','סרטון ומשאבי המשחק')} ↗</a>
- {index===3&&(g.geometry?<Suspense fallback="3D…"><Field key={g.revision+version} geo={g.geometry} file={file} paths={draft?[]:paths} save={draft?undefined:(points,name)=>void w.save('route',{points,name,version})}/></Suspense>:<p>{p('Waiting for verified field dimensions','ממתינים למידות המגרש')}</p>)}
+ {index===3&&(g.geometry?<Suspense fallback="3D…"><Field key={g.revision+version} geo={g.geometry} file={file} paths={draft?[]:paths} save={draft||solo?undefined:(points,name)=>void w.save('route',{points,name,version})}/></Suspense>:<p>{p('Waiting for verified field dimensions','ממתינים למידות המגרש')}</p>)}
  {admin&&s.notes&&<details><summary>{p('Presenter notes','הערות למנחה')}</summary>{s.notes}</details>}
  </article>
+ <details><summary>{p('Offline slides and extra resources','מצגת לאופליין ומשאבים נוספים')}</summary>
+  <div className="night-tools">{!drill&&<><Link className="ko-drill-link" to="/season-planning?season=2027&view=rehearsal">{p("Shared rehearsal · 2026","חזרה גנרלית משותפת · 2026")}</Link><button onClick={async()=>{const ref=(await import('../lib/planningReference')).planningReference();load({...template(2026),geometry:ref,revision:ref.revision})}}>{p('Field only · local','מגרש בלבד · מקומי')}</button></>}
+ {draft&&<button onClick={()=>load()}>{p('Discard preview · back to 2027','סגירת התצוגה המקדימה וחזרה ל־2027')}</button>}
+ <button onClick={()=>download('G3-'+g.season+'.html',offlineDeck(g,he,stage.current?.querySelector('canvas')?.toDataURL()||'',labels),'text/html')}>{p('Save offline slides','שמירת מצגת לאופליין')}</button></div>
+ <small>{p('Save on the field chapter to include a snapshot. Download video and manual separately.','שמירה בפרק המגרש תכלול תמונה שלו. הורידו את הסרטון וספר החוקים בנפרד.')}</small>
+</details>
  <div>{g.slides.filter(x=>x.state!=='open').length}/14 · {p('Prepared chapters','פרקים שהוכנו')} · {s.owner||p('No chapter owner','אין אחראי לפרק')}</div>
  {admin&&index===3&&g.geometry&&<details><summary>{p('Optional local model · advanced','מודל מקומי חלופי · מתקדם')}</summary><label>{p('Local field GLB · metres · 40 MB max','מודל GLB מקומי במטרים עד 40MB')}<input type="file" accept=".glb" onChange={async e=>{const f=e.target.files?.[0];if(f&&f.size<=40000000){model(await f.arrayBuffer());go(3)}else say('40 MB max')}}/></label></details>}
  {!drill&&admin&&!rehearsal&&<details className="ko-panel"><summary>{p('Prepare, preview and publish','הכנה, תצוגה מקדימה ופרסום')}</summary>

@@ -16,3 +16,20 @@
 .sg summary{list-style:revert}
 .sg textarea{font:inherit}
 @media(max-width:680px){.sg>header{grid-template-columns:minmax(0,1fr);gap:15px}.sg>header aside{border:0;padding:0}.sg>.night-tools>*{width:100%}.sg>.night-tools select{width:100%}.sg .ko-panel .ko-panel{padding:10px}.sg .night-tools button{flex:1 1 auto}}
+
+.sg .sg-start{display:block;background:#ffbfdf;color:#3e0630;padding:14px;border-radius:12px;text-align:center;text-decoration:none}.sg ol{padding-inline-start:1.5em;line-height:1.6}.sg li+li{margin-top:16px}.sg li::marker{color:#a0005e;font-weight:800}
+
+.sg{scroll-margin-top:74px}
+.sg>header aside small{letter-spacing:normal;font-size:1rem;line-height:1.5}
+.sg progress{accent-color:#ff83c0;width:100%;height:9px}
+.sg-next{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;border-top:1px solid #e2d6de;padding:16px 0}
+.sg-next button{flex:1 1 200px;max-width:440px;margin-inline-start:auto}
+.sg-next button:first-child[aria-pressed=false]{max-width:120px;margin-inline-start:0}
+.sg-options>details{border-top:1px solid #ebdfe8}
+.sg-options>label{max-width:420px}
+.sg>.sg-options>summary{font-size:1rem;color:#69224e}
+.sg>header .sg-start{display:inline-block}
+.sg-next span{max-width:100%}
+@media(max-width:500px){.sg-next button:first-child[aria-pressed=false]{max-width:none}.sg-next button{width:100%}}
+
+.sg .night-tools a.sg-start{background:#ae005e;color:white}.sg header a.sg-start{max-width:100%;box-sizing:border-box}.sg-next button:focus-visible{outline:3px solid #40214d;outline-offset:3px}

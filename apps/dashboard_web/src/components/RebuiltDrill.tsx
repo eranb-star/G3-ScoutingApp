@@ -85,15 +85,15 @@ export default function RebuiltDrill(){
  return lead?<details className="ko-panel" open={!!source||!tasks.some(t=>t.body.startsWith(group?'🔍':'🛠'))}><summary>{group?p('Assign analysis','שיבוץ לניתוח'):p('Assign a prototype','שיבוץ לאבטיפוס')}</summary>
  <form key={String(group)+source} onSubmit={async e=>{e.preventDefault();const f=e.currentTarget,d=new FormData(f),owner=String(d.get('owner')),members=[owner,...d.getAll('member').map(String).filter(id=>id!==owner)]
  if(title.trim()&&await save('task',(group?'🔍 ':'🛠 ')+title+'\n'+d.get('goal'),source||null,members,String(d.get('due')))){changeTitle('');from('');f.reset()}}}>
- <label>{p('Choose a sample or enter your own','בחירת דוגמה או הזנה ידנית')}<select value={sample?.[0]||""} onChange={e=>changeTitle(e.target.value)}><option value="">{p("Choose a topic or write your own","בחרו נושא או כתבו בעצמכם")}</option>{samples.map(([n])=><option key={n}>{n}</option>)}</select></label>
+ <label>{group?p('1. Choose the question','1. בחרו שאלה לקבוצה'):p('1. Choose a test','1. בחרו ניסוי')}<select value={sample?.[0]||""} onChange={e=>changeTitle(e.target.value)}><option value="">{p("Choose a topic or write your own","בחרו נושא או כתבו בעצמכם")}</option>{samples.map(([n])=><option key={n}>{n}</option>)}</select></label>
  <label>{p('Assignment','משימה')}<input required maxLength={240} value={title} onChange={e=>changeTitle(e.target.value)}/></label>
- <label>{p('Goal and success criterion','מטרה ומדד הצלחה')}<textarea name="goal" required maxLength={900} key={sample?.[0]} defaultValue={prior?.body.split('\n').slice(1).join('\n')||sample?.[1]||''}/></label>
+ <label>{group?p('What should the students investigate?','מה התלמידים צריכים לבדוק?'):p('What counts as success?','מה נחשב להצלחה?')}<textarea name="goal" required maxLength={900} key={sample?.[0]} defaultValue={prior?.body.split('\n').slice(1).join('\n')||sample?.[1]||''}/></label>
  {prior?<p>{p('Replace the current assignment. Earlier results stay in history.','השיבוץ יוחלף. התוצאות הקודמות נשמרות בהיסטוריה.')}</p>:source&&<button type="button" onClick={()=>{from('');fill('')}}>{p('Remove source','ביטול הקישור לממצא')}</button>}
- <div className="night-grid"><label>{p('Owner','אחראי')}<select required name="owner"><option value="">—</option>{people.map(x=><option key={x.id} value={x.id}>{x.display_name}</option>)}</select></label>
+ <div className="night-grid"><label>{p('2. Who leads?','2. מי אחראי?')}<select required name="owner"><option value="">—</option>{people.map(x=><option key={x.id} value={x.id}>{x.display_name}</option>)}</select></label>
  <label>{p('Due','יעד')}<input type="date" name="due" defaultValue={prior?.deadline||new Date().toLocaleDateString("sv-SE",{timeZone:"Asia/Jerusalem"})} required/></label></div>
  <details><summary>{p('Add teammates','צירוף תלמידים')}</summary><div className="night-grid">{people.map(x=><label key={x.id}><input type="checkbox" name="member" value={x.id}/>{x.display_name}</label>)}</div></details>
  {!people.length&&<p>{p('Directory unavailable','רשימת המשתתפים אינה זמינה')}</p>}
- <button disabled={!ready||!people.length}>{p('Assign in rehearsal only','שיבוץ בחזרה בלבד')}</button></form></details>:null
+ <button disabled={!ready||!people.length}>{p('3. Assign in rehearsal only','3. שיבוץ בחזרה בלבד')}</button></form></details>:null
  }
  const statuses=[p('Assigned','שובץ'),p('In progress','בביצוע'),p('Ready for review','מוכן לבדיקה'),p('Reviewed','נבדק')]
  function card(x:Row){
@@ -109,16 +109,16 @@ export default function RebuiltDrill(){
  if(stale)return <div className="ko-panel"><h2>{p('A new rehearsal started','התחילה חזרה חדשה')}</h2><button onClick={()=>location.reload()}>{p('Join new round','כניסה לסבב החדש')}</button></div>
  return <main className="hub-page season-planning-page"><div className="ko-space"><section className="night drill26">
  <header><b>REBUILT 2026 · {p('REHEARSAL ONLY','תרגול בלבד')}</b><Link to="/season-planning?season=2027&view=game">{p('Exit to 2027','יציאה ל־2027')} ↗</Link>
- <small>{p('Shared with the team. No real tasks, messages or attendance.','משותף לקבוצה. ללא יצירת משימות אמיתיות, הודעות או נוכחות.')}</small></header>
- <details open={step!==0}><summary>{p('More tools & my tasks','כלים נוספים והמשימות שלי')} ({myTasks.length})</summary><nav className="night-tools">{tabs.map((t,i)=><button key={i} aria-pressed={step===i} onClick={()=>{if(i!==step){fill('');from('');switchTo(i)}}}>{t}{i===4?' ('+myTasks.length+')':''}</button>)}</nav></details>
- <div className="night-tools"><button disabled={busy} onClick={()=>void refresh()}>↻ {p('Refresh','רענון')}</button><span role="status">{err?p('Offline or unavailable. Sharing paused.','אין חיבור או גישה. השיתוף מושהה.'):busy||!room?p('Loading…','טוען…'):msg||p('Updates every 15 seconds','מתעדכן כל 15 שניות')}</span></div>
+ <small>{p('Separate from real tasks and attendance','נפרד מהמשימות ומהנוכחות האמיתיות')}</small></header>
+ {step!==0&&<button onClick={()=>switchTo(0)}>{p("Back to guided session","חזרה למפגש המודרך")}</button>}
+ {(busy||err||!room||msg)&&<div className="night-tools"><span role="status">{err?p('Connection lost. Sharing paused.','אין חיבור. השיתוף מושהה.'):busy||!room?p('Loading…','טוען…'):msg}</span>{err&&<button onClick={()=>void refresh()}>{p('Retry','ניסיון חוזר')}</button>}</div>}
  {step===0&&room&&<SessionGuide practice scope={room.run} me={profile?.id||''} lead={lead} ready={ready} game={game} version={game.revision} people={people} lines={lines}
  items={tasks.map(t=>({id:t.token,title:t.body.split('\n')[0],goal:t.body.split('\n').slice(1).join('\n')+' · '+t.deadline,members:t.assignees,prototype:t.body.startsWith('🛠')}))}
  plan={x=>{if(history.some(t=>t.parent===x.id)){switchTo(3);tell(p('Already assigned. Review the existing test.','כבר שובץ. בדקו את הניסוי הקיים.'));return}from(x.id);fill(x.value.slice(0,170));switchTo(3)}}
  post={(control,body)=>{const x=decode('', '',control,body)[0];return !control&&x?.target&&tasks.some(t=>t.token===x.target)?save('result',body,x.target):save(control?'decision':'plan',body)}}
- deck={(chapter,onChapter)=><NightDeck chapter={chapter} onChapter={onChapter} drill={game} admin={false} w={{list:[],latest:()=>all('route').flatMap(route),ready,save:async(kind,data)=>kind==='route'&&save('route',JSON.stringify(data))}}/>}
+ deck={(chapter,onChapter,solo)=><NightDeck solo={solo} chapter={chapter} onChapter={onChapter} drill={game} admin={false} w={{list:[],latest:()=>all('route').flatMap(route),ready,save:async(kind,data)=>kind==='route'&&save('route',JSON.stringify(data))}}/>}
  tools={i=><>{(i===3||i===6)&&<div key={i}>{assign(i===3)}</div>}
- {i>=3&&<button onClick={()=>switchTo(i===3?1:i===4||i===5?2:i===6?3:5)}>{[p('Open findings board','פתיחת לוח הממצאים'),p('Scoring calculator','מחשבון ניקוד'),p('Robot estimates','אומדני רובוט'),p('Manage test status','ניהול מצב הניסוי'),p('Decisions and reset','החלטות ואיפוס')][i-3]}</button>}</>}/>}
+ {i>=3&&<details><summary>{p("More tools","כלים נוספים")}</summary><button onClick={()=>switchTo(i===3?1:i===4||i===5?2:i===6?3:5)}>{[p('Open findings board','פתיחת לוח הממצאים'),p('Scoring calculator','מחשבון ניקוד'),p('Robot estimates','אומדני רובוט'),p('Manage test status','ניהול מצב הניסוי'),p('Decisions and reset','החלטות ואיפוס')][i-3]}</button></details>}</>}/>}
 
  {step===1&&<div key="analysis" className="drill-cards">{assign(true)}{tasks.filter(x=>x.body.startsWith('🔍')).map(card)}
  <div className="ko-panel"><label>{p('Contribute','הוספה ללוח')}<select value={category} onChange={e=>choose(+e.target.value)}>{[p('Finding','ממצא'),p('Question','שאלה'),p('Required capability','יכולת חובה')].map((s,i)=><option key={i} value={i}>{s}</option>)}</select></label>
@@ -153,5 +153,6 @@ export default function RebuiltDrill(){
  <button disabled={!room} onClick={summary}>{p('Download practice summary','הורדת סיכום תרגול')}</button></article>
  {admin&&<details className="ko-panel"><summary>{p('Reset rehearsal','איפוס חזרה')}</summary><p>{p('Archive this round for everyone and start an empty one.','הסבב הנוכחי יישמר בארכיון ולכולם ייפתח סבב ריק.')}</p>
  <button disabled={!ready} onClick={()=>{if(confirm(p('Start a fresh rehearsal for everyone?','לפתוח סבב חדש לכל הקבוצה?')))void save('reset','REBUILT 2026')}}>{p('Start new round','פתיחת סבב חדש')}</button></details>}</>}
+ <details open={step!==0}><summary>{p('More tools & my tasks','כלים נוספים והמשימות שלי')} ({myTasks.length})</summary><nav className="night-tools">{tabs.map((t,i)=><button key={i} aria-pressed={step===i} onClick={()=>{if(i!==step){fill('');from('');switchTo(i)}}}>{t}{i===4?' ('+myTasks.length+')':''}</button>)}<button disabled={busy} onClick={()=>void refresh()}>↻ {p('Refresh','רענון')}</button></nav></details>
  </section></div></main>
 }
