@@ -39,7 +39,7 @@ export default function KickoffGroups({scope,people,projects,ready,existing,publ
  const adult=(x:Person)=>['admin','mentor','limited_mentor'].includes(roles[x.id])
  const students=roster.filter(x=>roles[x.id]&&!adult(x)),free=students.filter(x=>!has(x.id).length)
  const duplicate=roster.filter(x=>has(x.id).length>1)
- const valid=(g:Group)=>g.title.trim()&&g.goal.trim()&&g.date&&g.owner&&ids(g).length<=50&&ids(g).every(i=>roster.some(x=>x.id===i))&&(!projects||projects.some(x=>x.id===g.project))
+ const valid=(g:Group)=>g.title.trim()&&g.goal.trim()&&g.date&&g.time&&g.owner&&ids(g).length<=50&&ids(g).every(i=>roster.some(x=>x.id===i))&&(!projects||projects.some(x=>x.id===g.project))
  function store(next:Group[]){
   set(next)
   try{if(next.length)sessionStorage.setItem(key,JSON.stringify(next));else sessionStorage.removeItem(key);warn(false)}catch{warn(true)}
@@ -57,12 +57,12 @@ export default function KickoffGroups({scope,people,projects,ready,existing,publ
  }
  async function send(){
   if(lock.current||!ready||!groups.length||!groups.every(valid))return
-  if(!confirm((practice?p('Assign in rehearsal only','שיבוץ בחזרה בלבד'):p('Create real project tasks','יצירת משימות אמיתיות בפרויקטים'))+' · '+groups.length+'\n'+groups.map(g=>g.title+' — '+ids(g).map(name).join(' / ')).join('\n')+(duplicate.length?'\n⚠ '+duplicate.map(x=>x.display_name).join(', '):'')))return
+  if(!confirm((practice?p('Assign in rehearsal only','שיבוץ בחזרה בלבד'):p('Create real project tasks','יצירת משימות אמיתיות בפרויקטים'))+' · '+groups.length+'\n'+groups.map(g=>g.title+' · '+g.date+' '+g.time+' — '+ids(g).map(name).join(' / ')).join('\n')+(duplicate.length?'\n⚠ '+duplicate.map(x=>x.display_name).join(', '):'')))return
   lock.current=true;wait(true);tell('')
   let pending=groups
   try{
    for(const g of groups){
-    const goal=g.goal.trim()+(g.time?'\n🕒 '+g.date+' '+g.time+' (Israel)':'')
+    const goal=g.goal.trim()+(practice&&g.time?'\n🕒 '+g.date+' '+g.time+' (Israel)':'')
     if(!await publish(g,goal))throw Error()
     pending=pending.slice(1);store(pending)
    }
@@ -72,7 +72,7 @@ export default function KickoffGroups({scope,people,projects,ready,existing,publ
  }
  return <article className="ko-panel kg">
  <h3>{p('Build analysis groups','בניית קבוצות ניתוח')}</h3>
- <p>{practice?p('Rehearsal only. No real tasks.','חזרה בלבד. לא ייווצרו משימות אמיתיות.'):p('Confirmation creates project tasks. Task deadline is 18:00 Israel time.','באישור ייווצרו משימות בפרויקט. שעת היעד למשימות היא 18:00 בשעון ישראל.')}</p>
+ <p>{practice?p('Rehearsal only. No real tasks.','חזרה בלבד. לא ייווצרו משימות אמיתיות.'):p('Confirmation creates project tasks. Choose a deadline for each group in Israel time.','באישור ייווצרו משימות בפרויקט. בחרו שעת יעד לכל קבוצה לפי שעון ישראל.')}</p>
  <details><summary>{p('Assigned or planned','שובצו או בטיוטה')} · {students.length-free.length}/{students.length} · {p('Still available','ללא קבוצה')} ({free.length})</summary>
  <p>{free.map(x=>x.display_name).join(' · ')||'—'}</p></details>
  {roster.some(x=>!roles[x.id])&&<small>{p('Some roles are unavailable. Check names before assigning.','חלק מהתפקידים אינם זמינים. בדקו את השמות לפני שיבוץ.')}</small>}
@@ -102,10 +102,10 @@ export default function KickoffGroups({scope,people,projects,ready,existing,publ
  <input type="checkbox" checked={g.members.includes(x.id)} onChange={e=>patch({members:e.target.checked?[...g.members,x.id]:g.members.filter(id=>id!==x.id)})}/>{x.display_name}{has(x.id).some(t=>t.id!==g.id)?' ⚠':''}</label>)}</div>
  <div className="kg-grid">
  {projects&&<label>{p('Project','פרויקט')}<select value={g.project} onChange={e=>patch({project:e.target.value})}><option value="">{p('Choose project','בחירת פרויקט')}</option>{projects.map(x=><option key={x.id} value={x.id}>{x.name}</option>)}</select></label>}
- <label>{p('Due date','תאריך יעד')}<input type="date" disabled={known} value={g.date} onChange={e=>patch({date:e.target.value})}/></label>
- <label>{p('Presentation time (optional)','שעת הצגה (רשות)')}<input type="time" disabled={known} value={g.time} onChange={e=>patch({time:e.target.value})}/></label>
+ <label>{p('Due date','תאריך יעד')}<input type="date" required value={g.date} onChange={e=>patch({date:e.target.value})}/></label>
+ <label>{p('Due time (Israel)','שעת יעד (שעון ישראל)')}<input type="time" required value={g.time} onChange={e=>patch({time:e.target.value})}/></label>
  </div>
- {!valid(g)&&<small>{p('Choose a leader, task, goal and date. Select a project for 2027.','בחרו מוביל, משימה, מטרה ותאריך. ב־2027 בחרו גם פרויקט.')}</small>}
+ {!valid(g)&&<small>{p('Choose a leader, task, goal, date and time. Select a project for 2027.','בחרו מוביל, משימה, מטרה, תאריך ושעה. ב־2027 בחרו גם פרויקט.')}</small>}
  <button disabled={!valid(g)} onClick={()=>focus('')}>{p('Save draft','שמירת טיוטה')}</button>
  </>:<><p>{g.goal} · {g.date} {g.time} {projects?.find(x=>x.id===g.project)?.name}</p><button onClick={()=>focus(g.id)}>{p('Edit','עריכה')}</button></>}
  <button onClick={()=>{if(confirm(p('Remove this draft only?','להסיר את הטיוטה הזאת בלבד?'))){store(groups.filter(x=>x!==g));focus('')}}}>{p('Remove draft','הסרת טיוטה')}</button>

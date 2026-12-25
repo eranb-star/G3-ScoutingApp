@@ -24,7 +24,9 @@ const add=async (i,leader)=>{
  await owner.selectOption(leader)
  assert.doesNotMatch(await owner.textContent(),/Lead|QA Student/)
  if(live)await card.locator('select').last().selectOption('p')
- await card.locator('input[type=time]').fill('20:45')
+ await card.locator('input[type=date]').fill('2027-01-09')
+ if(i===1)assert.ok(await card.getByText(/Save draft|שמירת טיוטה/).isDisabled())
+ await card.locator('input[type=time]').fill(i===1?'20:45':'23:59')
 }
 const save=()=>card.getByText(/Save draft|שמירת טיוטה/).click()
 const send=()=>kg.locator('fieldset>button').last().click()
@@ -47,6 +49,7 @@ await send()
 await records.nth(1).waitFor()
 assert.ok((await Promise.all([records.first().innerText(),records.nth(1).innerText()])).includes(prev))
 assert.equal(await records.count(),2)
+assert.match((await records.allTextContents()).join(' '),/23:59/)
 assert.ok(await kg.evaluate(x=>x.scrollWidth<=x.clientWidth+2))
 for(const suffix of ['&student','&student&captain']){
  const s=await ctx.newPage();s.setDefaultTimeout(8000);await s.setViewportSize({width:375,height:810})

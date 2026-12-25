@@ -20,10 +20,10 @@ const mock=`const q=new URLSearchParams(location.search),student=q.has('student'
 export const useLocalization=()=>({pick:(a,b)=>q.has('en')?a:b}),useMemberAuth=()=>({profile:{id,role:student?'member':'admin'}})
 const directory=[{id:'s',display_name:'Student',role:'member',active:true},{id:'m',display_name:'Lead',role:'mentor',active:true},{id:'l',display_name:'Captain',role:'team_leader',active:true},{id:'a',display_name:'Another',role:'member',active:true},{id:'qa',display_name:'QA Student',role:'member',active:true}]
 export const supabase={rpc:async(name,args)=>{
- if(name!=='kickoff_assign_2027')return {data:directory}
+ if(name!=='kickoff_assign_timed_2027')return {data:directory}
  const jobs=JSON.parse(localStorage.qakickoff_jobs_2027||'[]')
  if(student||jobs.some(j=>j.item===args.p_item)||!args.p_owner||!args.p_project)return {error:true}
- jobs.push({item:args.p_item,project_tasks:{id:args.p_item,project_id:args.p_project,assignee_id:args.p_owner,due_at:args.p_due,project_task_collaborators:args.p_members.map(member_id=>({member_id}))}})
+ jobs.push({item:args.p_item,project_tasks:{id:args.p_item,project_id:args.p_project,assignee_id:args.p_owner,due_at:args.p_due+'T'+args.p_time+':00+02:00',project_task_collaborators:args.p_members.map(member_id=>({member_id}))}})
  localStorage.qakickoff_jobs_2027=JSON.stringify(jobs);return {error:null}
 },from(t){let key='qa'+t,rows=JSON.parse(localStorage.getItem(key)||'[]');
 if(t==='team_members')rows=directory;if(t==='team_projects')rows=[{id:'p',name:'Demo'}];

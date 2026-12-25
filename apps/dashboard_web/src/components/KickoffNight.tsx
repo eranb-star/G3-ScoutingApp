@@ -19,6 +19,7 @@ type Task={id:string;project_id:string;status:string;due_at:string;assignee_id:s
 type Job={item:string;project_tasks:Task}
 type Person={id:string;display_name:string}
 export type Workspace={list:Entry[];ready:boolean;latest:(topic:string)=>Entry[];save:(topic:string,data:object,item?:string,revision?:number)=>Promise<boolean>}
+const deadline=(value:string)=>new Date(value).toLocaleString('en-GB',{timeZone:'Asia/Jerusalem',dateStyle:'short',timeStyle:'short',hourCycle:'h23'})
 const id=()=>crypto.randomUUID()
 const str=(v:unknown)=>typeof v==='string'?v:''
 export default function KickoffNight({view,refreshId,decide,decisions,milestones}:{decisions:{title:string;decision:string;rationale:string;status:string}[];milestones:{title:string;owner_id:string|null;due_at:string|null}[];view:string;refreshId:number;decide:(s:string,t:string)=>void}){
@@ -86,14 +87,14 @@ export default function KickoffNight({view,refreshId,decide,decisions,milestones
  const created=await db.from('kickoff_log_2027').insert({topic:'group',item:g.id,request_id:g.id,revision:1,payload})
  if(created.error)return created
  }
- return db.rpc('kickoff_assign_2027',{p_item:g.id,p_revision:1,p_project:g.project,p_owner:g.owner,p_due:g.date,p_members:g.members})
+ return db.rpc('kickoff_assign_timed_2027',{p_item:g.id,p_revision:1,p_project:g.project,p_owner:g.owner,p_due:g.date,p_time:g.time,p_members:g.members})
  })
  if(!result)await load(true)
  return result
  }}/>
  const team=(t?:Task)=>[...new Set([t?.assignee_id,...(t?.project_task_collaborators||[]).map(x=>x.member_id)])].map(i=>people.find(x=>x.id===i)?.display_name).filter(Boolean).join(', ')||owner(t)
  function print(){
- download('G3-2027.txt',['G3 6740 · 2027',...decisions.map(d=>[d.title,d.status,d.decision,d.rationale].join(' · ')),...milestones.map(m=>[m.title,m.due_at,people.find(x=>x.id===m.owner_id)?.display_name].join(' · ')),...work.map(x=>[x.payload.title,x.payload.goal,x.payload.criteria,task(x)?[team(task(x)),task(x)?.due_at,task(x)?.status].join(' · '):p('Unassigned','ללא שיבוץ'),...trials(x).map(t=>t.payload.title)].join('\n')), ...notes.map(n=>[n.kind,n.body,lookup('answer',n.id)?.payload.title].join(' · ')),...latest('scenario').filter(x=>!x.payload.guided).map(x=>[x.payload.title,x.payload.score].join(' · ')),...latest('concept').map(x=>[x.payload.title,score(x)].join(' · '))].join('\n\n'),'text/plain;charset=utf-8')
+ download('G3-2027.txt',['G3 6740 · 2027',...decisions.map(d=>[d.title,d.status,d.decision,d.rationale].join(' · ')),...milestones.map(m=>[m.title,m.due_at,people.find(x=>x.id===m.owner_id)?.display_name].join(' · ')),...work.map(x=>[x.payload.title,x.payload.goal,x.payload.criteria,task(x)?[team(task(x)),task(x)?.due_at?deadline(task(x)!.due_at):'',task(x)?.status].join(' · '):p('Unassigned','ללא שיבוץ'),...trials(x).map(t=>t.payload.title)].join('\n')), ...notes.map(n=>[n.kind,n.body,lookup('answer',n.id)?.payload.title].join(' · ')),...latest('scenario').filter(x=>!x.payload.guided).map(x=>[x.payload.title,x.payload.score].join(' · ')),...latest('concept').map(x=>[x.payload.title,score(x)].join(' · '))].join('\n\n'),'text/plain;charset=utf-8')
  }
  const numberFields=(names:string[],v:number[],update:(a:number[])=>void,max=100000)=><div className="night-grid">{names.map((name,i)=><label key={name}>{name}<input type="number" min={0} max={max} step="any" required value={Number.isNaN(v[i])?'':v[i]} onChange={e=>update(v.map((a,j)=>i===j?e.target.valueAsNumber:a))}/></label>)}</div>
  return <section className="night">
@@ -102,7 +103,7 @@ export default function KickoffNight({view,refreshId,decide,decisions,milestones
  {view==='game'?<SessionGuide practice={false} me={profile?.id||''} scope="kickoff2027" lead={lead} ready={ready&&!error} people={people} game={game} version={game.revision.slice(0,100)+' / '+(published?.revision||0)} lines={lines}
  plan={x=>{const a=new URLSearchParams(location.search);a.set('view','prototypes');a.set('finding',x.id);location.assign('/season-planning?'+a)}}
  post={(control,guided,token)=>token&&!control?run(()=>db.from('kickoff_log_2027').insert({topic:'scenario',payload:{guided},item:token,request_id:token,revision:1})):save(control?'answer':'scenario',{guided})}
- items={work.map(x=>{const t=task(x);return {id:x.item,source:str(x.payload.source),title:str(x.payload.title),goal:str(x.payload.goal)+' · '+str(x.payload.criteria)+(t?.due_at?' · '+t.due_at.slice(0,10):''),prototype:x.topic==='prototype',members:t?[t.assignee_id,...(t.project_task_collaborators||[]).map(c=>c.member_id)]:[],link:t?'/projects?project='+t.project_id+'&task='+t.id:undefined}})}
+ items={work.map(x=>{const t=task(x);return {id:x.item,source:str(x.payload.source),title:str(x.payload.title),goal:str(x.payload.goal)+' · '+str(x.payload.criteria)+(t?.due_at?' · '+deadline(t.due_at):''),prototype:x.topic==='prototype',members:t?[t.assignee_id,...(t.project_task_collaborators||[]).map(c=>c.member_id)]:[],link:t?'/projects?project='+t.project_id+'&task='+t.id:undefined}})}
  deck={(chapter,onChapter,solo,language)=><Suspense fallback="…"><Deck language={language} solo={solo} chapter={chapter} onChapter={onChapter} w={w} admin={!solo&&profile?.role==='admin'}/></Suspense>}
  tools={i=>i===3&&lead?planner:<div className="night-tools">{i>=3&&<Link className={i===3||i===6?'sg-start':''} to={'/season-planning?season=2027&view='+(['', '', '',lead?'manage':'kickoff','strategy','prototypes','prototypes','decisions'][i])}>{[lead?p('Create a question, then assign it','יצירת שאלה ושיבוץ תלמידים'):p('Team board','לוח הקבוצה'),p('Strategy board','לוח אסטרטגיה'),p('Plan prototype','תכנון אבטיפוס'),p('Set up and assign a test','יצירת ניסוי ושיבוץ תלמידים'),p('Decisions','החלטות')][i-3]} ↗</Link>}
  {i===0&&<Link to="/season-planning?season=2027&view=rehearsal">{p('Practice with 2026','תרגול עם 2026')}</Link>}</div>}/>:<>
@@ -138,11 +139,12 @@ export default function KickoffNight({view,refreshId,decide,decisions,milestones
  {work.filter(x=>manage||x.topic==='prototype').map(x=>{const t=task(x);return <article className="ko-panel" key={x.item}>
  <small>{x.topic==='prototype'?p('Prototype','אבטיפוס'):p('Analysis group','קבוצת ניתוח')}</small><h3>{str(x.payload.title)}</h3>
  <p>{str(x.payload.goal)}</p><strong>{str(x.payload.criteria)}</strong>
- {t?<p><Link to={'/projects?project='+t.project_id+'&task='+t.id}>{p('Open task','פתיחת משימה')} · {p('Leader','מוביל')} · {owner(t)} · {p('Group','קבוצה')} · {team(t)} · {t.due_at?.slice(0,10)} · {t.status}</Link></p>:lead?<details><summary>{p('Assign a task','שיבוץ למשימה')}</summary>
- <form onSubmit={e=>{e.preventDefault();const f=new FormData(e.currentTarget);void run(()=>db.rpc('kickoff_assign_2027',{p_item:x.item,p_revision:x.revision,p_project:f.get('project'),p_owner:f.get('owner'),p_due:f.get('due'),p_members:f.getAll('members').filter(v=>v!==f.get('owner'))}))}}>
+ {t?<p><Link to={'/projects?project='+t.project_id+'&task='+t.id}>{p('Open task','פתיחת משימה')} · {p('Leader','מוביל')} · {owner(t)} · {p('Group','קבוצה')} · {team(t)} · {t.due_at?deadline(t.due_at):'—'} · {t.status}</Link></p>:lead?<details><summary>{p('Assign a task','שיבוץ למשימה')}</summary>
+ <form onSubmit={e=>{e.preventDefault();const f=new FormData(e.currentTarget);void run(()=>db.rpc('kickoff_assign_timed_2027',{p_item:x.item,p_revision:x.revision,p_project:f.get('project'),p_owner:f.get('owner'),p_due:f.get('due'),p_time:f.get('time'),p_members:f.getAll('members').filter(v=>v!==f.get('owner'))}))}}>
  <div className="night-grid"><label>{p('Project','פרויקט')}<select name="project" required><option value="">—</option>{projects.map(j=><option key={j.id} value={j.id}>{j.name}</option>)}</select></label>
  <label>{p('Owner','אחראי')}<select required name="owner"><option value="">—</option>{people.map(j=><option key={j.id} value={j.id}>{j.display_name}</option>)}</select></label>
- <label>{p('Due date','תאריך יעד')}<input name="due" required type="date"/></label></div>
+ <label>{p('Due date','תאריך יעד')}<input name="due" required type="date"/></label>
+ <label>{p('Due time (Israel)','שעת יעד (שעון ישראל)')}<input name="time" required type="time"/></label></div>
  <details><summary>{p('Add teammates','הוספת חברי צוות')}</summary><div className="night-grid">{people.map(j=><label key={j.id}><input name="members" type="checkbox" value={j.id}/>{j.display_name}</label>)}</div></details>
  <button disabled={!ready||error}>{p('Create and assign','יצירת משימה ושיבוץ')}</button></form></details>:null}
  {lines.filter(l=>l.kind==='report'&&l.target===x.item).map(l=><p key={l.id}>{l.value}</p>)}

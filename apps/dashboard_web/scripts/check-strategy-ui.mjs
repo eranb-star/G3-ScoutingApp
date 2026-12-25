@@ -19,6 +19,7 @@ for(const live of [false,true])for(const en of [true,false]){
  await page.locator('.kg button').first().click()
  await page.getByLabel('Suggested topic').selectOption({index:1})
  await page.locator('.kg section select').nth(1).selectOption('l')
+ await page.locator('.kg input[type=time]').fill('21:30')
  await page.getByText('Save draft',{exact:true}).click()
  await page.getByText('Distribute remaining students only',{exact:true}).click()
  assert.match(await page.locator('.kg section').innerText(),/Student/)
