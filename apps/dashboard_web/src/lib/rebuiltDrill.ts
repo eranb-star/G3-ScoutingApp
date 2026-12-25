@@ -5,7 +5,7 @@ export const initialRun='00000000-0000-0000-0000-000000002026'
 export const manual26='https://firstfrc.blob.core.windows.net/frc2026/Manual/HTML/2026GameManual.htm'
 export const animation26='https://www.youtube.com/watch?v=_fybREErgyM'
 const brief=[
- ['§1, §6','REBUILT · Two alliances of three robots. By the end, agree on a strategy, one measurable test per risk and a named owner.','REBUILT · שתי בריתות של שלושה רובוטים. בסוף הערב נבחר אסטרטגיה, נגדיר ניסוי לכל סיכון ונמנה אחראים.'],
+ ['§1, §6','REBUILT · Two alliances of three robots. Start with open questions. Assign a first test and revisit strategy tomorrow.','REBUILT · שתי בריתות של שלושה רובוטים. נסיים עם שאלות פתוחות, ניסויים ראשונים ואחראים. מחר נמשיך לנתח אסטרטגיה.'],
  ['FIRST · REBUILT','Watch the official animation. Spot a scoring window, a route and a reason to change plans.','פתחו את סרטון המשחק. זהו חלון קליעה, מסלול וסיבה לשנות תוכנית במהלך המשחק.'],
  ['§6.5 · 6-4','Score FUEL in an active HUB and climb the TOWER. A match win and ranking bonuses are separate objectives.','קולעים כדורי FUEL למטרה פעילה ומטפסים על המגדל. דונו בהבדל בין ניצחון במשחק להשגת בונוסים לדירוג.'],
  ['§5','Locate both HUBs, the middle zone and both TOWERs. Try the overhead and driver views. Trace one cycle. Check official drawings before designing.','אתרו את שתי המטרות, האזור המרכזי והמגדלים. עברו בין מבט על לעמדת הנהג וסמנו מחזור אחד. בדקו שרטוטים רשמיים לפני תכנון.'],

@@ -4,10 +4,11 @@ import {useLocalization} from '../lib/localization'
 import {template,parseGame,chapters,download,offlineDeck,gameId,type Game} from '../lib/kickoffNight'
 import type {Workspace} from './KickoffNight'
 const Field=lazy(()=>import('./NightField'))
-export default function NightDeck({w,admin,drill}:{w:Workspace;admin:boolean;drill?:Game}){
+export default function NightDeck({w,admin,drill,chapter,onChapter}:{chapter?:number;onChapter?:(i:number)=>void;w:Workspace;admin:boolean;drill?:Game}){
  const {pick:p}=useLocalization(),stage=useRef<HTMLDivElement>(null)
  const versions=w.list.filter(x=>x.topic==='game'),version=versions[0]?.revision||0
- const [draft,set]=useState<Game>(),[base,at]=useState(0),[index,go]=useState(0),[he,lang]=useState(p('en','he')==='he'),[file,model]=useState<ArrayBuffer>(),[msg,say]=useState('')
+ const [draft,set]=useState<Game>(),[base,at]=useState(0),[localPage,localGo]=useState(0),[he,lang]=useState(p('en','he')==='he'),[file,model]=useState<ArrayBuffer>(),[msg,say]=useState('')
+ const index=chapter??localPage,go=onChapter??localGo
  const [blank]=useState(()=>template())
  const current=()=>{try{return parseGame(versions[0]?.payload)}catch{return blank}}
  const g=drill||draft||current(),s=g.slides[index], rehearsal=g.season===2026
@@ -37,10 +38,10 @@ export default function NightDeck({w,admin,drill}:{w:Workspace;admin:boolean;dri
  <p>{(he?s.he:s.en)||(he?'טרם הוזן תוכן. בדקו את המקור הרשמי ורשמו שאלות בלוח הקיקאוף.':'Content pending. Read the source and post questions on the kickoff board.')}</p></div>
  <a href={g.manual.split('#')[0]+(s.page?'#page='+s.page:'')} target="_blank" rel="noreferrer">{p('English manual','ספר החוקים באנגלית')} {s.ref} {s.page||''} ↗</a> · <a href={g.video} target="_blank" rel="noreferrer">{p('Video / game resources','סרטון ומשאבי המשחק')} ↗</a>
  {index===3&&(g.geometry?<Suspense fallback="3D…"><Field key={g.revision+version} geo={g.geometry} file={file} paths={draft?[]:paths} save={draft?undefined:(points,name)=>void w.save('route',{points,name,version})}/></Suspense>:<p>{p('Waiting for verified field dimensions','ממתינים למידות המגרש')}</p>)}
- {s.notes&&<details><summary>{p('Presenter notes','הערות למנחה')}</summary>{s.notes}</details>}
+ {admin&&s.notes&&<details><summary>{p('Presenter notes','הערות למנחה')}</summary>{s.notes}</details>}
  </article>
  <div>{g.slides.filter(x=>x.state!=='open').length}/14 · {p('Prepared chapters','פרקים שהוכנו')} · {s.owner||p('No chapter owner','אין אחראי לפרק')}</div>
- {g.geometry&&<label>{p('Local field GLB · metres · 40 MB max','מודל GLB מקומי במטרים עד 40MB')}<input type="file" accept=".glb" onChange={async e=>{const f=e.target.files?.[0];if(f&&f.size<=40000000){model(await f.arrayBuffer());go(3)}else say('40 MB max')}}/></label>}
+ {admin&&index===3&&g.geometry&&<details><summary>{p('Optional local model · advanced','מודל מקומי חלופי · מתקדם')}</summary><label>{p('Local field GLB · metres · 40 MB max','מודל GLB מקומי במטרים עד 40MB')}<input type="file" accept=".glb" onChange={async e=>{const f=e.target.files?.[0];if(f&&f.size<=40000000){model(await f.arrayBuffer());go(3)}else say('40 MB max')}}/></label></details>}
  {!drill&&admin&&!rehearsal&&<details className="ko-panel"><summary>{p('Prepare, preview and publish','הכנה, תצוגה מקדימה ופרסום')}</summary>
  <div className="night-tools"><button onClick={()=>download('game.json',JSON.stringify(g,null,2))}>{p('Export JSON template / draft','הורדת תבנית או טיוטה')}</button>
  <label>{p('Import JSON','טעינת חבילה')}<input type="file" accept=".json" onChange={async e=>{try{const f=e.target.files![0];if(f.size>500000)throw Error();const data=parseGame(JSON.parse(await f.text()));if(data.season!==2027)throw Error();load(data)}catch{say(invalid)}}}/></label></div>

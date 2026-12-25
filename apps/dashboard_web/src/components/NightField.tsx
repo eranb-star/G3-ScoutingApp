@@ -12,6 +12,8 @@ export default function NightField({geo,file,save,paths}:{geo:SeasonPackage;file
  const {pick}=useLocalization(),host=useRef<HTMLDivElement>(null);
  const [view,setView]=useState(0),[robots,setRobots]=useState<Pt[]>([]),[pts,setPts]=useState<Pt[]>([]),[mode,setMode]=useState('orbit'),[model,useModel]=useState(true),[info,tell]=useState(''),[name,label]=useState(''),[labels,show]=useState(true);
  const {length:L,width:W,obstacles}=geo.field;
+ const [focus,inspect]=useState('')
+ const selected=obstacles.find(x=>x.id===focus)
  const path=pts.reduce((s,[x,y],i)=>i?s+Math.hypot(x-pts[i-1][0],y-pts[i-1][1]):0,0);
  const update=useRef<(a:Pt[],b:Pt[])=>void>(()=>{}),tool=useRef(mode);tool.current=mode
  const canvas=useRef<HTMLDivElement>(null);
@@ -34,6 +36,7 @@ export default function NightField({geo,file,save,paths}:{geo:SeasonPackage;file
  const draw=()=>r.render(scene,cam);
  const observer=new ResizeObserver(()=>{const w=div.clientWidth,h=div.clientHeight;if(!w||!h)return;r.setSize(w,h);cam.aspect=w/h;const f=Math.max(W,L/cam.aspect)*1.45;
  if(view===2){cam.position.set(-L/2-.5,0,1.65);ctl.target.set(0,0,.65)}else cam.position.set(0,view?-.001:-f*.74,view?f:f*.87);
+ if(selected){const {min:a,max:b}=selected,x=(a.x+b.x)/2,y=(a.y+b.y)/2;ctl.target.set(x,y,0);cam.position.set(x,y-3,4)}
  cam.updateProjectionMatrix();ctl.update();draw()});observer.observe(div);ctl.addEventListener('change',draw);
  const release=(s:T.Object3D)=>s.traverse(obj=>{const m=obj as T.Mesh;if(m.geometry)m.geometry.dispose();if(m.material)for(const mat of [m.material].flat()){(mat as T.MeshStandardMaterial).map?.dispose();mat.dispose()}});
  update.current=(robots,pts)=>{release(overlay);overlay.clear(); robots.forEach(([x,y],i)=>box(overlay,x,y,.43,.8,.8,.86,i%2?0x388cff:0xff2849));
@@ -55,12 +58,15 @@ draw()}
  const rect=r.domElement.getBoundingClientRect(),ray=new T.Raycaster(),hit=new T.Vector3();ray.setFromCamera(new T.Vector2((e.clientX-rect.left)*2/rect.width-1,1-(e.clientY-rect.top)*2/rect.height),cam);
  if(ray.ray.intersectPlane(new T.Plane(new T.Vector3(0,0,1),0),hit)&&Math.abs(hit.x)<=L/2&&Math.abs(hit.y)<=W/2)(tool.current==='route'?setPts:setRobots)(old=>old.length<(tool.current==='route'?60:6)?[...old,[hit.x,hit.y]]:old)};
  return ()=>{update.current=()=>{};abort.abort();observer.disconnect();ctl.dispose();release(scene);r.dispose();r.domElement.remove()}
- },[geo,view,model,file,labels]);
- useEffect(()=>update.current(robots,pts),[geo,view,model,file,labels,pts,robots]);
- return <div ref={host} className="night-field"><div className="night-tools">{['3D',pick('Top','מבט על'),pick('Driver','נהג')].map((s,i)=><button key={s} aria-pressed={view===i} onClick={()=>setView(i)}>{s}</button>)}
+ },[geo,view,model,file,labels,selected]);
+ useEffect(()=>update.current(robots,pts),[geo,view,model,file,labels,selected,pts,robots]);
+ return <div ref={host} className="night-field"><div className="night-tools">{['3D',pick('Top','מבט על'),pick('Driver','נהג')].map((s,i)=><button key={s} aria-pressed={view===i} onClick={()=>{inspect('');setView(i)}}>{s}</button>)}
  <button onClick={()=>useModel(!model)}>{model?pick('Sketch','תרשים'):'CAD'}</button>
  <button onClick={()=>show(!labels)} aria-pressed={labels}>{pick("Labels","תוויות")}</button>
  <button onClick={()=>host.current?.requestFullscreen?.()}>⛶</button></div>
+ {obstacles.length>0&&<label>{pick('Focus on a zone · check clearance against drawings','התמקדות באזור · בדקו מרווחים מול השרטוטים')}<select value={focus} onChange={e=>inspect(e.target.value)}><option value="">{pick('Whole field','כל המגרש')}</option>{obstacles.map(b=><option key={b.id} value={b.id}>{geo.season===2026?pick('Reference zone','אזור ייחוס')+' · '+((b.min.x+b.max.x)/2).toFixed(1)+' m':b.id}</option>)}</select></label>}
+ {selected&&<p>{pick('Check the approach path and turning room. Verify height and width in official drawings.','בדקו את נתיב הגישה ומקום לסיבוב. אמתו גובה ורוחב בשרטוטים הרשמיים.')}</p>}
+ <button onClick={()=>{const c=canvas.current?.querySelector('canvas');if(c){const a=document.createElement('a');a.download='G3-'+geo.season+'-field.png';a.href=c.toDataURL();a.click()}}}>{pick('Save field image','שמירת תמונת מגרש')}</button>
  <div ref={canvas} className="night-canvas"/>
  <p>{info||pick('Sketch · approximate','תרשים משוער')} · {L.toFixed(2)} × {W.toFixed(2)} m · {pick("Floor distance","מרחק על הרצפה")} {path.toFixed(2)} m</p>
  <div className="night-tools">
@@ -70,5 +76,5 @@ draw()}
  {paths.map((p,i)=><button key={i} onClick={()=>setPts(p.points)}>{p.name}</button>)}
  <details><summary>{pick("Plan and heights","תרשים וגבהים")}</summary>
  <svg viewBox={[-L/2,-W/2,L,W].join(' ')} style={{width:'100%',background:'#302540'}}>{obstacles.map(({id,min:a,max:b})=><rect key={id} x={a.x} y={-b.y} width={b.x-a.x} height={b.y-a.y} fill="#ed78ba"/>)}</svg>
- {obstacles.map(b=><div key={b.id}>{b.id} · {b.max.z} m</div>)}</details></div>
+ {obstacles.map(b=><div key={b.id}>{b.id} · {geo.field.geometry==='proxy'?pick('approximate zone · not a measured height','אזור משוער · הגובה אינו מדוד'):b.max.z+' m'}</div>)}</details></div>
 }

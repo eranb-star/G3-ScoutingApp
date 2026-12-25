@@ -1,0 +1,18 @@
+.sg{display:grid;grid-template-columns:minmax(0,1fr);gap:14px;color:#24152b}
+.sg>header{display:grid;grid-template-columns:minmax(0,1fr) minmax(200px,30%);gap:24px;padding:clamp(18px,3vw,36px);border-radius:20px;background:linear-gradient(110deg,#241027,#580c42);align-items:center}
+.sg>header :is(h2,p,b,span){color:#fff;margin:0;line-height:1.4}
+.sg>header p{margin-top:8px;max-width:68ch}
+.sg>header small{color:#ffbade;font-weight:800;letter-spacing:.06em}
+.sg>header h2{font-size:clamp(1.6rem,3vw,2.8rem)}
+.sg>header aside{display:grid;gap:8px;border-inline-start:2px solid #ff77bc;padding-inline-start:20px}
+.ko-space .night .sg>header button{background:#ffbfdf;color:#3e0630}
+.sg>.night-tools{margin:0;justify-content:space-between}
+.sg>.night-tools label{margin:0;display:flex;gap:12px;align-items:center;flex-wrap:wrap}
+.sg>.night-tools select{width:auto}
+.sg>details{background:white;border-radius:14px;padding:6px 16px;border:1px solid #ebdfe8}
+.sg .ko-panel p{white-space:pre-wrap;line-height:1.55}
+.sg .ko-panel .ko-panel{box-shadow:none;border-inline-start:4px solid #be176c;margin-block:10px}
+.sg a{font-weight:700;text-decoration:underline;text-underline-offset:3px}
+.sg summary{list-style:revert}
+.sg textarea{font:inherit}
+@media(max-width:680px){.sg>header{grid-template-columns:minmax(0,1fr);gap:15px}.sg>header aside{border:0;padding:0}.sg>.night-tools>*{width:100%}.sg>.night-tools select{width:100%}.sg .ko-panel .ko-panel{padding:10px}.sg .night-tools button{flex:1 1 auto}}

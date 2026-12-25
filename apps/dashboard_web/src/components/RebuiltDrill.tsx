@@ -1,3 +1,5 @@
+import SessionGuide from './SessionGuide'
+import {decode,prompts,marker} from '../lib/sessionGuide'
 import {useState,useEffect,useRef} from 'react'
 import {Link} from 'react-router-dom'
 import {supabase as db} from '../supabase'
@@ -5,7 +7,7 @@ import {useLocalization} from '../lib/localization'
 import {useMemberAuth} from '../lib/memberAuth'
 import {canDecide} from '../lib/kickoff'
 import {download,weighted,estimate} from '../lib/kickoffNight'
-import {initialRun,topics,experiments,drillGame,drillScore,levels} from '../lib/rebuiltDrill'
+import {initialRun,experiments,drillGame,drillScore,levels} from '../lib/rebuiltDrill'
 import NightDeck from './NightDeck'
 import './night.css'
 import './drill.css'
@@ -23,7 +25,7 @@ export default function RebuiltDrill(){
  const [step,go]=useState(0),[game]=useState(drillGame)
  const [source,from]=useState(''),[title,fill]=useState(''),[category,choose]=useState(0)
  const [stage,select]=useState(0),[nums,calc]=useState([0,0,0,0,0,0,0,0]),[weights,weigh]=useState([4,3,2,1]),[ratings,rate]=useState([5,5,5,5]),[cycle,time]=useState([25,8,70,5])
- const tabs=[p('Briefing & field','המשחק והמגרש'),p('Analysis','ניתוח וחלוקה'),p('Strategy','אסטרטגיה'),p('Prototypes','אבות טיפוס'),p('My tasks','המשימות שלי'),p('Decisions & recap','החלטות וסיכום')]
+ const tabs=[p('Guided rehearsal','חזרה מודרכת'),p('Analysis','ניתוח וחלוקה'),p('Strategy','אסטרטגיה'),p('Prototypes','אבות טיפוס'),p('My tasks','המשימות שלי'),p('Decisions & recap','החלטות וסיכום')]
 
  async function refresh(){
  const current=++seq.current
@@ -44,7 +46,7 @@ export default function RebuiltDrill(){
  }
  useEffect(()=>{let active=true;void db.rpc('scoped_assignee_directory').then(r=>{if(active)setPeople(r.data||[])})
  return()=>{active=false}},[])
- useEffect(()=>{void refresh();const tick=()=>{if(!document.hidden&&!lock.current)void refresh()};const timer=setInterval(tick,15000);window.addEventListener('online',tick);return()=>{seq.current++;clearInterval(timer);window.removeEventListener('online',tick)}},[room?.run])
+ useEffect(()=>{void refresh();const tick=()=>{if(!document.hidden&&!lock.current)void refresh()};const timer=setInterval(tick,15000);document.addEventListener('visibilitychange',tick);window.addEventListener('online',tick);return()=>{seq.current++;clearInterval(timer);document.removeEventListener('visibilitychange',tick);window.removeEventListener('online',tick)}},[room?.run])
  const ready=!!room&&!err&&!stale&&!busy
  async function save(kind:string,body:string,parent:string|null=null,assignees:string[]=[],deadline:string|null=null){
  if(!ready||!room||lock.current||!body.trim())return false
@@ -61,27 +63,30 @@ export default function RebuiltDrill(){
  finally{writing(false);lock.current=false}
  }
  const rows=room?.rows||[],all=(kind:string)=>rows.filter(x=>x.kind===kind),name=(id:string)=>people.find(x=>x.id===id)?.display_name||'—'
- const tasks=all('task'),myTasks=tasks.filter(x=>x.assignees.includes(profile?.id||'')),related=(x:Row,k:string)=>all(k).filter(y=>y.parent===x.token)
+ const lines=rows.flatMap(x=>['decision','plan','result'].includes(x.kind)?decode(x.token,x.actor,x.kind==='decision',x.body):[])
+ const history=all('task'),tasks=history.filter(t=>!history.some(n=>n.parent===t.token)),myTasks=tasks.filter(x=>x.assignees.includes(profile?.id||'')),related=(x:Row,k:string)=>all(k).filter(y=>y.parent===x.token)
  const labels:Record<string,string>={task:p('Assignment','שיבוץ'),result:p('Result','תוצאה'),decision:p('Decision','החלטה'),note:p('Finding / question','ממצא או שאלה'),answer:p('Answer','תשובה'),plan:p('Strategy','אסטרטגיה'),priority:p('Priority','עדיפות'),status:p('Progress','מצב'),route:p('Route','מסלול')}
- function summary(){download('REHEARSAL-2026.txt',['G3 · REBUILT · '+p('Rehearsal only','חזרה בלבד'),...rows.slice().reverse().map(x=>[labels[x.kind],name(x.actor),rows.find(y=>y.token===x.parent)?.body,x.kind==='status'?statuses[Number(x.body)]:x.body,x.assignees.map(name).join(', '),x.deadline].filter(Boolean).join(' · '))].join('\n\n'),'text/plain;charset=utf-8')}
+ function summary(){download('REHEARSAL-2026.txt',['G3 · REBUILT · '+p('Rehearsal only','חזרה בלבד'),...rows.filter(x=>!x.body.startsWith(marker)||x.kind==='result').reverse().map(x=>[labels[x.kind],name(x.actor),rows.find(y=>y.token===x.parent)?.body,x.kind==='status'?statuses[Number(x.body)]:decode(x.token,x.actor,false,x.body)[0]?.value||x.body,x.assignees.map(name).join(', '),x.deadline].filter(Boolean).join(' · '))].join('\n\n'),'text/plain;charset=utf-8')}
  const score=drillScore(nums,stage),expected=estimate(cycle[0],cycle[1],cycle[2],cycle[3],0,0,0),rating=weighted(ratings,weights)
  const fields=(names:string[],v:number[],update:(x:number[])=>void,max=9999)=><div className="night-grid">{names.map((n,i)=><label key={n}>{n}<input type="number" value={Number.isFinite(v[i])?v[i]:''} min="0" max={max} onChange={e=>update(v.map((a,j)=>j===i?e.target.valueAsNumber:a))}/></label>)}</div>
  function compose(kind:string,label:string,parent:string|null=null,prefix=''){
  return <form onSubmit={async e=>{e.preventDefault();const f=e.currentTarget;const text=String(new FormData(f).get('body')).trim();if(text&&await save(kind,prefix+text,parent))f.reset()}}>
  <label>{label}<textarea required name="body" maxLength={1200}/></label><button disabled={!ready}>{p('Save to rehearsal','שמירה בחזרה')} · {labels[kind]}</button></form>
  }
- function switchTo(i:number){go(i);tell('');window.scrollTo(0,0)}
+ function switchTo(i:number){if(step!==i&&i!==3&&i!==1){fill('');from('')}go(i);tell('');window.scrollTo(0,0)}
  function assign(group:boolean){
- const samples=group?topics:experiments
- return lead?<details className="ko-panel" open={!!source||tasks.length===0}><summary>{group?p('Assign analysis','שיבוץ לניתוח'):p('Assign a prototype','שיבוץ לאבטיפוס')}</summary>
+ const samples=group?prompts(p,true):experiments.map(([en,he])=>[p(en,he),p('Run repeated trials and record actual vs target','בצעו סדרת ניסויים ותעדו תוצאה מול היעד')])
+ const prior=history.find(x=>x.token===source)
+ const sample=samples.find(x=>x[0]===title)
+ return lead?<details className="ko-panel" open={!!source||!tasks.some(t=>t.body.startsWith(group?'🔍':'🛠'))}><summary>{group?p('Assign analysis','שיבוץ לניתוח'):p('Assign a prototype','שיבוץ לאבטיפוס')}</summary>
  <form key={String(group)+source} onSubmit={async e=>{e.preventDefault();const f=e.currentTarget,d=new FormData(f),owner=String(d.get('owner')),members=[owner,...d.getAll('member').map(String).filter(id=>id!==owner)]
  if(title.trim()&&await save('task',(group?'🔍 ':'🛠 ')+title+'\n'+d.get('goal'),source||null,members,String(d.get('due')))){fill('');from('');f.reset()}}}>
- <label>{p('Choose a sample or enter your own','בחירת דוגמה או הזנה ידנית')}<select value="" onChange={e=>fill(e.target.value)}><option value="">—</option>{samples.map(([en,he])=><option key={en}>{p(en,he)}</option>)}</select></label>
+ <label>{p('Choose a sample or enter your own','בחירת דוגמה או הזנה ידנית')}<select value={sample?.[0]||""} onChange={e=>fill(e.target.value)}><option value="">{p("Choose a topic or write your own","בחרו נושא או כתבו בעצמכם")}</option>{samples.map(([n])=><option key={n}>{n}</option>)}</select></label>
  <label>{p('Assignment','משימה')}<input required maxLength={240} value={title} onChange={e=>fill(e.target.value)}/></label>
- <label>{p('Goal and success criterion','מטרה ומדד הצלחה')}<textarea name="goal" required maxLength={900} defaultValue={group?p('3 findings, 2 questions, 1 must-have. Cite rules.','3 ממצאים, 2 שאלות ויכולת חובה אחת עם הפניות לחוקים.'):''}/></label>
- {source&&<button type="button" onClick={()=>{from('');fill('')}}>{p('Remove source','ביטול הקישור לממצא')}</button>}
+ <label>{p('Goal and success criterion','מטרה ומדד הצלחה')}<textarea name="goal" required maxLength={900} key={sample?.[0]} defaultValue={prior?.body.split('\n').slice(1).join('\n')||sample?.[1]||''}/></label>
+ {prior?<p>{p('Replace the current assignment. Earlier results stay in history.','השיבוץ יוחלף. התוצאות הקודמות נשמרות בהיסטוריה.')}</p>:source&&<button type="button" onClick={()=>{from('');fill('')}}>{p('Remove source','ביטול הקישור לממצא')}</button>}
  <div className="night-grid"><label>{p('Owner','אחראי')}<select required name="owner"><option value="">—</option>{people.map(x=><option key={x.id} value={x.id}>{x.display_name}</option>)}</select></label>
- <label>{p('Due','יעד')}<input type="date" name="due" required/></label></div>
+ <label>{p('Due','יעד')}<input type="date" name="due" defaultValue={prior?.deadline||new Date().toLocaleDateString("sv-SE",{timeZone:"Asia/Jerusalem"})} required/></label></div>
  <details><summary>{p('Add teammates','צירוף תלמידים')}</summary><div className="night-grid">{people.map(x=><label key={x.id}><input type="checkbox" name="member" value={x.id}/>{x.display_name}</label>)}</div></details>
  {!people.length&&<p>{p('Directory unavailable','רשימת המשתתפים אינה זמינה')}</p>}
  <button disabled={!ready||!people.length}>{p('Assign in rehearsal only','שיבוץ בחזרה בלבד')}</button></form></details>:null
@@ -90,7 +95,8 @@ export default function RebuiltDrill(){
  function card(x:Row){
  const status=related(x,'status')[0],can=lead||myTasks.includes(x)
  return <article className="ko-panel" key={x.token}><b>{statuses[Number(status?.body||0)]} · {x.deadline}</b><h3>{x.body}</h3><p>{p('Owner','אחראי')} · {x.assignees.map(name).join(' / ')}</p>
- {related(x,'result').map(y=><p key={y.token}>{name(y.actor)} · {y.body}</p>)}
+ {related(x,'result').map(y=><p key={y.token}>{name(y.actor)} · {decode(y.token,y.actor,false,y.body)[0]?.value||y.body}</p>)}
+ {lead&&<button onClick={()=>{from(x.token);fill(x.body.split('\n')[0].slice(3));switchTo(x.body.startsWith('🔍')?1:3)}}>{p('Reassign','שינוי שיבוץ')}</button>}
  {can&&<details><summary>{p('Update or report a result','עדכון מצב ותיעוד תוצאה')}</summary>
  <div className="night-tools">{statuses.slice(1,lead?4:3).map(s=><button disabled={!ready} key={s} onClick={()=>save('status',String(statuses.indexOf(s)),x.token)}>{s}</button>)}</div>
  {compose('result',p('Measured result vs. target','תוצאה מדודה ביחס ליעד'),x.token)}
@@ -100,9 +106,16 @@ export default function RebuiltDrill(){
  return <main className="hub-page season-planning-page"><div className="ko-space"><section className="night drill26">
  <header><b>REBUILT 2026 · {p('REHEARSAL ONLY','תרגול בלבד')}</b><Link to="/season-planning?season=2027&view=game">{p('Exit to 2027','יציאה ל־2027')} ↗</Link>
  <small>{p('Shared with the team. No real tasks, messages or attendance.','משותף לקבוצה. ללא יצירת משימות אמיתיות, הודעות או נוכחות.')}</small></header>
- <nav className="night-tools">{tabs.map((t,i)=><button key={i} aria-pressed={step===i} onClick={()=>{if(i!==step){fill('');from('');switchTo(i)}}}>{i+1} · {t}{i===4?' ('+myTasks.length+')':''}</button>)}</nav>
+ <details open={step!==0}><summary>{p('More tools & my tasks','כלים נוספים והמשימות שלי')} ({myTasks.length})</summary><nav className="night-tools">{tabs.map((t,i)=><button key={i} aria-pressed={step===i} onClick={()=>{if(i!==step){fill('');from('');switchTo(i)}}}>{t}{i===4?' ('+myTasks.length+')':''}</button>)}</nav></details>
  <div className="night-tools"><button disabled={busy} onClick={()=>void refresh()}>↻ {p('Refresh','רענון')}</button><span role="status">{err?p('Offline or unavailable. Sharing paused.','אין חיבור או גישה. השיתוף מושהה.'):busy||!room?p('Loading…','טוען…'):msg||p('Updates every 15 seconds','מתעדכן כל 15 שניות')}</span></div>
- {step===0&&<NightDeck drill={game} admin={false} w={{list:[],latest:()=>all('route').flatMap(route),ready,save:async(kind,data)=>kind==='route'&&save('route',JSON.stringify(data))}}/>}
+ {step===0&&room&&<SessionGuide practice scope={room.run} me={profile?.id||''} lead={lead} ready={ready} game={game} version={game.revision} people={people} lines={lines}
+ items={tasks.map(t=>({id:t.token,title:t.body.split('\n')[0],goal:t.body.split('\n').slice(1).join('\n')+' · '+t.deadline,members:t.assignees,prototype:t.body.startsWith('🛠')}))}
+ plan={x=>{if(history.some(t=>t.parent===x.id)){switchTo(3);tell(p('Already assigned. Review the existing test.','כבר שובץ. בדקו את הניסוי הקיים.'));return}from(x.id);fill(x.value.slice(0,170));switchTo(3)}}
+ post={(control,body)=>{const x=decode('', '',control,body)[0];return !control&&x?.target&&tasks.some(t=>t.token===x.target)?save('result',body,x.target):save(control?'decision':'plan',body)}}
+ deck={(chapter,onChapter)=><NightDeck chapter={chapter} onChapter={onChapter} drill={game} admin={false} w={{list:[],latest:()=>all('route').flatMap(route),ready,save:async(kind,data)=>kind==='route'&&save('route',JSON.stringify(data))}}/>}
+ tools={i=><>{(i===3||i===6)&&<div key={i}>{assign(i===3)}</div>}
+ {i>=3&&<button onClick={()=>switchTo(i===3?1:i===4||i===5?2:i===6?3:5)}>{[p('Open findings board','פתיחת לוח הממצאים'),p('Scoring calculator','מחשבון ניקוד'),p('Robot estimates','אומדני רובוט'),p('Manage test status','ניהול מצב הניסוי'),p('Decisions and reset','החלטות ואיפוס')][i-3]}</button>}</>}/>}
+
  {step===1&&<div key="analysis" className="drill-cards">{assign(true)}{tasks.filter(x=>x.body.startsWith('🔍')).map(card)}
  <div className="ko-panel"><label>{p('Contribute','הוספה ללוח')}<select value={category} onChange={e=>choose(+e.target.value)}>{[p('Finding','ממצא'),p('Question','שאלה'),p('Required capability','יכולת חובה')].map((s,i)=><option key={i} value={i}>{s}</option>)}</select></label>
  {compose('note',p('Add team, finding and rule','רשמו צוות, תוכן וסעיף חוק'),null,['💡 ','❓ ','🎯 '][category])}</div>
@@ -126,13 +139,13 @@ export default function RebuiltDrill(){
  <p>{p('Expected active FUEL / weighted rating','צפי כדורים פעילים / הערכה משוקללת')} · {expected?.score??'—'} / {rating??'—'}</p>
  {expected&&score&&rating!==null&&compose('plan',p('Option name and rationale','שם החלופה ונימוק'),null,'FUEL '+expected.score+' · '+rating+'/10 · '+cycle.join('/')+' · W '+weights.join('/')+' · '+ratings.join('/')+' · '+score.total+' pts · '+score.rp+' RP\n')}
  </article>
- {all('plan').map(x=><article key={x.token} className="ko-panel">{x.body}</article>)}</>}
+ {all('plan').filter(x=>!x.body.startsWith(marker)).map(x=><article key={x.token} className="ko-panel">{x.body}</article>)}</>}
  {step===3&&<>{assign(false)}{tasks.filter(x=>x.body.startsWith('🛠')).map(card)}</>}
  {step===4&&(myTasks.length?myTasks.map(card):<p>{p('Ask a lead to assign you in this rehearsal.','עדיין אין שיבוץ בחזרה. בקשו מראש צוות לשבץ אתכם.')}</p>)}
  {step===5&&<><article className="ko-panel"><h2>{p('Rehearsal recap','סיכום החזרה')}</h2>
  <p>{p('Tasks','משימות')} · {tasks.length} / {p('Without results','ללא תוצאה')} · {tasks.filter(x=>!related(x,'result').length).length} / {p('Open questions','שאלות פתוחות')} · {all('note').filter(x=>x.body.startsWith('❓')&&!related(x,'answer').length).length}</p>
  {lead&&compose('decision',p('Decision and next step','החלטה והצעד הבא'))}
- {all('decision').map(x=><p key={x.token}>{rows.find(y=>y.token===x.parent)?.body} · {x.body}</p>)}
+ {all('decision').filter(x=>!x.body.startsWith(marker)).map(x=><p key={x.token}>{rows.find(y=>y.token===x.parent)?.body} · {x.body}</p>)}
  <button disabled={!room} onClick={summary}>{p('Download practice summary','הורדת סיכום תרגול')}</button></article>
  {admin&&<details className="ko-panel"><summary>{p('Reset rehearsal','איפוס חזרה')}</summary><p>{p('Archive this round for everyone and start an empty one.','הסבב הנוכחי יישמר בארכיון ולכולם ייפתח סבב ריק.')}</p>
  <button disabled={!ready} onClick={()=>{if(confirm(p('Start a fresh rehearsal for everyone?','לפתוח סבב חדש לכל הקבוצה?')))void save('reset','REBUILT 2026')}}>{p('Start new round','פתיחת סבב חדש')}</button></details>}</>}
