@@ -44,6 +44,7 @@ export default function SessionGuide({scope,me,lead,ready,practice,game,version,
  const [displayCanvas,display]=useState<HTMLCanvasElement|null>(null)
  useEffect(()=>{if(!displayCanvas||chapter!==3||(!screen&&!inline))return;const mirror=setInterval(()=>{const c=document.querySelector<HTMLCanvasElement>('.sg .night-canvas canvas');if(!c||!c.width||!c.height)return;displayCanvas.width=c.width;displayCanvas.height=c.height;displayCanvas.getContext('2d')?.drawImage(c,0,0)},160);return()=>clearInterval(mirror)},[displayCanvas,chapter,screen,inline])
  const [pending,wait]=useState(false),lock=useRef(false)
+ if(!practice&&!game.geometry)steps[2]=[steps[2][0],p('Open official resources. Confirm field dimensions before planning a route.','פתחו את המקורות הרשמיים. אמתו את מידות המגרש לפני תכנון מסלול.'),p('Field pending. Read the official source and write down one question about movement.','המגרש בהכנה. קראו את המקור הרשמי ורשמו שאלה אחת על תנועה.')]
  const step=steps[stage],left=room.mode===1?Math.max(0,room.end-Math.max(now,Date.now())):room.remaining
  useEffect(()=>{const t=setInterval(()=>{if(room.end>Date.now()-1500)tick(Date.now());if(screen?.closed)project(null)},1000);return()=>clearInterval(t)},[screen,room.end])
  useEffect(()=>()=>{screen?.close()},[screen])

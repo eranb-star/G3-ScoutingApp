@@ -23,7 +23,7 @@ export default function RebuiltDrill(){
  const [room,setRoom]=useState<{run:string;rows:Row[]}>(),[people,setPeople]=useState<Person[]>([]),[err,error]=useState(false),[busy,writing]=useState(false),[msg,tell]=useState(''),[stale,warn]=useState(false)
  const lock=useRef(false),seq=useRef(0),retry=useRef({key:'',token:''})
  const [step,go]=useState(0),[game]=useState(drillGame)
- const [source,from]=useState(''),[title,fill]=useState(''),[category,choose]=useState(0)
+ const [source,from]=useState(''),[linkedTitle,fill]=useState(''),[category,choose]=useState(0)
  const [stage,select]=useState(0),[nums,calc]=useState([0,0,0,0,0,0,0,0]),[weights,weigh]=useState([4,3,2,1]),[ratings,rate]=useState([5,5,5,5]),[cycle,time]=useState([25,8,70,5])
  const tabs=[p('Guided rehearsal','חזרה מודרכת'),p('Analysis','ניתוח וחלוקה'),p('Strategy','אסטרטגיה'),p('Prototypes','אבות טיפוס'),p('My tasks','המשימות שלי'),p('Decisions & recap','החלטות וסיכום')]
 
@@ -74,15 +74,19 @@ export default function RebuiltDrill(){
  <label>{label}<textarea required name="body" maxLength={1200}/></label><button disabled={!ready}>{p('Save to rehearsal','שמירה בחזרה')} · {labels[kind]}</button></form>
  }
  function switchTo(i:number){if(step!==i&&i!==3&&i!==1){fill('');from('')}go(i);tell('');window.scrollTo(0,0)}
+ const [analysisTitle,setAnalysisTitle]=useState('')
+ const [testTitle,setTestTitle]=useState('')
  function assign(group:boolean){
+ const [title,changeTitle]=step!==0?[linkedTitle,fill]:group?[analysisTitle,setAnalysisTitle]:[testTitle,setTestTitle]
+
  const samples=group?prompts(p,true):experiments.map(([en,he])=>[p(en,he),p('Run repeated trials and record actual vs target','בצעו סדרת ניסויים ותעדו תוצאה מול היעד')])
  const prior=history.find(x=>x.token===source)
  const sample=samples.find(x=>x[0]===title)
  return lead?<details className="ko-panel" open={!!source||!tasks.some(t=>t.body.startsWith(group?'🔍':'🛠'))}><summary>{group?p('Assign analysis','שיבוץ לניתוח'):p('Assign a prototype','שיבוץ לאבטיפוס')}</summary>
  <form key={String(group)+source} onSubmit={async e=>{e.preventDefault();const f=e.currentTarget,d=new FormData(f),owner=String(d.get('owner')),members=[owner,...d.getAll('member').map(String).filter(id=>id!==owner)]
- if(title.trim()&&await save('task',(group?'🔍 ':'🛠 ')+title+'\n'+d.get('goal'),source||null,members,String(d.get('due')))){fill('');from('');f.reset()}}}>
- <label>{p('Choose a sample or enter your own','בחירת דוגמה או הזנה ידנית')}<select value={sample?.[0]||""} onChange={e=>fill(e.target.value)}><option value="">{p("Choose a topic or write your own","בחרו נושא או כתבו בעצמכם")}</option>{samples.map(([n])=><option key={n}>{n}</option>)}</select></label>
- <label>{p('Assignment','משימה')}<input required maxLength={240} value={title} onChange={e=>fill(e.target.value)}/></label>
+ if(title.trim()&&await save('task',(group?'🔍 ':'🛠 ')+title+'\n'+d.get('goal'),source||null,members,String(d.get('due')))){changeTitle('');from('');f.reset()}}}>
+ <label>{p('Choose a sample or enter your own','בחירת דוגמה או הזנה ידנית')}<select value={sample?.[0]||""} onChange={e=>changeTitle(e.target.value)}><option value="">{p("Choose a topic or write your own","בחרו נושא או כתבו בעצמכם")}</option>{samples.map(([n])=><option key={n}>{n}</option>)}</select></label>
+ <label>{p('Assignment','משימה')}<input required maxLength={240} value={title} onChange={e=>changeTitle(e.target.value)}/></label>
  <label>{p('Goal and success criterion','מטרה ומדד הצלחה')}<textarea name="goal" required maxLength={900} key={sample?.[0]} defaultValue={prior?.body.split('\n').slice(1).join('\n')||sample?.[1]||''}/></label>
  {prior?<p>{p('Replace the current assignment. Earlier results stay in history.','השיבוץ יוחלף. התוצאות הקודמות נשמרות בהיסטוריה.')}</p>:source&&<button type="button" onClick={()=>{from('');fill('')}}>{p('Remove source','ביטול הקישור לממצא')}</button>}
  <div className="night-grid"><label>{p('Owner','אחראי')}<select required name="owner"><option value="">—</option>{people.map(x=><option key={x.id} value={x.id}>{x.display_name}</option>)}</select></label>
