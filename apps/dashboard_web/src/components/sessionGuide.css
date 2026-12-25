@@ -33,3 +33,15 @@
 @media(max-width:500px){.sg-next button:first-child[aria-pressed=false]{max-width:none}.sg-next button{width:100%}}
 
 .sg .night-tools a.sg-start{background:#ae005e;color:white}.sg header a.sg-start{max-width:100%;box-sizing:border-box}.sg-next button:focus-visible{outline:3px solid #40214d;outline-offset:3px}
+
+.sg .first-fields{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),1fr));gap:16px}
+.sg .first-fields label{display:grid;grid-template-rows:1fr auto;gap:8px;margin:0;font-weight:700;min-width:0}
+.sg .first-fields textarea{width:100%;box-sizing:border-box;resize:vertical;min-height:110px;font:inherit;font-weight:400;padding:12px}
+.sg .first-form>button{background:#ad0067;color:white;min-height:46px;white-space:normal}
+.sg .first-form>small:empty{display:none}
+.sg .first-board>section{padding-block:16px;border-top:1px solid #e5d4df;overflow-wrap:anywhere}
+.sg .first-board .first-fields{margin-block:12px}
+.sg .first-board .first-fields>div{background:#faf5f9;padding:12px;border-radius:12px}
+.sg .first-board .first-fields small{color:#83004e;font-weight:700}
+.sg .first-board section p{white-space:pre-wrap;margin-block:6px}
+.sg .first-board>section>b{display:inline-block;margin-inline-start:10px;background:#ffe3f1;color:#790048;border-radius:12px;padding:3px 9px;font-size:.9rem}

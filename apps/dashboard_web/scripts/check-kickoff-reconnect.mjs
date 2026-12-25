@@ -1,0 +1,63 @@
+import fs from 'node:fs'
+import assert from 'node:assert/strict'
+import {createRequire} from 'node:module'
+import './preview-guided-kickoff.mjs'
+const {chromium}=createRequire(import.meta.url)(process.env.PLAYWRIGHT_MODULE||'playwright')
+const b=await chromium.launch({channel:'chrome'})
+let code=1
+try{
+const ctx=await b.newContext()
+const origin='http://127.0.0.1:'+(process.env.GUIDE_PORT||4297)+'/'
+await ctx.route('**/*',r=>r.request().url().startsWith(origin)?r.continue():r.abort())
+const m=await ctx.newPage(),s=await ctx.newPage(),errors=[]
+for(const t of [s,m]){t.setDefaultTimeout(9000);t.on('dialog',d=>d.accept());t.on('pageerror',e=>errors.push(e.message))}
+await s.setViewportSize({width:375,height:812})
+const press=(t,n)=>t.getByText(n,{exact:true}).first().click()
+const step=i=>m.locator('.sg-path button').nth(i-1).click()
+await m.goto(origin+'?en')
+await press(m,'Start together · watch the video')
+await step(5)
+await press(m,'Share a new version')
+await press(m,'Plan a test')
+await m.locator('select[name=owner]').first().selectOption('s')
+await press(m,'3. Assign in rehearsal only')
+await press(m,'Back to guided session')
+await step(7)
+await m.locator('article.lab').waitFor()
+await s.goto(origin+'?en&student')
+await press(s,'Report measured cycle and accuracy')
+const fields=s.locator('article.lab input')
+for(const [i,v] of ['8','9','10'].entries())await fields.nth(i).fill(v)
+const draft=s.locator('article[id^="test-"] textarea').first()
+const count=()=>s.evaluate(()=>JSON.parse(localStorage.qarebuilt_drill).filter(x=>x.kind==='result'&&x.actor==='s').length)
+const queued=()=>s.evaluate(()=>Object.keys(localStorage).filter(k=>k.startsWith('g3.outbox.')).length)
+await ctx.setOffline(true)
+assert.equal(await s.evaluate(()=>navigator.onLine),false)
+await press(s,'Report for review')
+await draft.fill('Offline finding')
+await press(s,'Submit test result')
+const question=s.locator('article[id^="test-"] select:has(option[value="question"])').first()
+await question.selectOption('question')
+await draft.fill('New draft in progress')
+assert.equal(await queued(),2);assert.equal(await count(),0)
+console.log('Offline with two pending submissions, no server records')
+await ctx.setOffline(false)
+await s.waitForFunction(()=>!Object.keys(localStorage).some(k=>k.startsWith('g3.outbox.')))
+assert.equal(await count(),2)
+assert.equal(await draft.inputValue(),'New draft in progress')
+await ctx.setOffline(true);await ctx.setOffline(false)
+await s.reload();await draft.waitFor()
+assert.equal(await draft.inputValue(),'New draft in progress')
+assert.equal(await question.inputValue(),'question')
+assert.equal(await count(),2);assert.equal(await queued(),0)
+await m.reload()
+assert.equal(await m.getByText('Offline finding',{exact:true}).count(),1)
+await press(m,'Approve as a new version')
+await m.getByText('Approved',{exact:true}).first().waitFor()
+await step(6)
+await m.getByText('Measurement accepted by facilitator',{exact:true}).waitFor()
+assert.equal(await m.locator('.lab > article').count(),2)
+assert.deepEqual(errors,[])
+console.log('PASS reconnect twice and reload, 2 results exactly once, subsequent draft retained, measurement approved, both versions present')
+code=0
+}catch(err){console.error(err.message)}finally{await b.close();process.exit(code)}

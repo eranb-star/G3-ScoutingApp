@@ -1,10 +1,11 @@
+import {FirstForm,FirstBoard} from './FirstImpressions'
 import {useGuideOutbox} from './useGuideOutbox'
 import {Allocation,StrategyLab,models,Measurement} from './StrategyLab'
 import {useState,useEffect,useRef,type ReactNode} from 'react'
 import {createPortal} from 'react-dom'
 import {Link} from 'react-router-dom'
 import {useLocalization} from '../lib/localization'
-import {journey,clockState,marker,prompts,vector,type RecordLine} from '../lib/sessionGuide'
+import {journey,clockState,marker,prompts,firstTarget,decode,resolved,vector,type RecordLine} from '../lib/sessionGuide'
 import {estimate,weighted,chapters,summaryParts,download,type Game} from '../lib/kickoffNight'
 import './sessionGuide.css'
 
@@ -13,8 +14,10 @@ type Props={scope:string;me:string;lead:boolean;ready:boolean;practice:boolean;g
  people:{id:string;display_name:string}[];items:Work[];lines:RecordLine[];
  post:(control:boolean,body:string,token?:string)=>Promise<boolean>;deck:(chapter:number,change:(n:number)=>void,preview:boolean,language:[boolean,(he:boolean)=>void])=>ReactNode;
  plan:(line:RecordLine)=>void;tools:(stage:number)=>ReactNode}
-function Draft({storage,label,ready,submit,solo}:{solo?:boolean;storage:string;label:string;ready:boolean;submit?:(s:string,help:boolean)=>Promise<boolean>}){
+function Draft({storage,label,ready,submit,solo,mode}:{mode:'chapter'|'finding'|'result';solo?:boolean;storage:string;label:string;ready:boolean;submit?:(s:string,help:boolean)=>Promise<boolean>}){
  const {pick:p}=useLocalization()
+ const [question,ask]=useState(()=>{try{return mode==='chapter'||(!!localStorage.getItem(storage)&&localStorage.getItem(storage+':question')==='1')}catch{return mode==='chapter'}})
+ function remember(v:boolean){try{if(v)localStorage.setItem(storage+':question','1');else localStorage.removeItem(storage+':question')}catch{fail(true)}}
  const [text,set]=useState(()=>{try{return localStorage.getItem(storage)||''}catch{return ''}})
  const [error,fail]=useState(false),[conflict,warn]=useState(false),[saved,done]=useState(false)
  const last=useRef(text)
@@ -24,16 +27,16 @@ function Draft({storage,label,ready,submit,solo}:{solo?:boolean;storage:string;l
  set(v);done(false)
  try{if((localStorage.getItem(storage)||'')!==last.current){warn(true);return}
  if(v)localStorage.setItem(storage,v);else localStorage.removeItem(storage)
- last.current=v;fail(false)}catch{fail(true)}
+ last.current=v;fail(false);remember(!!v&&question)}catch{fail(true)}
  }
  async function send(help:boolean){
  if(!submit||!text.trim())return
  const sent=text
  if(await submit(sent,help)&&last.current===sent&&!error){edit('');done(true)}
  }
- return <div><label>{label}<textarea maxLength={1350} rows={3} value={text} onChange={e=>edit(e.target.value)}/></label>
+ return <div>{mode!=='chapter'&&<label>{p('What are you sending?','מה שולחים?')}<select value={question?'question':'report'} onChange={e=>{const q=e.target.value==='question';ask(q);if(text)remember(q)}}><option value="report">{mode==='finding'?p('Finding','ממצא'):p('Test result','תוצאת ניסוי')}</option><option value="question">{p('Question for mentors','שאלה למנחים')}</option></select></label>}<label>{question?p('What would you like to ask the mentors?','מה תרצו לשאול את המנחים?'):label}<textarea maxLength={1350} rows={3} value={text} onChange={e=>edit(e.target.value)}/></label>
  <small role="status">{conflict?p('Draft changed elsewhere. Copy your text before reloading.','הטיוטה השתנתה בחלון אחר. העתיקו את הטקסט לפני רענון.'):error?p('Local save failed. Copy before leaving.','השמירה נכשלה. העתיקו לפני יציאה.'):saved?solo?p('Added to this preview','נוסף לתרגול האישי'):p('Submitted. Check sync status above.','הועבר לשליחה. בדקו את מצב הסנכרון למעלה.'):p('Draft on this browser only. Clear it on shared devices.','טיוטה בדפדפן הזה בלבד. מחקו בסיום במכשיר משותף.')}</small>
- <div className="night-tools">{submit&&<><button disabled={!ready||!text.trim()} onClick={()=>send(false)}>{solo?p('Try adding an answer','הוספת תשובה לתרגול'):p('Share with team','שיתוף עם הקבוצה')}</button>{!solo&&<button disabled={!ready||!text.trim()} onClick={()=>send(true)}>{p('Ask mentors on board','בקשת עזרה בלוח')}</button>}</>}
+ <div className="night-tools">{submit&&<><button disabled={!ready||!text.trim()||conflict} onClick={()=>send(question)}>{solo?p('Try adding an answer','הוספת תשובה לתרגול'):question?p('Send question to mentors','שליחת שאלה למנחים'):mode==='finding'?p('Share finding','שיתוף ממצא'):p('Submit test result','שליחת תוצאת הניסוי')}</button></>}
  {text&&<button onClick={()=>edit('')}>{p('Clear draft','מחיקת טיוטה')}</button>}</div></div>
 }
 export default function SessionGuide({scope,me,lead,ready,practice,game,version,people,items:assigned,lines:shared,post,deck,tools,plan}:Props){
@@ -79,7 +82,7 @@ export default function SessionGuide({scope,me,lead,ready,practice,game,version,
  async function write(kind:string,value:string,target='',control=true){
  if(lock.current||(!writable&&control)||!value.trim()||(control&&!lead))return false
  if(preview&&kind!=='room'){
-  const row={id:crypto.randomUUID(),actor:me,control,kind,target,value,version}
+  const row=decode(crypto.randomUUID(),me,control,marker+JSON.stringify([kind,target,value,version]))[0];if(!row)return false
   simulate(old=>[row,...old]);return true
  }
  if(!control)return outbox.enqueue(marker+JSON.stringify([kind,target,value,version]))
@@ -121,15 +124,18 @@ export default function SessionGuide({scope,me,lead,ready,practice,game,version,
  }
  function entry(x:RecordLine){
  const option=x.kind==='option',scores=x.value.split('\n')[0].split(',').map(Number)
- return <article className="ko-panel" key={x.id}><small>{name(x.actor)} · {x.kind==='help'?p('Help requested','בקשת עזרה'):x.kind==='scenario'?p('Estimate','אומדן'):x.version}</small>
+ return <article className="ko-panel" key={x.id}><small>{name(x.actor)} · {x.kind==='help'?closed(x.id)?p('Resolved','נפתרה'):p('Question for mentors','שאלה למנחים'):x.kind==='scenario'?p('Estimate','אומדן'):x.version}</small>
  {x.version!==version&&<strong> · {p('Recheck against current revision','בדקו מול הגרסה החדשה')}</strong>}
  {option&&<h3>{weighted(scores,weights.map(n=>n/10))??'—'} / 10</h3>}
- <p dir="auto">{option?x.value.slice(x.value.indexOf('\n')+1):x.value}</p>
+ <p dir="auto" style={{whiteSpace:'pre-wrap'}}>{option?x.value.slice(x.value.indexOf('\n')+1):x.value}</p>
  {option&&<small>{labels.map((l,i)=>l+' '+(scores[i]??'—')).join(' · ')}</small>}
  {review(x.id)}
  {lead&&!preview&&<button disabled={!writable} onClick={()=>plan(x)}>{p('Plan a test from this','תכנון ניסוי מכאן')}</button>}</article>
  }
  const notes=lines.filter(x=>['idea','report','help'].includes(x.kind))
+ const closed=(id:string)=>resolved(find('review',id))
+ const openQuestions=notes.filter(n=>n.kind==='help'&&!closed(n.id))
+ const firstBoard=<FirstBoard rows={notes} lead={lead} me={me} name={name} closed={closed} review={id=>review(id)} version={version}/>
  const show=(i:number)=>{browse(i);flip(undefined)}
  const paused=!preview&&room.mode===2
  useEffect(()=>{if(stage===0||paused){if(screen)project(null);expand(false)}},[stage,screen,paused])
@@ -215,11 +221,17 @@ export default function SessionGuide({scope,me,lead,ready,practice,game,version,
  <button type="button" disabled={!writable} onClick={()=>broadcast(room.stage,2,0,room.chapter)}>{p('End day here','סיום היום כאן')}</button></form></details>}
 
  </details>
- {stage===1&&<article className="ko-panel"><h3>{p('After watching','אחרי הצפייה')}</h3><Draft solo={preview} key={storage} storage={storage+'first'} label={p('What wins games? What is hard to build? What is unclear?','מה מנצח משחקים? מה יהיה קשה לבנות? מה עדיין לא ברור?')} ready={!pending} submit={(v,h)=>write(h?'help':'idea',v,'',false)}/>
- {notes.filter(x=>!x.target&&(lead||x.actor===me)).map(x=><p key={x.id}><b>{x.kind==='help'?p('Help requested','בקשת עזרה'):name(x.actor)}</b> · {x.value}</p>)}</article>}
+ {stage===1&&<>
+ {lead&&!preview&&firstBoard}
+ <article className="ko-panel"><h3>{p('After watching','אחרי הצפייה')}</h3>
+ <FirstForm storage={storage+'first'} key={storage} solo={preview} send={a=>write(a[2]?'help':'idea',JSON.stringify(a),firstTarget,false)}/>
+ </article>
+ {(!lead||preview)&&firstBoard}
+ </>}
  {stage===2&&<>
  {deck(chapter,flip,preview,[deckHe,setDeckHe])}
- <details><summary>{p('Add a question from this chapter','הוספת שאלה מהפרק הזה')}</summary><Draft key={storage+'chapter'+chapter} storage={storage+'chapter'+chapter} solo={preview} label={p('What should we check?','מה צריך לבדוק?')} ready={!pending} submit={(v,h)=>write(h?'help':'idea',chapters[chapter][he?1:0]+' · '+slide.ref+'\n'+v,'',false)}/></details>
+ <details><summary>{p('Add a question from this chapter','הוספת שאלה מהפרק הזה')}</summary><Draft mode="chapter" key={storage+'chapter'+chapter} storage={storage+'chapter'+chapter} solo={preview} label={p('What should we check?','מה צריך לבדוק?')} ready={!pending} submit={v=>write('help',chapters[chapter][he?1:0]+' · '+slide.ref+'\n'+v,'chapter-'+chapter,false)}/></details>
+ {notes.filter(n=>n.target==='chapter-'+chapter&&(lead||n.actor===me)).map(entry)}
  {page!==undefined&&!preview&&<div className="night-tools">
  {lead&&<button disabled={!writable} onClick={()=>broadcast(stage,room.mode,left,chapter)}>{p('Show this chapter on student phones','הצגת הפרק הזה בטלפונים של התלמידים')}</button>}
  <button onClick={()=>flip(undefined)}>{p('Return to group chapter','חזרה לפרק של הקבוצה')}</button></div>}
@@ -240,19 +252,20 @@ export default function SessionGuide({scope,me,lead,ready,practice,game,version,
  {[...mine,...slice.filter(x=>!mine.includes(x)&&lead)].map(x=><article id={"test-"+x.id} className="ko-panel" key={x.id}>
  <small>{mine.includes(x)?p('My assignment','השיבוץ שלי'):x.members.length?x.members.map(name).join(' · '):p('Draft · unassigned','טיוטה ללא שיבוץ')}</small>
  <h3>{x.title}</h3><p>{x.goal}</p>{x.link&&<Link to={x.link}>{p('Open project task','פתיחת המשימה בפרויקט')}</Link>}
- {(lead||mine.includes(x))&&<Draft solo={preview} key={storage+x.id} storage={storage+x.id} ready={!pending} label={stage===3?p('Finding or uncertainty · cite rule and page. What must we test?','ממצא או שאלה · ציינו חוק ועמוד. מה צריך לבדוק?'):p('Conditions, target, measured outcome and evidence link','תנאים, יעד, תוצאה בפועל וקישור לתיעוד')} submit={(s,h)=>write(h?'help':'report',s,x.id,false)}/>}
+ {(lead||mine.includes(x))&&<Draft mode={stage===3?'finding':'result'} solo={preview} key={storage+x.id} storage={storage+x.id} ready={!pending} label={stage===3?p('Finding · cite rule and page. What must we test?','ממצא · ציינו חוק ועמוד. מה צריך לבדוק?'):p('Conditions, target, measured outcome and evidence link','תנאים, יעד, תוצאה בפועל וקישור לתיעוד')} submit={(s,h)=>write(h?'help':'report',s,x.id,false)}/>}
  {stage===6&&<Measurement lines={lines} source={x.source} target={x.id} version={version} lead={lead} canReport={mine.includes(x)||lead} disabled={!writable} submit={(kind,v)=>write(kind,v,x.id,kind==='model')}/>}
  {notes.filter(n=>n.target===x.id).map(entry)}
  {lead&&stage===6&&review(x.id,true)}</article>)}
+ {stage===3&&lead&&<details><summary>{p('Questions for analysis','שאלות לניתוח')} · {openQuestions.length}</summary>{openQuestions.map(entry)}</details>}
  {stage===3&&<details><summary>{p('Questions by topic','שאלות לפי תחום')}</summary>{prompts(p,practice).map(([t,q])=><p key={t}><b>{t}</b> · {q}</p>)}</details>}
  </>}
  {(stage===4||stage===5)&&<>
- {stage===4&&<details className="ko-panel"><summary>{p('Game analysis · scoring, penalties and limits','תמונת המשחק · ניקוד, עבירות ומגבלות')} · {notes.filter(x=>x.kind==='help'&&!find('review',x.id)).length} {p('open questions','שאלות פתוחות')}</summary>
+ {stage===4&&<details className="ko-panel"><summary>{p('Game analysis · scoring, penalties and limits','תמונת המשחק · ניקוד, עבירות ומגבלות')} · {openQuestions.length} {p('open questions','שאלות פתוחות')}</summary>
  {[9,10,11,12].map(i=><article key={i}><h3>{chapters[i][he?1:0]}</h3><p>{game.slides[i].state==='open'?p('Pending review','טרם נבדק'):he?game.slides[i].he:game.slides[i].en}</p><a target="_blank" rel="noreferrer" href={game.manual}>{game.slides[i].ref||p('Official source','מקור רשמי')}</a></article>)}</details>}
  <StrategyLab key={storage+stage} storage={storage} practice={practice} version={version} lines={lines} ready={!pending} preview={preview} tests={items.filter(t=>t.prototype)} submit={body=>write('model',body,'',false)} plan={lead&&!preview?plan:undefined} compare={stage===5} present={lead?text=>{sendToScreen(text);if(!screen)expand(true)}:undefined}/>
  {audience&&<button onClick={()=>sendToScreen('')}>{p('Remove audience estimate','הסרת האומדן מההקרנה')}</button>}
  </>}
- {stage===4&&<><details><summary>{p('Evidence and questions','ממצאים ושאלות')} · {notes.length}</summary>{notes.map(entry)}</details>
+ {stage===4&&<>{lead&&<details><summary>{p('First impressions','תובנות אחרי הצפייה')}</summary>{firstBoard}</details>}<details><summary>{p('Evidence and questions','ממצאים ושאלות')} · {notes.length}</summary>{notes.map(entry)}</details>
  <details className="ko-panel"><summary>{p('Compare scenarios','השוואת תרחישים')}</summary>
  <p>{p('Try a fast cycle, then a slower reliable one. Change the example numbers to your estimates. Compare expected points.','נסו מחזור מהיר ואז מחזור איטי ואמין יותר. החליפו את מספרי הדוגמה באומדנים שלכם והשוו את הניקוד הצפוי.')}</p>
  <div className="night-tools">{[[10,60],[12,90]].map(([seconds,chance],i)=><button key={i} type="button" onClick={()=>change([60,seconds,chance,1,0,0,0])}>{p('Example','דוגמה')} · {seconds}s · {chance}%</button>)}</div>
@@ -274,7 +287,8 @@ export default function SessionGuide({scope,me,lead,ready,practice,game,version,
  {stage===6&&<details><summary>{p('Risks marked for testing','סיכונים שסומנו לניסוי')}</summary>{lines.filter(x=>x.kind==='review'&&x.value.includes('⚑')&&find('review',x.target)===x).map(x=><p key={x.id}>{lines.find(y=>y.id===x.target)?.value} · {x.value}</p>)}</details>}
  {stage===7&&<>{recap}<details><summary>{p('Plans and references','חלופות ומקורות')}</summary>{models(lines).map(({x,a})=><p key={x.id}>{a.name} · {a.ref} · {x.version}</p>)}</details><article className="ko-panel"><h3>{p('Session log','יומן המפגש')}</h3>
 
- {notes.filter(n=>n.kind==='help'&&!find('review',n.id)).map(entry)}
+ <h4>{p('Open questions','שאלות פתוחות')} · {openQuestions.length}</h4>
+ {openQuestions.map(entry)}
  <button onClick={()=>download('G3-'+game.season+'-session.txt',lines.filter(x=>x.kind!=='room').reverse().map(x=>[x.kind,x.version,items.find(t=>t.id===x.target)?.title||x.target,x.value].join(' · ')).join('\n'),'text/plain;charset=utf-8')}>{p('Download session log','הורדת יומן המפגש')}</button></article></>}
  {!preview&&stage!==3&&stage!==6&&tools(stage)}
  {(lead||preview)&&<footer className="sg-next">
