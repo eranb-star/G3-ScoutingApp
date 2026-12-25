@@ -1,42 +1,11 @@
 import {riskLabel} from '../lib/allianceIntel'
 import {useState,useMemo} from 'react'
 import {useLocalization} from '../lib/localization'
-import {defaults,example,forecast,improvements,crossover,parseModel,simulate,valid,round,balanced,type Model,type Metric} from '../lib/strategyModel'
+import {defaults,example,forecast,improvements,crossover,parseModel,simulate,valid,round,type Model,type Metric} from '../lib/strategyModel'
 import {levels} from '../lib/rebuiltDrill'
 import type {RecordLine} from '../lib/sessionGuide'
 import './strategyLab.css'
 
-export function Allocation({people,topics,storage}:{people:{id:string;display_name:string}[];topics:string[];storage:string}){
- const {pick:p}=useLocalization()
- const [ids,select]=useState<string[]>(()=>{try{const a=JSON.parse(sessionStorage.getItem(storage)||'[]');return Array.isArray(a)?a:[]}catch{return []}})
- const [count,set]=useState(()=>{try{return Number(sessionStorage.getItem(storage+'.count'))||4}catch{return 4}})
- const groups=balanced(ids.filter(id=>people.some(x=>x.id===id)),count)
- return <details className="ko-panel"><summary>{p('Suggest groups','הצעת חלוקה לקבוצות')}</summary>
- <p>{p('Select participants in turn, starting with leads. This preview only suggests teams. Confirm each assignment below.','סמנו משתתפים לפי הסדר, תחילה ראשי קבוצות. זו הצעה בלבד. אשרו כל שיבוץ בטופס למטה.')}</p>
- <label>{p('Groups','קבוצות')}<select value={count} onChange={e=>{set(+e.target.value);try{sessionStorage.setItem(storage+'.count',e.target.value)}catch{}}}>{topics.map((_,i)=><option key={i}>{i+1}</option>)}</select></label>
- <div className="night-grid">{people.map(x=><label key={x.id}><input type="checkbox" checked={ids.includes(x.id)} onChange={e=>{const a=e.target.checked?[...ids,x.id]:ids.filter(id=>id!==x.id);select(a);try{sessionStorage.setItem(storage,JSON.stringify(a))}catch{}}}/>{x.display_name}</label>)}</div>
- {groups.map((g,i)=><p key={i}><strong>{topics[i]}</strong> · {g.map(id=>people.find(x=>x.id===id)?.display_name).join(' / ')}</p>)}</details>
-}
-export function Suggest({storage,topic,people}:{storage:string;topic:number;people:{id:string}[]}){
- const {pick:p}=useLocalization()
- function choice(){
- try{
- const ids=JSON.parse(sessionStorage.getItem(storage)||'[]')
- if(!Array.isArray(ids))return []
- return balanced(ids.filter(id=>people.some(x=>x.id===id)),Number(sessionStorage.getItem(storage+'.count'))||4)[topic]||[]
- }catch{return []}
- }
- const [status,notice]=useState('')
- if(topic<0)return null
- return <><button type="button" onClick={e=>{
- const group=choice(),form=e.currentTarget.form
- if(!form||!group.length){notice(p('Select participants in Suggest groups first.','בחרו משתתפים תחילה בהצעת החלוקה.'));return}
- const owner=form.querySelector<HTMLSelectElement>('select[name=owner]')
- if(owner)owner.value=group[0]
- form.querySelectorAll<HTMLInputElement>('input[name=member],input[name=members]').forEach(input=>input.checked=group.slice(1).includes(input.value))
- notice(p('Review the owner and teammates before assigning.','בדקו את האחראי והשותפים לפני אישור השיבוץ.'))
- }}>{p('Fill suggested group','מילוי לפי הצעת החלוקה')}</button><small role="status">{status}</small></>
-}
 export function models(lines:RecordLine[]){
  return lines.flatMap(x=>{const a=x.kind==='model'?parseModel(x.value):null;return a?[{a,x}]:[]})
 }

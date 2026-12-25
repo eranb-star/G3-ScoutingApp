@@ -1,7 +1,8 @@
-import {StrategyLab,experiment,Allocation,Suggest} from './StrategyLab'
+import KickoffGroups from './KickoffGroups'
+import {StrategyLab,experiment} from './StrategyLab'
 import {parseModel} from '../lib/strategyModel'
 import SessionGuide from './SessionGuide'
-import {decode,prompts,marker} from '../lib/sessionGuide'
+import {decode,marker} from '../lib/sessionGuide'
 import {template,parseGame} from '../lib/kickoffNight'
 import {lazy,Suspense,useState,useRef,useEffect} from 'react'
 import {Link} from 'react-router-dom'
@@ -32,7 +33,7 @@ export default function KickoffNight({view,refreshId,decide,decisions,milestones
  try{
  const data:Entry[]=[]
  for(let i=0;;i+=500){const r=await db.from('kickoff_log_2027').select('seq,actor,topic,item,revision,payload').order('seq').range(i,i+499);if(r.error)throw r.error;data.push(...r.data);if(r.data.length<500)break}
- const [a,b,c,d]=await Promise.all([view==='game'?null:db.from('kickoff_notes').select('id,body,kind,workstream').eq('planning_year',2027),db.from('kickoff_jobs_2027').select('item,project_tasks(id,project_id,status,due_at,assignee_id,project_task_collaborators(member_id))'),db.rpc('scoped_assignee_directory'),lead&&view!=='game'?db.from('team_projects').select('id,name').neq('status','archived'):null])
+ const [a,b,c,d]=await Promise.all([view==='game'?null:db.from('kickoff_notes').select('id,body,kind,workstream').eq('planning_year',2027),db.from('kickoff_jobs_2027').select('item,project_tasks(id,project_id,status,due_at,assignee_id,project_task_collaborators(member_id))'),db.rpc('scoped_assignee_directory'),lead&&(view==='game'||manage||view==='prototypes')?db.from('team_projects').select('id,name').neq('status','archived').neq('status','completed'):null])
  if(n!==counter.current)return
  rows(data.reverse());board(a?.data||[]);links((b.data||[]) as unknown as Job[]);roster(c?.data||[]);choices(d?.data||[]);fail(Boolean(a?.error||b.error||c?.error||d?.error));ok(true)
  }catch{if(n===counter.current)fail(true)}
@@ -74,6 +75,22 @@ export default function KickoffNight({view,refreshId,decide,decisions,milestones
  const score=(x:Entry)=>Array.isArray(x.payload.values)?weighted(x.payload.values,weights):null
  const flagged=notes.filter(x=>lookup('priority',x.id)?.payload.test&&!latest('prototype').some(y=>y.payload.source===x.id))
  const trials=(x:Entry)=>latest('trial').filter(y=>y.payload.source===x.item)
+ const planner=lead&&<KickoffGroups scope={'2027:'+profile?.id} people={people} projects={projects} ready={ready&&!error}
+ existing={latest('group').map(x=>{const t=task(x);return {id:x.item,title:str(x.payload.title),members:t?[t.assignee_id,...(t.project_task_collaborators||[]).map(c=>c.member_id)]:[]}})}
+ publish={async(g,goal)=>{
+ const saved=latest('group').find(x=>x.item===g.id)
+ if(saved&&(saved.actor!==profile?.id||saved.payload.title!==g.title.trim()||saved.payload.goal!==goal||task(saved)))return false
+ const payload={title:g.title.trim(),goal,criteria:p('Cite a rule, explain the impact and propose a test','ציינו סעיף חוק, הסבירו את ההשפעה והציעו ניסוי')}
+ const result=await run(async()=>{
+ if(!saved){
+ const created=await db.from('kickoff_log_2027').insert({topic:'group',item:g.id,request_id:g.id,revision:1,payload})
+ if(created.error)return created
+ }
+ return db.rpc('kickoff_assign_2027',{p_item:g.id,p_revision:1,p_project:g.project,p_owner:g.owner,p_due:g.date,p_members:g.members})
+ })
+ if(!result)await load(true)
+ return result
+ }}/>
  const team=(t?:Task)=>[...new Set([t?.assignee_id,...(t?.project_task_collaborators||[]).map(x=>x.member_id)])].map(i=>people.find(x=>x.id===i)?.display_name).filter(Boolean).join(', ')||owner(t)
  function print(){
  download('G3-2027.txt',['G3 6740 · 2027',...decisions.map(d=>[d.title,d.status,d.decision,d.rationale].join(' · ')),...milestones.map(m=>[m.title,m.due_at,people.find(x=>x.id===m.owner_id)?.display_name].join(' · ')),...work.map(x=>[x.payload.title,x.payload.goal,x.payload.criteria,task(x)?[team(task(x)),task(x)?.due_at,task(x)?.status].join(' · '):p('Unassigned','ללא שיבוץ'),...trials(x).map(t=>t.payload.title)].join('\n')), ...notes.map(n=>[n.kind,n.body,lookup('answer',n.id)?.payload.title].join(' · ')),...latest('scenario').filter(x=>!x.payload.guided).map(x=>[x.payload.title,x.payload.score].join(' · ')),...latest('concept').map(x=>[x.payload.title,score(x)].join(' · '))].join('\n\n'),'text/plain;charset=utf-8')
@@ -85,9 +102,9 @@ export default function KickoffNight({view,refreshId,decide,decisions,milestones
  {view==='game'?<SessionGuide practice={false} me={profile?.id||''} scope="kickoff2027" lead={lead} ready={ready&&!error} people={people} game={game} version={game.revision.slice(0,100)+' / '+(published?.revision||0)} lines={lines}
  plan={x=>{const a=new URLSearchParams(location.search);a.set('view','prototypes');a.set('finding',x.id);location.assign('/season-planning?'+a)}}
  post={(control,guided,token)=>token&&!control?run(()=>db.from('kickoff_log_2027').insert({topic:'scenario',payload:{guided},item:token,request_id:token,revision:1})):save(control?'answer':'scenario',{guided})}
- items={work.map(x=>{const t=task(x);return {id:x.item,source:str(x.payload.source),title:str(x.payload.title),goal:str(x.payload.goal)+' · '+str(x.payload.criteria),prototype:x.topic==='prototype',members:t?[t.assignee_id,...(t.project_task_collaborators||[]).map(c=>c.member_id)]:[],link:t?'/projects?project='+t.project_id+'&task='+t.id:undefined}})}
+ items={work.map(x=>{const t=task(x);return {id:x.item,source:str(x.payload.source),title:str(x.payload.title),goal:str(x.payload.goal)+' · '+str(x.payload.criteria)+(t?.due_at?' · '+t.due_at.slice(0,10):''),prototype:x.topic==='prototype',members:t?[t.assignee_id,...(t.project_task_collaborators||[]).map(c=>c.member_id)]:[],link:t?'/projects?project='+t.project_id+'&task='+t.id:undefined}})}
  deck={(chapter,onChapter,solo,language)=><Suspense fallback="…"><Deck language={language} solo={solo} chapter={chapter} onChapter={onChapter} w={w} admin={!solo&&profile?.role==='admin'}/></Suspense>}
- tools={i=><div className="night-tools">{i>=3&&<Link className={i===3||i===6?'sg-start':''} to={'/season-planning?season=2027&view='+(['', '', '',lead?'manage':'kickoff','strategy','prototypes','prototypes','decisions'][i])}>{[lead?p('Create a question, then assign it','יצירת שאלה ושיבוץ תלמידים'):p('Team board','לוח הקבוצה'),p('Strategy board','לוח אסטרטגיה'),p('Plan prototype','תכנון אבטיפוס'),p('Set up and assign a test','יצירת ניסוי ושיבוץ תלמידים'),p('Decisions','החלטות')][i-3]} ↗</Link>}
+ tools={i=>i===3&&lead?planner:<div className="night-tools">{i>=3&&<Link className={i===3||i===6?'sg-start':''} to={'/season-planning?season=2027&view='+(['', '', '',lead?'manage':'kickoff','strategy','prototypes','prototypes','decisions'][i])}>{[lead?p('Create a question, then assign it','יצירת שאלה ושיבוץ תלמידים'):p('Team board','לוח הקבוצה'),p('Strategy board','לוח אסטרטגיה'),p('Plan prototype','תכנון אבטיפוס'),p('Set up and assign a test','יצירת ניסוי ושיבוץ תלמידים'),p('Decisions','החלטות')][i-3]} ↗</Link>}
  {i===0&&<Link to="/season-planning?season=2027&view=rehearsal">{p('Practice with 2026','תרגול עם 2026')}</Link>}</div>}/>:<>
  {strategy&&<>{ready&&profile&&<StrategyLab key={game.revision+(published?.revision||0)} storage={'kickoff2027:'+profile.id+':'+game.revision.slice(0,100)+' / '+(published?.revision||0)+':'} lines={lines} practice={false} version={game.revision.slice(0,100)+' / '+(published?.revision||0)} preview={false} ready={!error&&!!published} tests={latest('prototype').map(x=>({source:str(x.payload.source),title:str(x.payload.title),id:x.item}))} submit={body=>save('scenario',{guided:marker+JSON.stringify(['model','',body,game.revision.slice(0,100)+' / '+published?.revision])})} plan={lead?x=>location.assign('/season-planning?season=2027&view=prototypes&finding='+x.id):undefined}/>}
  {!published&&<p>{p('Private estimates until material is published.','עד פרסום החומרים האומדנים פרטיים בלבד.')}</p>}<details className="ko-panel"><summary>{p('Compare game scenarios','השוואת תרחישי משחק')}</summary>
@@ -111,10 +128,9 @@ export default function KickoffNight({view,refreshId,decide,decisions,milestones
  {questions.map(q=><form key={q.id} className="ko-panel" onSubmit={e=>{e.preventDefault();void save('answer',{title:new FormData(e.currentTarget).get('answer')},q.id)}}><label>{q.body}<input required name="answer" placeholder={p('Answer and rule','תשובה וסעיף חוק')}/></label><button>{p('Resolve','שמירת תשובה')}</button></form>)}</>}
 {!strategy&&<>
  {lead&&!manage&&flagged.map(n=><button key={n.id} onClick={()=>{set({title:n.body.slice(0,90),goal:n.body,criteria:'',source:n.id});document.querySelector('.night details')?.setAttribute('open','')}}>{p('Plan experiment','תכנון ניסוי')} · {n.body.slice(0,80)}</button>)}
- {lead&&manage&&<Allocation storage={'kickoff2027:'+profile?.id+':'+game.revision.slice(0,100)+' / '+(published?.revision||0)+':groups'} people={people} topics={prompts(p,false).map(t=>t[0])}/>}
- {lead&&<details className="ko-panel" open={!work.length||!!chosen}><summary>{manage?p('Create analysis group','יצירת קבוצת ניתוח'):p('New prototype','אבטיפוס חדש')}</summary>
- <form onSubmit={async e=>{e.preventDefault();if(await save(manage?'group':'prototype',draft))set({title:'',goal:'',criteria:'',source:''})}}>
- {manage&&<label>{p('Start with a question','התחלה משאלה מוכנה')}<select value={draft.title} onChange={e=>{const title=e.target.value;set({...draft,title,goal:prompts(p,false).find(x=>x[0]===title)?.[1]||'',criteria:p('Cite the rule, explain the impact and propose a test','ציינו סעיף חוק, הסבירו את ההשפעה והציעו ניסוי')})}}><option value="">—</option>{prompts(p,false).map(([t])=><option key={t}>{t}</option>)}</select></label>}
+ {manage&&planner}
+ {lead&&!manage&&<details className="ko-panel" open={!work.length||!!chosen}><summary>{p('New prototype','אבטיפוס חדש')}</summary>
+ <form onSubmit={async e=>{e.preventDefault();if(await save('prototype',draft))set({title:'',goal:'',criteria:'',source:''})}}>
  {!manage&&<label>{p('Start from strategy','בחירה מהאסטרטגיה')}<select value={draft.source} onChange={e=>{const source=e.target.value,model=lines.find(x=>x.id===source&&x.kind==='model'),a=model&&parseModel(model.value),goal=a?experiment(a,p('en','he')==='he'):lines.find(x=>x.id===source)?.value||notes.find(n=>n.id===source)?.body||str(lookup('concept',source)?.payload.title);set({...draft,source,title:goal.split('\n')[0].slice(0,90),goal})}}><option value="">—</option>{[...lines.filter(x=>['idea','scenario','option','help','report','model'].includes(x.kind)).map(x=>({id:x.id,text:x.kind==='model'?parseModel(x.value)?.name||'—':x.value})),...notes.map(n=>({id:n.id,text:n.body})),...latest('concept').map(x=>({id:x.item,text:str(x.payload.title)}))].map(x=><option value={x.id} key={x.id}>{x.text.slice(0,90)}</option>)}</select></label>}
  {(['title','goal','criteria'] as const).map((k,i)=><label key={k}>{[p('Name','שם'),manage?p('Question for the group','השאלה לקבוצה'):p('What are we testing?','מה בודקים?'),manage?p('What to submit','מה להגיש'):p('How will we decide?','איך נמדוד הצלחה?')][i]}<input required maxLength={i?2000:100} value={draft[k]} onChange={e=>set({...draft,[k]:e.target.value})}/></label>)}
  <button disabled={!ready}>{p('Save draft, then assign below','שמירת טיוטה והמשך לשיבוץ למטה')}</button></form></details>}
@@ -122,9 +138,8 @@ export default function KickoffNight({view,refreshId,decide,decisions,milestones
  {work.filter(x=>manage||x.topic==='prototype').map(x=>{const t=task(x);return <article className="ko-panel" key={x.item}>
  <small>{x.topic==='prototype'?p('Prototype','אבטיפוס'):p('Analysis group','קבוצת ניתוח')}</small><h3>{str(x.payload.title)}</h3>
  <p>{str(x.payload.goal)}</p><strong>{str(x.payload.criteria)}</strong>
- {t?<p><Link to={'/projects?project='+t.project_id+'&task='+t.id}>{p('Open task','פתיחת משימה')} · {team(t)} · {t.due_at?.slice(0,10)} · {t.status}</Link></p>:lead?<details><summary>{p('Assign a task','שיבוץ למשימה')}</summary>
+ {t?<p><Link to={'/projects?project='+t.project_id+'&task='+t.id}>{p('Open task','פתיחת משימה')} · {p('Leader','מוביל')} · {owner(t)} · {p('Group','קבוצה')} · {team(t)} · {t.due_at?.slice(0,10)} · {t.status}</Link></p>:lead?<details><summary>{p('Assign a task','שיבוץ למשימה')}</summary>
  <form onSubmit={e=>{e.preventDefault();const f=new FormData(e.currentTarget);void run(()=>db.rpc('kickoff_assign_2027',{p_item:x.item,p_revision:x.revision,p_project:f.get('project'),p_owner:f.get('owner'),p_due:f.get('due'),p_members:f.getAll('members').filter(v=>v!==f.get('owner'))}))}}>
- {x.topic==='group'&&<Suggest storage={'kickoff2027:'+profile?.id+':'+game.revision.slice(0,100)+' / '+(published?.revision||0)+':groups'} topic={prompts(p,false).findIndex(t=>t[0]===x.payload.title)} people={people}/>}
  <div className="night-grid"><label>{p('Project','פרויקט')}<select name="project" required><option value="">—</option>{projects.map(j=><option key={j.id} value={j.id}>{j.name}</option>)}</select></label>
  <label>{p('Owner','אחראי')}<select required name="owner"><option value="">—</option>{people.map(j=><option key={j.id} value={j.id}>{j.display_name}</option>)}</select></label>
  <label>{p('Due date','תאריך יעד')}<input name="due" required type="date"/></label></div>

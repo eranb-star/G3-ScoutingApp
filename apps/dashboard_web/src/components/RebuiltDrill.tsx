@@ -1,4 +1,4 @@
-import {Suggest} from './StrategyLab'
+import KickoffGroups from './KickoffGroups'
 import SessionGuide from './SessionGuide'
 import {decode,prompts,marker} from '../lib/sessionGuide'
 import {useState,useEffect,useRef} from 'react'
@@ -79,6 +79,9 @@ export default function RebuiltDrill(){
  const [analysisTitle,setAnalysisTitle]=useState('')
  const [testTitle,setTestTitle]=useState('')
  function assign(group:boolean){
+ if(group&&lead&&room&&!source)return <KickoffGroups key={room.run} scope={room.run+':'+profile?.id} people={people} ready={ready}
+ existing={tasks.filter(t=>t.body.startsWith('🔍')).map(t=>({id:t.token,title:t.body.split('\n')[0],members:t.assignees}))}
+ publish={(g,goal)=>save('task','🔍 '+g.title.trim()+'\n'+goal,null,[g.owner,...g.members],g.date,g.id)}/>
  const [title,changeTitle]=step!==0?[linkedTitle,fill]:group?[analysisTitle,setAnalysisTitle]:[testTitle,setTestTitle]
 
  const samples=group?prompts(p,true):experiments.map(([en,he])=>[p(en,he),p('Run repeated trials and record actual vs target','בצעו סדרת ניסויים ותעדו תוצאה מול היעד')])
@@ -89,19 +92,18 @@ export default function RebuiltDrill(){
  if(title.trim()&&await save('task',(group?'🔍 ':'🛠 ')+title+'\n'+d.get('goal'),source||null,members,String(d.get('due')))){changeTitle('');from('');f.reset()}}}>
  <label>{group?p('1. Choose the question','1. בחרו שאלה לקבוצה'):p('1. Choose a test','1. בחרו ניסוי')}<select value={sample?.[0]||""} onChange={e=>changeTitle(e.target.value)}><option value="">{p("Choose a topic or write your own","בחרו נושא או כתבו בעצמכם")}</option>{samples.map(([n])=><option key={n}>{n}</option>)}</select></label>
  <label>{p('Assignment','משימה')}<input required maxLength={240} value={title} onChange={e=>changeTitle(e.target.value)}/></label>
- <label>{group?p('What should the students investigate?','מה התלמידים צריכים לבדוק?'):p('What counts as success?','מה נחשב להצלחה?')}<textarea name="goal" required maxLength={900} key={sample?.[0]} defaultValue={prior?.body.split('\n').slice(1).join('\n')||(!group&&source?trialGoal:'')||sample?.[1]||''}/></label>
+ <label>{group?p('What should the students investigate?','מה התלמידים צריכים לבדוק?'):p('What counts as success?','מה נחשב להצלחה?')}<textarea name="goal" required maxLength={1050} key={sample?.[0]} defaultValue={prior?.body.split('\n').slice(1).join('\n')||(!group&&source?trialGoal:'')||sample?.[1]||''}/></label>
  {prior?<p>{p('Replace the current assignment. Earlier results stay in history.','השיבוץ יוחלף. התוצאות הקודמות נשמרות בהיסטוריה.')}</p>:source&&<button type="button" onClick={()=>{from('');fill('')}}>{p('Remove source','ביטול הקישור לממצא')}</button>}
- {group&&room&&!prior&&<Suggest storage={room.run+':'+profile?.id+':'+game.revision+':groups'} topic={samples.findIndex(t=>t[0]===title)} people={people}/>}
- <div className="night-grid"><label>{p('2. Who leads?','2. מי אחראי?')}<select required name="owner"><option value="">—</option>{people.map(x=><option key={x.id} value={x.id}>{x.display_name}</option>)}</select></label>
+ <div className="night-grid"><label>{p('2. Who leads?','2. מי אחראי?')}<select required name="owner" defaultValue={prior?.assignees[0]||""}><option value="">—</option>{people.map(x=><option key={x.id} value={x.id}>{x.display_name}</option>)}</select></label>
  <label>{p('Due','יעד')}<input type="date" name="due" defaultValue={prior?.deadline||new Date().toLocaleDateString("sv-SE",{timeZone:"Asia/Jerusalem"})} required/></label></div>
- <details><summary>{p('Add teammates','צירוף תלמידים')}</summary><div className="night-grid">{people.map(x=><label key={x.id}><input type="checkbox" name="member" value={x.id}/>{x.display_name}</label>)}</div></details>
+ <details><summary>{p('Add teammates','צירוף תלמידים')}</summary><div className="night-grid">{people.map(x=><label key={x.id}><input type="checkbox" name="member" value={x.id} defaultChecked={prior?.assignees.slice(1).includes(x.id)}/>{x.display_name}</label>)}</div></details>
  {!people.length&&<p>{p('Directory unavailable','רשימת המשתתפים אינה זמינה')}</p>}
  <button disabled={!ready||!people.length}>{p('3. Assign in rehearsal only','3. שיבוץ בחזרה בלבד')}</button></form></details>:null
  }
  const statuses=[p('Assigned','שובץ'),p('In progress','בביצוע'),p('Ready for review','מוכן לבדיקה'),p('Reviewed','נבדק')]
  function card(x:Row){
  const status=related(x,'status')[0],can=lead||myTasks.includes(x)
- return <article className="ko-panel" key={x.token}><b>{statuses[Number(status?.body||0)]} · {x.deadline}</b><h3>{x.body}</h3><p>{p('Owner','אחראי')} · {x.assignees.map(name).join(' / ')}</p>
+ return <article className="ko-panel" key={x.token}><b>{statuses[Number(status?.body||0)]} · {x.deadline}</b><h3>{x.body}</h3><p>{p('Leader','מוביל')} · {name(x.assignees[0])}　{p('Members','משתתפים')} · {x.assignees.slice(1).map(name).join(' / ')||'—'}</p>
  {related(x,'result').map(y=><p key={y.token}>{name(y.actor)} · {decode(y.token,y.actor,false,y.body)[0]?.value||y.body}</p>)}
  {lead&&<button onClick={()=>{from(x.token);fill(x.body.split('\n')[0].slice(3));switchTo(x.body.startsWith('🔍')?1:3)}}>{p('Reassign','שינוי שיבוץ')}</button>}
  {can&&<details><summary>{p('Update or report a result','עדכון מצב ותיעוד תוצאה')}</summary>

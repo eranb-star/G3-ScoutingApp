@@ -1,6 +1,6 @@
 import {FirstForm,FirstBoard} from './FirstImpressions'
 import {useGuideOutbox} from './useGuideOutbox'
-import {Allocation,StrategyLab,models,Measurement} from './StrategyLab'
+import {StrategyLab,models,Measurement} from './StrategyLab'
 import {useState,useEffect,useRef,type ReactNode} from 'react'
 import {createPortal} from 'react-dom'
 import {Link} from 'react-router-dom'
@@ -241,17 +241,18 @@ export default function SessionGuide({scope,me,lead,ready,practice,game,version,
  {slice.filter(t=>lead||mine.includes(t)).map(t=><p key={t.id}><a href={'#test-'+t.id}>{t.title}</a> · {find('review',t.id)?.value||(!t.members.length?p('Needs owner','מחכה לשיבוץ'):find('report',t.id)?p('Review','ממתין לסקירה'):p('Assigned','שובץ'))}</p>)}</article>}
  {stage===3&&!lead&&mine.length>0&&<div className="night-tools">{mine.map(t=><a key={t.id} href={'#test-'+t.id}>{p('My question','השאלה שלי')} · {t.title}</a>)}</div>}
  {stage===3&&<a href={game.manual} target="_blank" rel="noreferrer">{p('Check the official English source','בדיקה במקור הרשמי באנגלית')} ↗</a>}
- {stage===3&&lead&&!preview&&<Allocation storage={storage+'groups'} people={people} topics={questions.map(q=>q[0])}/>}
  {!preview&&lead&&tools(stage)}
  {preview&&stage===3&&<label>{p('Try a question as a student','בחרו שאלה ונסו לענות כתלמידים')}<select value={selectedTopic} onChange={e=>chooseTopic(+e.target.value)}>{questions.map(([n],i)=><option key={n} value={i}>{n}</option>)}</select></label>}
  {lead&&!preview&&<p>{slice.length?p('Reports received','דיווחים שהתקבלו')+' · '+slice.filter(x=>find('report',x.id)).length+'/'+slice.length:p('No assignments yet. Add the first one above.','עדיין אין שיבוץ. התחילו בשיבוץ הראשון למעלה.')}</p>}
  {lead&&!preview&&<details><summary>{p('Check assignments','בדיקת שיבוצים')} · {slice.length}</summary>
  <p>{p('Directory includes mentors. Check who is present before assigning.','הרשימה כוללת גם מנטורים. בדקו מי נמצא לפני השיבוץ.')}</p>
- {people.map(x=>{const a=slice.filter(t=>t.members.includes(x.id));return <p key={x.id}>{x.display_name} · {a.length>1?'⚠ ':''}{a.map(t=>t.title).join(' / ')||p('Unassigned','ללא שיבוץ')}</p>})}</details>}
+ {people.filter(x=>!/(^|[\s_-])qa([\s_-]|$)/i.test(x.display_name)||slice.some(t=>t.members.includes(x.id))).map(x=>{const a=slice.filter(t=>t.members.includes(x.id));return <p key={x.id}>{x.display_name} · {a.length>1?'⚠ ':''}{a.map(t=>t.title).join(' / ')||p('Unassigned','ללא שיבוץ')}</p>})}</details>}
  {!lead&&!mine.length&&<p>{p('No assignment yet. Ask a lead to add you.','עדיין אין שיבוץ. פנו לראש צוות להצטרפות.')}</p>}
  {[...mine,...slice.filter(x=>!mine.includes(x)&&lead)].map(x=><article id={"test-"+x.id} className="ko-panel" key={x.id}>
- <small>{mine.includes(x)?p('My assignment','השיבוץ שלי'):x.members.length?x.members.map(name).join(' · '):p('Draft · unassigned','טיוטה ללא שיבוץ')}</small>
- <h3>{x.title}</h3><p>{x.goal}</p>{x.link&&<Link to={x.link}>{p('Open project task','פתיחת המשימה בפרויקט')}</Link>}
+ <small>{mine.includes(x)?p('My assignment','השיבוץ שלי'):x.members.length?p('Assigned','שובץ'):p('Draft · unassigned','טיוטה ללא שיבוץ')}</small>
+ <h3>{x.title}</h3>
+ {x.members.length>0&&<p><b>{p('Leader','מוביל')} · {name(x.members[0])}</b>{x.members.length>1&&<>　{p('Members','משתתפים')} · {x.members.slice(1).map(name).join(' / ')}</>}</p>}
+ <p style={{whiteSpace:'pre-wrap'}}>{x.goal}</p>{x.link&&<Link to={x.link}>{p('Open project task','פתיחת המשימה בפרויקט')}</Link>}
  {(lead||mine.includes(x))&&<Draft mode={stage===3?'finding':'result'} solo={preview} key={storage+x.id} storage={storage+x.id} ready={!pending} label={stage===3?p('Finding · cite rule and page. What must we test?','ממצא · ציינו חוק ועמוד. מה צריך לבדוק?'):p('Conditions, target, measured outcome and evidence link','תנאים, יעד, תוצאה בפועל וקישור לתיעוד')} submit={(s,h)=>write(h?'help':'report',s,x.id,false)}/>}
  {stage===6&&<Measurement lines={lines} source={x.source} target={x.id} version={version} lead={lead} canReport={mine.includes(x)||lead} disabled={!writable} submit={(kind,v)=>write(kind,v,x.id,kind==='model')}/>}
  {notes.filter(n=>n.target===x.id).map(entry)}

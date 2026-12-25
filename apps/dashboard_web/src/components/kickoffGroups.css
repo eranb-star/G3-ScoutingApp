@@ -1,0 +1,12 @@
+.night .kg{display:grid;gap:12px;min-width:0;overflow-wrap:anywhere}
+.night .kg fieldset{border:0;padding:0;margin:0;min-width:0}
+.night .kg section{border:1px solid #e7ccde;background:#fffafd;border-radius:16px;padding:clamp(12px,2vw,22px);margin-block:10px}
+.night .kg :is(p,h3,h4){margin:6px 0}
+.night .kg button{background:#ad0066;color:white;min-height:44px;white-space:normal;margin-block:6px;margin-inline-end:6px;max-width:100%}
+.night .kg button:disabled{opacity:.55}
+.kg-grid,.kg-people{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,210px),1fr));gap:10px}
+.night .kg label,.night .kg :is(input,select,textarea){min-width:0;max-width:100%;box-sizing:border-box}
+.night .kg .kg-check{display:flex;align-items:center;gap:8px;margin:0;min-height:44px;cursor:pointer}
+.night .kg .kg-check input{width:20px;height:20px;accent-color:#ad0066}
+.kg-people{max-height:250px;overflow:auto;border-block:1px solid #e7ccde}
+.night .kg [role=alert]{color:#95253f;font-weight:bold}
