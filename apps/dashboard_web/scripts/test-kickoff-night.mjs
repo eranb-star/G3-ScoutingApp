@@ -5,7 +5,23 @@ import ts from 'typescript';
 const {PGlite}=await import(process.env.PGLITE_MODULE?pathToFileURL(process.env.PGLITE_MODULE).href:'../../../docs/staging/ops-qa/node_modules/@electric-sql/pglite/dist/index.js');
 const read=p=>fs.readFileSync(p,'utf8');
 const url=(name,dep='')=>'data:text/javascript;base64,'+Buffer.from(ts.transpileModule(read('src/lib/'+name+'.ts').replace('./seasonPackage',dep),{compilerOptions:{module:99,target:99}}).outputText).toString('base64')
-const {parseGame,template,estimate,offlineDeck,weighted}=await import(url('kickoffNight',url('seasonPackage')))
+const {parseGame,template,estimate,offlineDeck,weighted,summaryIssues}=await import(url('kickoffNight',url('seasonPackage')))
+const review=template()
+const slide=review.slides[2]
+slide.he='משפט קצר'
+assert.deepEqual(summaryIssues(review),['3 (draft)'])
+slide.state='summary'
+slide.page=2
+slide.ref='§2'
+slide.en='One sentence'
+assert.deepEqual(summaryIssues(review),['3 (HE)','3 (EN)'])
+slide.he=['עיקרון','משמעות','ניסוי'].map(title=>title+' · '+title+' לצורך בדיקת המסך בלבד עם תוכן לדוגמה באורך מתאים ובשפה הנכונה. התלמידים צריכים להבין איך הכלל משפיע על החלטה הנדסית ומה כדאי לבדוק.').join('\n')
+slide.en=['Rule','Impact','Test'].map(title=>title+' · '+title+' for verifying the publishing checks with a sufficiently detailed explanation. This sample connects a decision to a concrete test of the design during the workshop.').join('\n')
+assert.deepEqual(summaryIssues(parseGame(review)),[])
+slide.he=slide.en
+assert.deepEqual(summaryIssues(review),['3 (HE)'])
+slide.en=Array(3).fill(slide.en.split('\n')[0]).join('\n')
+assert.deepEqual(summaryIssues(review),['3 (HE)','3 (EN)'])
 const game=parseGame(template())
 assert.equal(game.slides.length,14)
 assert.throws(()=>parseGame({...game,video:'javascript:alert(1)'}))

@@ -1,5 +1,30 @@
 import {parseSeasonPackage,type SeasonPackage} from './seasonPackage';
 export type Slide={en:string;he:string;ref:string;page:number;state:string;owner:string;notes:string};
+export function summaryParts(text:string){
+ return text.split(/\r?\n/).map(line=>line.trim()).filter(Boolean).map(line=>{
+  const i=line.indexOf(' · ')
+  return i<0?{title:'',body:line}:{title:line.slice(0,i).trim(),body:line.slice(i+3).trim()}
+ })
+}
+// Check new publications only. Older packages and unfinished drafts must remain readable.
+export function summaryIssues(game:Game){
+ const issues:string[]=[]
+ game.slides.forEach((slide,i)=>{
+  if(slide.state==='open'){
+   if(slide.he.trim()||slide.en.trim())issues.push(String(i+1)+' (draft)')
+   return
+  }
+  for(const language of ['he','en'] as const){
+   const parts=summaryParts(slide[language])
+   const script=language==='he'?/[א-ת]/g:/[a-z]/gi
+   const distinct=(values:string[])=>new Set(values.map(x=>x.toLowerCase().replace(/\s+/g,' '))).size
+   if(parts.length!==3||distinct(parts.map(x=>x.title))!==3||distinct(parts.map(x=>x.body))!==3||
+    parts.some(x=>x.title.length<2||x.body.length<35||(x.body.match(script)?.length??0)<15)||
+    parts.reduce((sum,x)=>sum+x.body.length,0)<(language==='he'?300:360))issues.push(String(i+1)+' ('+language.toUpperCase()+')')
+  }
+ })
+ return issues
+}
 export type Game={season:number;revision:string;manual:string;video:string;slides:Slide[];geometry?:SeasonPackage};
 export const gameId='00000000-0000-0000-0000-000000002027';
 export const chapters=[

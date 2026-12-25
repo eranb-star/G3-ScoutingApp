@@ -116,7 +116,7 @@ export default function RebuiltDrill(){
  items={tasks.map(t=>({id:t.token,title:t.body.split('\n')[0],goal:t.body.split('\n').slice(1).join('\n')+' · '+t.deadline,members:t.assignees,prototype:t.body.startsWith('🛠')}))}
  plan={x=>{if(history.some(t=>t.parent===x.id)){switchTo(3);tell(p('Already assigned. Review the existing test.','כבר שובץ. בדקו את הניסוי הקיים.'));return}from(x.id);fill(x.value.slice(0,170));switchTo(3)}}
  post={(control,body)=>{const x=decode('', '',control,body)[0];return !control&&x?.target&&tasks.some(t=>t.token===x.target)?save('result',body,x.target):save(control?'decision':'plan',body)}}
- deck={(chapter,onChapter,solo)=><NightDeck solo={solo} chapter={chapter} onChapter={onChapter} drill={game} admin={false} w={{list:[],latest:()=>all('route').flatMap(route),ready,save:async(kind,data)=>kind==='route'&&save('route',JSON.stringify(data))}}/>}
+ deck={(chapter,onChapter,solo,language)=><NightDeck language={language} solo={solo} chapter={chapter} onChapter={onChapter} drill={game} admin={false} w={{list:[],latest:()=>all('route').flatMap(route),ready,save:async(kind,data)=>kind==='route'&&save('route',JSON.stringify(data))}}/>}
  tools={i=><>{(i===3||i===6)&&<div key={i}>{assign(i===3)}</div>}
  {i>=3&&<details><summary>{p("More tools","כלים נוספים")}</summary><button onClick={()=>switchTo(i===3?1:i===4||i===5?2:i===6?3:5)}>{[p('Open findings board','פתיחת לוח הממצאים'),p('Scoring calculator','מחשבון ניקוד'),p('Robot estimates','אומדני רובוט'),p('Manage test status','ניהול מצב הניסוי'),p('Decisions and reset','החלטות ואיפוס')][i-3]}</button></details>}</>}/>}
 

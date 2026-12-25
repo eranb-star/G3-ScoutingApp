@@ -24,3 +24,7 @@
 .night-status:empty{display:none}
 @media(max-width:540px){.night .night-tools button{flex:1 1 100px}.night-stage .night-tools select{order:-1;flex-basis:100%}}
 .night .ko-drill-link{display:inline-flex;align-items:center;background:#ac0063;color:white;padding:12px 16px;border-radius:12px;font-weight:bold;text-decoration:none}
+.rebuilt-brief{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,18rem),1fr));gap:clamp(1rem,2vw,2rem);margin-block:1rem 1.5rem}
+.night-stage .rebuilt-brief section{border-block-start:2px solid #ff91cb;padding-block-start:.65rem;background:none;color:white}
+.night-stage .rebuilt-brief strong{color:#ffc1e0;font-size:clamp(1.15rem,1.55vw,2rem)}
+.night-stage .rebuilt-brief section p{margin:.45rem 0 0;font-size:clamp(1.05rem,1.32vw,1.9rem);line-height:1.5;text-wrap:pretty}

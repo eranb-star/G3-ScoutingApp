@@ -3,13 +3,13 @@ import {createPortal} from 'react-dom'
 import {Link} from 'react-router-dom'
 import {useLocalization} from '../lib/localization'
 import {journey,clockState,marker,prompts,vector,type RecordLine} from '../lib/sessionGuide'
-import {estimate,weighted,chapters,download,type Game} from '../lib/kickoffNight'
+import {estimate,weighted,chapters,summaryParts,download,type Game} from '../lib/kickoffNight'
 import './sessionGuide.css'
 
 type Work={id:string;title:string;goal:string;members:string[];prototype:boolean;link?:string}
 type Props={scope:string;me:string;lead:boolean;ready:boolean;practice:boolean;game:Game;version:string;
  people:{id:string;display_name:string}[];items:Work[];lines:RecordLine[];
- post:(control:boolean,body:string)=>Promise<boolean>;deck:(chapter:number,change:(n:number)=>void,preview:boolean)=>ReactNode;
+ post:(control:boolean,body:string)=>Promise<boolean>;deck:(chapter:number,change:(n:number)=>void,preview:boolean,language:[boolean,(he:boolean)=>void])=>ReactNode;
  plan:(line:RecordLine)=>void;tools:(stage:number)=>ReactNode}
 function Draft({storage,label,ready,submit,solo}:{solo?:boolean;storage:string;label:string;ready:boolean;submit?:(s:string,help:boolean)=>Promise<boolean>}){
  const {pick:p}=useLocalization()
@@ -97,6 +97,10 @@ export default function SessionGuide({scope,me,lead,ready,practice,game,version,
  const [scenario,change]=useState([60,10,80,1,0,0,0])
  const expected=estimate(scenario[0],scenario[1],scenario[2],scenario[3],scenario[4],scenario[5],scenario[6])
  const slide=game.slides[chapter]
+ const [deckHe,setDeckHe]=useState(he)
+ const showingDeck=stage===1||stage===2
+ const parts=summaryParts(deckHe?slide.he:slide.en)
+ const structured=slide.state!=='open'&&parts.length===3&&parts.every(x=>x.title)
  const versions=lines.filter(x=>x.kind==='approval')
  function review(id:string,trial=false){
  const history=lines.filter(x=>x.kind==='review'&&x.target===id)
@@ -139,7 +143,7 @@ export default function SessionGuide({scope,me,lead,ready,practice,game,version,
  <li>{p('Start together when everyone is signed in. Their screens will follow within about 15 seconds.','כשכולם מחוברים התחילו יחד. המסכים שלהם יתעדכנו בתוך כ־15 שניות.')}<div className="night-tools"><button disabled={!writable} onClick={()=>broadcast(1,0,0,1)}>{paused?p('Resume with everyone','המשך עם כולם'):p('Start together · watch the video','התחלה עם הקבוצה · צפייה בסרטון')}</button></div></li>
  <li>{p('Open the video on your laptop and share your screen. A second display is optional.','פתחו את הסרטון במחשב ושתפו את המסך. מסך נוסף הוא אופציונלי.')}</li></ol></article>}
  {waiting&&lead&&<article className="ko-panel"><h3>{p('Prepare for 2027','הכנות לעונת 2027')}</h3><p>{p('You can prepare groups before the reveal. Assignments here are real.','אפשר להכין קבוצות לפני החשיפה. השיבוצים כאן אמיתיים.')}</p><Link to="/season-planning?season=2027&view=manage">{p('Manage groups','ניהול קבוצות')}</Link></article>}
- {waiting&&lead&&<details><summary>{p('Prepare official content · organizers','הכנת חומרי המשחק · למארגנים')}</summary>{deck(chapter,flip,false)}</details>}
+ {waiting&&lead&&<details><summary>{p('Prepare official content · organizers','הכנת חומרי המשחק · למארגנים')}</summary>{deck(chapter,flip,false,[deckHe,setDeckHe])}</details>}
  {!waiting&&<details><summary>{p('Try a specific step privately','תרגול אישי של שלב מסוים')}</summary>{jump}</details>}</section>
  const myWork=items.filter(t=>lead||t.members.includes(me))
  const recap=<article className="ko-panel"><h3>{lead?p('Assignments and results','שיבוצים ותוצאות'):p('My next steps','המשך העבודה שלי')}</h3>
@@ -178,8 +182,10 @@ export default function SessionGuide({scope,me,lead,ready,practice,game,version,
  {lead&&<button onClick={()=>{if(screen){screen.focus();return}const w=window.open('','_blank','popup,width=1200,height=760');block(!w);if(w){w.document.title='G3 · '+game.season;w.document.body.style.margin='0';project(w)}}}>{p('Audience window for a second screen','חלון לקהל במסך שני')} ↗</button>}
  {lead&&<button onClick={()=>expand(true)}>{p('Present on this screen','הצגה במסך הזה')}</button>}
  {blocked&&<span role="alert">{p('Allow popups for the projector','אפשרו חלונות קופצים למקרן')}</span>}</div></details>}
- {(inline||screen&&!screen.closed)&&createPortal(<main dir={he?'rtl':'ltr'} style={{...(inline?{position:'fixed' as const,inset:0,zIndex:2147483647,overflow:'auto'}:{}),boxSizing:'border-box',minHeight:'100vh',background:'linear-gradient(125deg,#200e27,#680840)',padding:'7vw',font:'3vw/1.4 system-ui',color:'white'}}>{inline&&<div style={{display:'flex',gap:15}}><button onClick={()=>expand(false)}>{p('Exit','יציאה')}</button>{(stage===1||stage===2)&&<><button disabled={!chapter} onClick={()=>flip(chapter-1)}>{p('Back','הקודם')}</button><button disabled={chapter===13} onClick={()=>flip(chapter+1)}>{p('Next','הבא')}</button></>}</div>}<strong style={{color:'#ffbade'}}>G3 · {game.season} / {step[0]} {timer&&'· '+timer}</strong>
- {stage===1||stage===2?<><h1 style={{fontSize:'4vw',margin:0}}>{chapters[chapter][+he]}</h1>{chapter===3&&game.geometry?<canvas ref={display} style={{width:'100%',height:'60vh',objectFit:'contain'}}/>:<p>{slide.state==='open'?step[2]:he?slide.he:slide.en}</p>}<small>{slide.ref}</small></>:<><h1>{step[0]}</h1><p>{step[2]}</p></>}</main>,inline?document.body:screen!.document.body)}
+ {(inline||screen&&!screen.closed)&&createPortal(<main lang={(showingDeck?deckHe:he)?'he':'en'} dir={(showingDeck?deckHe:he)?'rtl':'ltr'} style={{...(inline?{position:'fixed' as const,inset:0,zIndex:2147483647,overflow:'auto'}:{}),boxSizing:'border-box',minHeight:'100vh',background:'linear-gradient(125deg,#200e27,#680840)',padding:showingDeck?'2vw 3vw':'7vw',font:showingDeck?'clamp(16px,1.6vw,40px)/1.38 system-ui':'3vw/1.4 system-ui',overflowWrap:'anywhere',color:'white'}}>{inline&&<div style={{display:'flex',gap:15}}><button onClick={()=>expand(false)}>{p('Exit','יציאה')}</button>{(stage===1||stage===2)&&<><button disabled={!chapter} onClick={()=>flip(chapter-1)}>{p('Back','הקודם')}</button><button disabled={chapter===13} onClick={()=>flip(chapter+1)}>{p('Next','הבא')}</button></>}</div>}<strong style={{color:'#ffbade'}}>G3 · {game.season} / {step[0]} {timer&&'· '+timer}</strong>
+ {stage===1||stage===2?<><h1 style={{fontSize:'4vw',margin:0}}>{chapters[chapter][+deckHe]}</h1>{structured?<div style={{display:'grid',gridTemplateColumns:chapter===3&&game.geometry?'repeat(auto-fit,minmax(min(100%,26rem),1fr))':'1fr',gap:'1vw',alignItems:'center'}}>
+ <div style={{fontSize:chapter===3?'clamp(17px,1.35vw,36px)':'clamp(18px,1.85vw,46px)'}}>{parts.map(({title,body},i)=><p key={i} style={{margin:'.65em 0'}}><strong style={{color:'#ffbade'}}>{title}</strong> · {body}</p>)}</div>
+ {chapter===3&&game.geometry&&<canvas ref={display} style={{width:'100%',maxHeight:'52vh',objectFit:'contain'}}/>}</div>:chapter===3&&game.geometry?<canvas ref={display} style={{width:'100%',height:'60vh',objectFit:'contain'}}/>:<p>{slide.state==='open'?step[2]:deckHe?slide.he:slide.en}</p>}<small dir="ltr" style={structured?{fontSize:'max(14px,1.3vw)'}:undefined}>{slide.ref}</small></>:<><h1>{step[0]}</h1><p>{step[2]}</p></>}</main>,inline?document.body:screen!.document.body)}
  {lead&&!preview&&<details><summary>{p('Timing & end of day','זמן לדיון וסיום היום')}</summary><p>{p('Optional. The group never advances automatically.','לבחירתכם. הזמן לא מעביר את הקבוצה אוטומטית.')}</p>
  <form className="night-tools" onSubmit={e=>{e.preventDefault();void broadcast(room.stage,1,60000*Number(new FormData(e.currentTarget).get('minutes')),room.chapter)}}><label>{p('Minutes','דקות')}<input type="number" min={1} max={1440} required name="minutes" defaultValue={stage===3?75:60}/></label><button disabled={!writable}>{p('Start timer','התחלת מדידה')}</button>
  <button type="button" disabled={!writable||!left} onClick={()=>broadcast(room.stage,room.mode?0:1,left,room.chapter)}>{room.mode?p('Pause','עצירה'):p('Resume','המשך')}</button>
@@ -190,7 +196,7 @@ export default function SessionGuide({scope,me,lead,ready,practice,game,version,
  {stage===1&&<article className="ko-panel"><h3>{p('After watching','אחרי הצפייה')}</h3><Draft solo={preview} key={storage} storage={storage+'first'} label={p('My first idea and question','הרעיון והשאלה שלי')} ready={writable} submit={(v,h)=>write(h?'help':'idea',v,'',false)}/>
  {notes.filter(x=>!x.target&&(lead||x.actor===me)).map(x=><p key={x.id}><b>{x.kind==='help'?p('Help requested','בקשת עזרה'):name(x.actor)}</b> · {x.value}</p>)}</article>}
  {stage===2&&<>
- {deck(chapter,flip,preview)}
+ {deck(chapter,flip,preview,[deckHe,setDeckHe])}
  {page!==undefined&&!preview&&<div className="night-tools">
  {lead&&<button disabled={!writable} onClick={()=>broadcast(stage,room.mode,left,chapter)}>{p('Show this chapter on student phones','הצגת הפרק הזה בטלפונים של התלמידים')}</button>}
  <button onClick={()=>flip(undefined)}>{p('Return to group chapter','חזרה לפרק של הקבוצה')}</button></div>}
