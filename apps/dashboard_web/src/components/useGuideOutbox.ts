@@ -57,5 +57,7 @@ export function useGuideOutbox(scope:string,actor:string,version:string,ready:bo
  update(i=>i+1);return true
  }catch{setIssue(true);return ready&&navigator.onLine?post(false,body,id):false}
  }
- return {count,issue,enqueue,synced}
+ let pendingText:string[]=[]
+ if(count&&issue){try{pendingText=read().flatMap(x=>decode(x.id,actor,false,x.body).map(m=>m.value))}catch{}}
+ return {count,issue,enqueue,synced,pendingText}
 }

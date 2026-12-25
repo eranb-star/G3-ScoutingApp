@@ -1,3 +1,4 @@
+import PublishedGroups from './PublishedGroups'
 import KickoffGroups from './KickoffGroups'
 import SessionGuide from './SessionGuide'
 import {decode,prompts,marker} from '../lib/sessionGuide'
@@ -79,9 +80,11 @@ export default function RebuiltDrill(){
  const [analysisTitle,setAnalysisTitle]=useState('')
  const [testTitle,setTestTitle]=useState('')
  function assign(group:boolean){
- if(group&&lead&&room&&!source)return <KickoffGroups key={room.run} scope={room.run+':'+profile?.id} people={people} ready={ready}
- existing={tasks.filter(t=>t.body.startsWith('🔍')).map(t=>({id:t.token,title:t.body.split('\n')[0],members:t.assignees}))}
- publish={(g,goal)=>save('task','🔍 '+g.title.trim()+'\n'+goal,null,[g.owner,...g.members],g.date,g.id)}/>
+ if(group&&lead&&room){
+ const groups=tasks.filter(t=>t.body.startsWith('🔍')).map(t=>({id:t.token,title:t.body.split('\n')[0],members:t.assignees,due:(t.deadline+' '+(t.body.match(/🕒 [0-9-]+ ([0-9]{2}:[0-9]{2}) \(Israel\)$/)?.[1]||'')).trim()}))
+ return <><PublishedGroups key={room.run+'published'} scope={room.run} groups={groups} people={people} ready={ready} refresh={refresh}/><KickoffGroups key={room.run} scope={room.run+':'+profile?.id} people={people} ready={ready}
+ existing={groups}
+ publish={(g,goal)=>save('task','🔍 '+g.title.trim()+'\n'+goal,null,[g.owner,...g.members],g.date,g.id)}/></>}
  const [title,changeTitle]=step!==0?[linkedTitle,fill]:group?[analysisTitle,setAnalysisTitle]:[testTitle,setTestTitle]
 
  const samples=group?prompts(p,true):experiments.map(([en,he])=>[p(en,he),p('Run repeated trials and record actual vs target','בצעו סדרת ניסויים ותעדו תוצאה מול היעד')])
@@ -105,7 +108,7 @@ export default function RebuiltDrill(){
  const status=related(x,'status')[0],can=lead||myTasks.includes(x)
  return <article className="ko-panel" key={x.token}><b>{statuses[Number(status?.body||0)]} · {x.deadline}</b><h3>{x.body}</h3><p>{p('Leader','מוביל')} · {name(x.assignees[0])}　{p('Members','משתתפים')} · {x.assignees.slice(1).map(name).join(' / ')||'—'}</p>
  {related(x,'result').map(y=><p key={y.token}>{name(y.actor)} · {decode(y.token,y.actor,false,y.body)[0]?.value||y.body}</p>)}
- {lead&&<button onClick={()=>{from(x.token);fill(x.body.split('\n')[0].slice(3));switchTo(x.body.startsWith('🔍')?1:3)}}>{p('Reassign','שינוי שיבוץ')}</button>}
+ {lead&&x.body.startsWith('🛠')&&<button onClick={()=>{from(x.token);fill(x.body.split('\n')[0].slice(3));switchTo(x.body.startsWith('🔍')?1:3)}}>{p('Reassign','שינוי שיבוץ')}</button>}
  {can&&<details><summary>{p('Update or report a result','עדכון מצב ותיעוד תוצאה')}</summary>
  <div className="night-tools">{statuses.slice(1,lead?4:3).map(s=><button disabled={!ready} key={s} onClick={()=>save('status',String(statuses.indexOf(s)),x.token)}>{s}</button>)}</div>
  {compose('result',p('Measured result vs. target','תוצאה מדודה ביחס ליעד'),x.token)}

@@ -1,3 +1,4 @@
+import PublishedGroups,{localDue,liveScope} from './PublishedGroups'
 import KickoffGroups from './KickoffGroups'
 import {StrategyLab,experiment} from './StrategyLab'
 import {parseModel} from '../lib/strategyModel'
@@ -42,7 +43,7 @@ export default function KickoffNight({view,refreshId,decide,decisions,milestones
  useEffect(()=>{void load();return()=>{counter.current++}},[refreshId])
  useEffect(()=>{if(manage&&lead)void db.from('team_meetings').select('id,title').gte('starts_at','2027-01-08T22:00:00Z').lt('starts_at','2027-01-09T22:00:00Z').neq('status','cancelled').then(r=>sessions(r.data||[]))},[manage,lead,refreshId])
  useEffect(()=>{let active=true;attendance(undefined);if(meeting)void db.from('attendance_records').select('member_id').eq('meeting_id',meeting).is('checked_out_at',null).then(r=>{if(active&&r.data)attendance(r.data.map(x=>x.member_id))});return()=>{active=false}},[meeting,refreshId])
- useEffect(()=>{if(view!=='game')return;const tick=()=>{if(!document.hidden&&!lock.current)void load(true)};const timer=setInterval(tick,15000);document.addEventListener('visibilitychange',tick);window.addEventListener('online',tick);return()=>{clearInterval(timer);document.removeEventListener('visibilitychange',tick);window.removeEventListener('online',tick)}},[view])
+ useEffect(()=>{if(view!=='game'&&!manage)return;const tick=()=>{if(!document.hidden&&!lock.current)void load(true)};const timer=setInterval(tick,15000);document.addEventListener('visibilitychange',tick);window.addEventListener('online',tick);return()=>{clearInterval(timer);document.removeEventListener('visibilitychange',tick);window.removeEventListener('online',tick)}},[view])
  const feedback=p('Check permissions, connection and version. Refresh before retrying.','בדקו הרשאות, חיבור וגרסה. רעננו לפני ניסיון חוזר.')
  async function run(fn:()=>PromiseLike<{error:unknown}>){
  if(!ready||lock.current)return false
@@ -76,8 +77,9 @@ export default function KickoffNight({view,refreshId,decide,decisions,milestones
  const score=(x:Entry)=>Array.isArray(x.payload.values)?weighted(x.payload.values,weights):null
  const flagged=notes.filter(x=>lookup('priority',x.id)?.payload.test&&!latest('prototype').some(y=>y.payload.source===x.id))
  const trials=(x:Entry)=>latest('trial').filter(y=>y.payload.source===x.item)
- const planner=lead&&<KickoffGroups scope={'2027:'+profile?.id} people={people} projects={projects} ready={ready&&!error}
- existing={latest('group').map(x=>{const t=task(x);return {id:x.item,title:str(x.payload.title),members:t?[t.assignee_id,...(t.project_task_collaborators||[]).map(c=>c.member_id)]:[]}})}
+ const publishedGroups=latest('group').map(x=>{const t=task(x);return {id:x.item,title:str(x.payload.title),task:t?.id,instant:t?.due_at??null,due:localDue(t?.due_at??null),members:t?[t.assignee_id,...(t.project_task_collaborators||[]).map(c=>c.member_id).filter(id=>id!==t.assignee_id)]:[]}})
+ const planner=lead&&<><PublishedGroups groups={publishedGroups} scope={liveScope} people={people} ready={ready&&!error} refresh={()=>load(true)}/><KickoffGroups scope={'2027:'+profile?.id} people={people} projects={projects} ready={ready&&!error}
+ existing={publishedGroups}
  publish={async(g,goal)=>{
  const saved=latest('group').find(x=>x.item===g.id)
  if(saved&&(saved.actor!==profile?.id||saved.payload.title!==g.title.trim()||saved.payload.goal!==goal||task(saved)))return false
@@ -91,7 +93,7 @@ export default function KickoffNight({view,refreshId,decide,decisions,milestones
  })
  if(!result)await load(true)
  return result
- }}/>
+ }}/></>
  const team=(t?:Task)=>[...new Set([t?.assignee_id,...(t?.project_task_collaborators||[]).map(x=>x.member_id)])].map(i=>people.find(x=>x.id===i)?.display_name).filter(Boolean).join(', ')||owner(t)
  function print(){
  download('G3-2027.txt',['G3 6740 · 2027',...decisions.map(d=>[d.title,d.status,d.decision,d.rationale].join(' · ')),...milestones.map(m=>[m.title,m.due_at,people.find(x=>x.id===m.owner_id)?.display_name].join(' · ')),...work.map(x=>[x.payload.title,x.payload.goal,x.payload.criteria,task(x)?[team(task(x)),task(x)?.due_at?deadline(task(x)!.due_at):'',task(x)?.status].join(' · '):p('Unassigned','ללא שיבוץ'),...trials(x).map(t=>t.payload.title)].join('\n')), ...notes.map(n=>[n.kind,n.body,lookup('answer',n.id)?.payload.title].join(' · ')),...latest('scenario').filter(x=>!x.payload.guided).map(x=>[x.payload.title,x.payload.score].join(' · ')),...latest('concept').map(x=>[x.payload.title,score(x)].join(' · '))].join('\n\n'),'text/plain;charset=utf-8')

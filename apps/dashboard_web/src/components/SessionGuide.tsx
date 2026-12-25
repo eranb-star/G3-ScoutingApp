@@ -77,7 +77,7 @@ export default function SessionGuide({scope,me,lead,ready,practice,game,version,
  useEffect(()=>{const t=setInterval(()=>{if(room.end>Date.now()-1500)tick(Date.now());if(screen?.closed)project(null)},1000);return()=>clearInterval(t)},[screen,room.end])
  useEffect(()=>()=>{screen?.close()},[screen])
  const outbox=useGuideOutbox(scope,me,version,ready,shared,post)
- const sync=!preview&&(outbox.count||outbox.issue)?<div className="ko-panel" role="status">{outbox.count? p('Saved on device · pending sync','נשמר במכשיר · ממתינים לסנכרון')+' '+outbox.count:''} {outbox.issue&&p('Check storage, access and connection. Keep this session open for retry.','בדקו אחסון, הרשאות וחיבור. השאירו את המפגש פתוח לניסיון חוזר.')}</div>:outbox.synced&&!preview?<small role="status">{p('Synced with team','הסנכרון עם הקבוצה הושלם')}</small>:null
+ const sync=!preview&&(outbox.count||outbox.issue)?<div className="ko-panel" role="status">{outbox.count? p('Saved on device · pending sync','נשמר במכשיר · ממתינים לסנכרון')+' '+outbox.count:''} {outbox.issue&&p('Check storage, access and connection. Keep this session open for retry.','בדקו אחסון, הרשאות וחיבור. השאירו את המפגש פתוח לניסיון חוזר.')}{outbox.pendingText.length>0&&<details><summary>{p('View unsynced work','הצגת עבודה שטרם סונכרנה')}</summary><p>{p('If your assignment changed, copy this for your facilitator.','אם השיבוץ השתנה, העתיקו את התוכן למנחה.')}</p>{outbox.pendingText.map((text,i)=><textarea key={i} readOnly value={text}/>)}</details>}</div>:outbox.synced&&!preview?<small role="status">{p('Synced with team','הסנכרון עם הקבוצה הושלם')}</small>:null
  const writable=(preview||ready)&&!pending
  async function write(kind:string,value:string,target='',control=true){
  if(lock.current||(!writable&&control)||!value.trim()||(control&&!lead))return false
@@ -247,6 +247,11 @@ export default function SessionGuide({scope,me,lead,ready,practice,game,version,
  {lead&&!preview&&<details><summary>{p('Check assignments','בדיקת שיבוצים')} · {slice.length}</summary>
  <p>{p('Directory includes mentors. Check who is present before assigning.','הרשימה כוללת גם מנטורים. בדקו מי נמצא לפני השיבוץ.')}</p>
  {people.filter(x=>!/(^|[\s_-])qa([\s_-]|$)/i.test(x.display_name)||slice.some(t=>t.members.includes(x.id))).map(x=>{const a=slice.filter(t=>t.members.includes(x.id));return <p key={x.id}>{x.display_name} · {a.length>1?'⚠ ':''}{a.map(t=>t.title).join(' / ')||p('Unassigned','ללא שיבוץ')}</p>})}</details>}
+ {stage===3&&!preview&&slice.filter(x=>!mine.includes(x)).map(x=>{
+ let draft=''
+ try{draft=localStorage.getItem(storage+x.id)||''}catch{}
+ return draft?<details key={x.id}><summary>{p('Your draft from a previous group','טיוטה שלך מקבוצה קודמת')} · {x.title}</summary><p>{p('Copy before leaving this device.','העתיקו לפני עזיבת המכשיר.')}</p><textarea readOnly value={draft}/></details>:null
+ })}
  {!lead&&!mine.length&&<p>{p('No assignment yet. Ask a lead to add you.','עדיין אין שיבוץ. פנו לראש צוות להצטרפות.')}</p>}
  {[...mine,...slice.filter(x=>!mine.includes(x)&&lead)].map(x=><article id={"test-"+x.id} className="ko-panel" key={x.id}>
  <small>{mine.includes(x)?p('My assignment','השיבוץ שלי'):x.members.length?p('Assigned','שובץ'):p('Draft · unassigned','טיוטה ללא שיבוץ')}</small>

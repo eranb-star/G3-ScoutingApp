@@ -20,6 +20,27 @@ const mock=`const q=new URLSearchParams(location.search),student=q.has('student'
 export const useLocalization=()=>({pick:(a,b)=>q.has('en')?a:b}),useMemberAuth=()=>({profile:{id,role:student?'member':'admin'}})
 const directory=[{id:'s',display_name:'Student',role:'member',active:true},{id:'m',display_name:'Lead',role:'mentor',active:true},{id:'l',display_name:'Captain',role:'team_leader',active:true},{id:'a',display_name:'Another',role:'member',active:true},{id:'qa',display_name:'QA Student',role:'member',active:true}]
 export const supabase={rpc:async(name,args)=>{
+ if(name==='edit_kickoff_group'){
+  if(student)return {error:true}
+  const history=JSON.parse(localStorage.qakickoff_group_changes||'[]')
+  const live=args.p_scope.endsWith('2027'),key=live?'qakickoff_jobs_2027':'qarebuilt_drill'
+  const data=JSON.parse(localStorage[key])
+  for(const x of args.p_changes){
+   if((history.find(h=>h.item===x.id)?.seq||0)!==x.version)return {error:true}
+   const row=data.find(d=>(live?d.item:d.token)===x.id)
+   if(live){
+    const t=row.project_tasks
+    t.assignee_id=x.members[0];t.project_task_collaborators=x.members.slice(1).map(member_id=>({member_id}))
+    if(x.nextDue)t.due_at=x.nextDue.replace(' ','T')+':00+02:00'
+   }else{
+    row.assignees=x.members
+    if(x.nextDue){row.deadline=x.nextDue.slice(0,10);row.body=row.body.split('🕒')[0]+'🕒 '+x.nextDue+' (Israel)'}
+   }
+   history.unshift({seq:history.length+1,scope:args.p_scope,item:x.id,actor:id,changed_at:new Date().toISOString(),previous:x.before,current_members:x.members,previous_due:x.due,current_due:x.nextDue||x.due})
+  }
+  localStorage[key]=JSON.stringify(data);localStorage.qakickoff_group_changes=JSON.stringify(history)
+  return {error:null}
+ }
  if(name!=='kickoff_assign_timed_2027')return {data:directory}
  const jobs=JSON.parse(localStorage.qakickoff_jobs_2027||'[]')
  if(student||jobs.some(j=>j.item===args.p_item)||!args.p_owner||!args.p_project)return {error:true}
