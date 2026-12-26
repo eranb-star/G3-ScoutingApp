@@ -1,3 +1,4 @@
+import {projectLabel} from '../lib/portfolio'
 import PublishedGroups,{localDue,liveScope} from './PublishedGroups'
 import KickoffGroups from './KickoffGroups'
 import {StrategyLab,experiment} from './StrategyLab'
@@ -35,9 +36,9 @@ export default function KickoffNight({view,refreshId,decide,decisions,milestones
  try{
  const data:Entry[]=[]
  for(let i=0;;i+=500){const r=await db.from('kickoff_log_2027').select('seq,actor,topic,item,revision,payload').order('seq').range(i,i+499);if(r.error)throw r.error;data.push(...r.data);if(r.data.length<500)break}
- const [a,b,c,d]=await Promise.all([view==='game'?null:db.from('kickoff_notes').select('id,body,kind,workstream').eq('planning_year',2027),db.from('kickoff_jobs_2027').select('item,project_tasks(id,project_id,status,due_at,assignee_id,project_task_collaborators(member_id))'),db.rpc('scoped_assignee_directory'),lead&&(view==='game'||manage||view==='prototypes')?db.from('team_projects').select('id,name').neq('status','archived').neq('status','completed'):null])
+ const [a,b,c,d]=await Promise.all([view==='game'?null:db.from('kickoff_notes').select('id,body,kind,workstream').eq('planning_year',2027),db.from('kickoff_jobs_2027').select('item,project_tasks(id,project_id,status,due_at,assignee_id,project_task_collaborators(member_id))'),db.rpc('scoped_assignee_directory'),lead&&(view==='game'||manage||view==='prototypes')?db.from('team_projects').select('id,name,work_season,project_kind,season_primary').eq('work_season',2027).in('project_kind',['robot','prototype']).order('season_primary',{ascending:false}).neq('status','archived').neq('status','completed'):null])
  if(n!==counter.current)return
- rows(data.reverse());board(a?.data||[]);links((b.data||[]) as unknown as Job[]);roster(c?.data||[]);choices(d?.data||[]);fail(Boolean(a?.error||b.error||c?.error||d?.error));ok(true)
+ rows(data.reverse());board(a?.data||[]);links((b.data||[]) as unknown as Job[]);roster(c?.data||[]);choices((d?.data||[]).map((x:{id:string;name:string})=>({...x,name:projectLabel(x,p)})));fail(Boolean(a?.error||b.error||c?.error||d?.error));ok(true)
  }catch{if(n===counter.current)fail(true)}
  }
  useEffect(()=>{void load();return()=>{counter.current++}},[refreshId])

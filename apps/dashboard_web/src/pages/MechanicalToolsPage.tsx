@@ -1,3 +1,4 @@
+import {projectLabel} from '../lib/portfolio'
 import {useEffect,useRef,useState} from 'react';
 import {Link,useSearchParams} from 'react-router-dom';
 import {useLocalization} from '../lib/localization';
@@ -28,8 +29,8 @@ export default function MechanicalToolsPage(){
  async function load(){if(!profile)return;try{const [r,a,p]=await Promise.all([
   readBuildPages<Saved>((x,y)=>supabase.from('mechanical_calculations').select('*').order('updated_at',{ascending:false}).order('id').range(x,y)),
   readBuildPages<Assembly>((x,y)=>supabase.from('robot_build_assemblies').select('id,name,project_id').order('id').range(x,y)),
-  readBuildPages<{id:string;name:string}>((x,y)=>supabase.from('team_projects').select('id,name').not('status','in','(archived,completed)').order('id').range(x,y))]);
-  setRows(r);setProjects(p);setAssemblies(a.filter(a=>p.some(p=>p.id===a.project_id)));setError('');
+  readBuildPages<{id:string;name:string}>((x,y)=>supabase.from('team_projects').select('id,name,work_season,continuous_work,project_kind,season_primary').not('status','in','(archived,completed)').order('id').range(x,y))]);
+  setRows(r);setProjects(p.map(x=>({...x,name:projectLabel(x,pick)})));setAssemblies(a.filter(a=>p.some(p=>p.id===a.project_id)));setError('');
  }catch{setError(pick('Cloud records could not be loaded. You can still calculate; reconnect and retry.','לא ניתן לטעון רשומות מהענן. אפשר להמשיך לחשב; התחברו ונסו שוב.'));}}
  useEffect(()=>{void load();},[profile?.id]);
  useEffect(()=>{const f=()=>setOnline(navigator.onLine);window.addEventListener('online',f);window.addEventListener('offline',f);return()=>{window.removeEventListener('online',f);window.removeEventListener('offline',f);};},[]);

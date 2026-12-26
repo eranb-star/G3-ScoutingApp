@@ -10,6 +10,13 @@ const root=fs.mkdtempSync(path.join(os.tmpdir(),'g3-guided-'))
 const src='/@fs/'+app.replaceAll('\\','/')+'src/'
 fs.writeFileSync(root+'/index.html','<html><meta name="viewport" content="width=device-width,initial-scale=1"><div id="root"></div><script type="module" src="/entry.tsx"></script></html>')
 fs.writeFileSync(root+'/entry.tsx',`import React from 'react';import{createRoot}from'react-dom/client';import{BrowserRouter}from'react-router-dom'
+import Portfolio from '${src}components/Portfolio.tsx'
+import {useSearchParams} from 'react-router-dom'
+function List(){
+const [params,set]=useSearchParams()
+const projects=Array.from({length:36},(_,i)=>({id:String(i),name:i===0?'Festival':i===1?'Robot':i===2?'Legacy':'Prototype '+i,work_season:i===0?2026:i===2?null:2027,project_kind:i===0?'event':i===1?'robot':'prototype',subteam:'mechanical',partner_teams:['software'],status:'active'}))
+return params.has('project')?<button onClick={()=>{params.delete('project');set(params)}}>Return</button>:<Portfolio projects={projects} tasks={[{project_id:'1',id:'t',title:'Chassis',assignee_id:'me',status:'active'}]} planning={2027} pending={new Set()} people={[]} uid="me" admin={!params.has('student')} reload={()=>{}}/>
+}
 import Flow from '${src}components/SeasonFlow.tsx'
 import {example} from '${src}lib/strategyModel.ts'
 import Drill from '${src}components/RebuiltDrill.tsx'
@@ -18,7 +25,7 @@ import '${src}index.css';import '${src}teamHub.css';import '${src}components/kic
 const q=new URLSearchParams(location.search)
 document.documentElement.dir=q.has('en')?'ltr':'rtl'
 if(q.has('flow'))localStorage.qakickoff_log_2027=JSON.stringify([{topic:'scenario',actor:'m',item:'m1',seq:1,revision:1,payload:{guided:'G3.session.1 '+JSON.stringify(['model','',JSON.stringify({...example(0),name:'Test plan',action:'QA',ref:'Manual'}),'QA / 1'])}}])
-createRoot(document.getElementById("root")).render(<BrowserRouter><main className="hub-page season-planning-page"><div className="ko-space">{q.has('flow')?<Flow people={[{id:'m',display_name:'Mentor'}]} milestones={[{id:'ms',title:'Trial'}]} decisions={[{id:'d',title:'Proceed'}]} lead={!q.has('student')}/>:q.has('live')?<Night view={q.get('view')||'game'} decisions={[]} milestones={[]} refreshId={0}/>:<Drill/>}</div></main></BrowserRouter>)`)
+createRoot(document.getElementById("root")).render(<BrowserRouter>{q.has("portfolio")?<main className="hub-page projects-page"><List/></main>:<main className="hub-page season-planning-page"><div className="ko-space">{q.has('flow')?<Flow people={[{id:'m',display_name:'Mentor'}]} milestones={[{id:'ms',title:'Trial'}]} decisions={[{id:'d',title:'Proceed'}]} lead={!q.has('student')}/>:q.has('live')?<Night view={q.get('view')||'game'} decisions={[]} milestones={[]} refreshId={0}/>:<Drill/>}</div></main>}</BrowserRouter>)`)
 const mock=`export const useAccessControl=()=>({can:()=>!student})
 const q=new URLSearchParams(location.search),student=q.has('student'),id=q.has('leader')?'l':student?(q.has('captain')?'l':'s'):'m'
 export const useLocalization=()=>({pick:(a,b)=>q.has('en')?a:b}),useMemberAuth=()=>({profile:{id,role:q.has('leader')?'team_leader':student?'member':q.has('mentor')?'mentor':'admin'}})
@@ -59,10 +66,10 @@ export const supabase={rpc:(name,args)=>name==='robot_build_hold_context'?{range
  jobs.push({item:args.p_item,project_tasks:{id:args.p_item,project_id:args.p_project,assignee_id:args.p_owner,due_at:args.p_due+'T'+args.p_time+':00+02:00',project_task_collaborators:args.p_members.map(member_id=>({member_id}))}})
  localStorage.qakickoff_jobs_2027=JSON.stringify(jobs);return {error:null}
 })(),from(t){let key='qa'+t,rows=JSON.parse(localStorage.getItem(key)||'[]');
-if(t==='team_members')rows=directory;if(t==='team_projects')rows=[{id:'p',name:'Demo'}];
+if(t==='team_members')rows=directory;if(t==='team_projects')rows=[{id:'p',work_season:2027,project_kind:'prototype',name:'Demo'}];
 if(q.has('published')&&t==='kickoff_log_2027')rows.unshift({topic:'game',actor:'m',item:'demo',seq:0,revision:1,payload:{season:2027,revision:'QA',manual:'https://www.firstinspires.org/',video:'https://www.firstinspires.org/',slides:Array.from({length:14},()=>({he:'דוגמה בלבד',en:'Example only',ref:'Fixture',page:1,state:'summary',owner:'',notes:''}))}})
 if(q.has('flow')){
- if(t==='team_projects')rows=[{id:'p',title:'Project'}]
+ if(t==='team_projects')rows=[{id:'p',work_season:2027,project_kind:'prototype',title:'Project'}]
  if(t==='project_engineering_records')rows=[JSON.parse(localStorage.testRecord||'null')||{id:'r',title:'Intake',kind:'requirement',project_id:'p',current_revision:1,project_engineering_revisions:[{revision:1,content:{description:'Robot intake',owner_id:'m',allocation:'Intake',acceptance:'Trials',critical:true,method:'test'}}]}]
  if(t==='project_tasks')rows=[{id:'test',title:'Build',project_id:'p',archived:false,status:'blocked',assignee_id:'m'}]
  if(t==='robot_build_subsystems')rows=[{id:'sub',title:'Intake',project_id:'p'}]

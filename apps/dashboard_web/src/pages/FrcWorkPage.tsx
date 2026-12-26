@@ -1,3 +1,5 @@
+import {projectLabel} from '../lib/portfolio'
+import {inTeam,type Classification} from '../lib/portfolio'
 import {readBuildPages} from '../lib/robotBuildWorkspace'
 import {mine,type Job} from '../lib/seasonFlow'
 import {useAccessControl} from '../lib/accessControl'
@@ -27,7 +29,7 @@ const workIcons = {
 function WorkIcon({kind}:{kind:keyof typeof workIcons}) {
   return <span className="work-destination-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round"><path d={workIcons[kind]}/></svg></span>;
 }
-type Project={id:string;name:string;status:string;subteam:string|null;due_at:string|null};
+type Project=Classification & {id:string;name:string;status:string;subteam:string|null;due_at:string|null};
 type Task={id:string;project_id:string;title:string;status:string;due_at:string|null;assignee_id:string|null};
 type Course={id:string;title:string};
 type Module={id:string;course_id:string};
@@ -47,7 +49,7 @@ export default function FrcWorkPage(){
   const request=useRequestRef(0)
   const [problem,setProblem]=useState(false),[filter,choose]=useState('mine')
   function loadWork(){if(!profile)return;const key=++request.current;return Promise.all([
-    readBuildPages<Project>((a,b)=>supabase.from("team_projects").select("id,name,status,subteam,due_at").neq("status","archived").order("updated_at",{ascending:false}).order("id").range(a,b)),
+    readBuildPages<Project>((a,b)=>supabase.from("team_projects").select("id,name,status,subteam,due_at,work_season,continuous_work,partner_teams,project_kind,season_primary").neq("status","archived").order("updated_at",{ascending:false}).order("id").range(a,b)),
     readBuildPages<Job>((a,b)=>supabase.from("project_tasks").select("id,project_id,title,status,due_at,assignee_id,project_task_collaborators(member_id)").eq("archived",false).order("due_at",{ascending:true,nullsFirst:false}).order("id").range(a,b)),
     supabase.from("training_courses").select("id,title").eq("active",true).order("created_at"),supabase.from("training_modules").select("id,course_id").order("sort_order"),
     supabase.from("training_enrollments").select("id,course_id,status,due_at").eq("member_id",profile.id),supabase.from("training_evidence").select("enrollment_id,module_id,status").eq("member_id",profile.id),
@@ -58,7 +60,7 @@ export default function FrcWorkPage(){
 
   const myAreas=frcAreas.filter(area=>memberTeams(profile).some(team=>areaMatches(team,area.key)));
   const myArea=myAreas[0];
-  const myProjects=useMemo(()=>projects.filter(project=>project.status!=="completed"&&myAreas.some(area=>areaMatches(project.subteam,area.key))),[projects,myAreas]);
+  const myProjects=useMemo(()=>projects.filter(project=>project.status!=="completed"&&myAreas.some(area=>inTeam(project,area.key))),[projects,myAreas]);
   const myProjectIds=useMemo(()=>new Set(myProjects.map(project=>project.id)),[myProjects]);
   const myWorkspaceTasks=tasks.filter(task=>myProjectIds.has(task.project_id)&&task.status!=="done");
   const assignedCourseIds=new Set(enrollments.map(item=>item.course_id)),assignedModules=modules.filter(item=>assignedCourseIds.has(item.course_id));
@@ -83,7 +85,7 @@ export default function FrcWorkPage(){
       {problem?<button onClick={()=>void loadWork()}>{pick('Could not refresh · Retry','הרענון נכשל · נסו שוב')}</button>:<>
       {managed.size>0&&<div className="sf-actions">{[['mine',pick('Mine','שלי')],['team',pick('Team','צוות')],['blocked',pick('Blocked','חסומות')],['late',pick('Overdue','באיחור')],['free',pick('No owner','ללא אחראי')]].map(([v,l])=><button key={v} aria-pressed={filter===v} onClick={()=>choose(v)}>{l}</button>)}</div>}
       {!shown.length&&<p>{pick('No matching tasks','אין משימות מתאימות')}</p>}
-      {shown.map(t=><article className="sf-row" key={t.id}><div><strong>{t.title}</strong><small>{projects.find(x=>x.id===t.project_id)?.name} · {t.status==='blocked'?pick('Blocked · ','חסום · '):''}{t.due_at?new Date(t.due_at).toLocaleString():pick('No deadline','ללא יעד')}</small></div>
+      {shown.map(t=><article className="sf-row" key={t.id}><div><strong>{t.title}</strong><small>{projects.filter(x=>x.id===t.project_id).map(x=>projectLabel(x,pick)).join('')} · {t.status==='blocked'?pick('Blocked · ','חסום · '):''}{t.due_at?new Date(t.due_at).toLocaleString():pick('No deadline','ללא יעד')}</small></div>
       <button onClick={()=>navigate('/projects?project='+t.project_id+'&task='+t.id)}>{pick('Open task','פתיחת משימה')}</button></article>)}</>}</details>
       <HomeActionInbox mode="work" />
       {(criticalIssues>0||blockedProjects.length>0||blockedTasks.length>0)&&<div className="work-priority-alerts" aria-label={pick('Blockers needing attention','חסמים הדורשים טיפול')}>
@@ -91,7 +93,7 @@ export default function FrcWorkPage(){
         {(blockedProjects.length>0||blockedTasks.length>0)&&<button onClick={()=>setParams({focus:'blockers'})}>{blockedProjects.length+blockedTasks.length} {pick('blocked projects or tasks · Review','פרויקטים או משימות חסומים · לבדיקה')} →</button>}
       </div>}
       <MentorReviewQueue includePlanned/><ProjectChangeImpact/>
-    {showBlockers?<section className="work-blocker-desk" aria-labelledby="blocker-desk-title"><header><div><div className="hub-eyebrow">{pick("Mentor & team-lead focus","מיקוד למנטורים ומובילי צוות")}</div><h2 id="blocker-desk-title">{pick("Team blocker desk","שולחן חסמי הקבוצה")}</h2><p>{pick("Projects and tasks that cannot move forward. Open the exact record to resolve ownership, decisions or dependencies.","פרויקטים ומשימות שאינם יכולים להתקדם. פתחו את הרשומה המדויקת כדי לפתור אחריות, החלטות או תלויות.")}</p></div><button type="button" onClick={()=>setParams({})} aria-label={pick("Close blocker desk","סגירת שולחן החסמים")}>×</button></header>{blockedProjects.length||blockedTasks.length?<div>{blockedProjects.map(project=><button key={`project-${project.id}`} onClick={()=>navigate(`/projects?subteam=${(project.subteam??"").toLowerCase()}&project=${project.id}`)}><span>PROJECT</span><strong>{project.name}</strong><small>{project.subteam??pick("Cross-team","חוצה־צוותים")} · {pick("Blocked project","פרויקט חסום")}</small><b>→</b></button>)}{blockedTasks.map(task=>{const project=projects.find(item=>item.id===task.project_id);return <button key={`task-${task.id}`} onClick={()=>navigate(`/projects?subteam=${(project?.subteam??"").toLowerCase()}&project=${task.project_id}&task=${task.id}`)}><span>TASK</span><strong>{task.title}</strong><small>{project?.name??pick("Team project","פרויקט קבוצתי")}{task.due_at?` · ${new Date(task.due_at).toLocaleDateString()}`:""}</small><b>→</b></button>})}</div>:<div className="work-blocker-clear"><span>✓</span><strong>{pick("No active team blockers","אין חסמי קבוצה פעילים")}</strong><small>{pick("Blocked projects and tasks will collect here automatically.","פרויקטים ומשימות חסומים ייאספו כאן אוטומטית.")}</small></div>}</section>:null}
+    {showBlockers?<section className="work-blocker-desk" aria-labelledby="blocker-desk-title"><header><div><div className="hub-eyebrow">{pick("Mentor & team-lead focus","מיקוד למנטורים ומובילי צוות")}</div><h2 id="blocker-desk-title">{pick("Team blocker desk","שולחן חסמי הקבוצה")}</h2><p>{pick("Projects and tasks that cannot move forward. Open the exact record to resolve ownership, decisions or dependencies.","פרויקטים ומשימות שאינם יכולים להתקדם. פתחו את הרשומה המדויקת כדי לפתור אחריות, החלטות או תלויות.")}</p></div><button type="button" onClick={()=>setParams({})} aria-label={pick("Close blocker desk","סגירת שולחן החסמים")}>×</button></header>{blockedProjects.length||blockedTasks.length?<div>{blockedProjects.map(project=><button key={`project-${project.id}`} onClick={()=>navigate(`/projects?subteam=${(project.subteam??"").toLowerCase()}&project=${project.id}`)}><span>PROJECT</span><strong>{projectLabel(project,pick)}</strong><small>{project.subteam??pick("Cross-team","חוצה־צוותים")} · {pick("Blocked project","פרויקט חסום")}</small><b>→</b></button>)}{blockedTasks.map(task=>{const project=projects.find(item=>item.id===task.project_id);return <button key={`task-${task.id}`} onClick={()=>navigate(`/projects?subteam=${(project?.subteam??"").toLowerCase()}&project=${task.project_id}&task=${task.id}`)}><span>TASK</span><strong>{task.title}</strong><small>{project?projectLabel(project,pick):pick("Team project","פרויקט קבוצתי")}{task.due_at?` · ${new Date(task.due_at).toLocaleDateString()}`:""}</small><b>→</b></button>})}</div>:<div className="work-blocker-clear"><span>✓</span><strong>{pick("No active team blockers","אין חסמי קבוצה פעילים")}</strong><small>{pick("Blocked projects and tasks will collect here automatically.","פרויקטים ומשימות חסומים ייאספו כאן אוטומטית.")}</small></div>}</section>:null}
 
 
     </section>

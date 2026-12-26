@@ -1,4 +1,4 @@
-export type BuildProject = {id:string;name:string;status:string;subteam:string|null;due_at:string|null};
+export type BuildProject = import('./portfolio').Classification & {id:string;name:string;status:string;subteam:string|null;due_at:string|null};
 export type BuildView = 'overview'|'parts'|'work'|'assembly'|'details';
 export function buildView(value:string|null):BuildView {
  return value==='parts'||value==='work'||value==='assembly'||value==='details'?value:'overview';

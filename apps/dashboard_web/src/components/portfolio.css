@@ -1,0 +1,36 @@
+.pf-pane,.pf-row,.pf-fields{display:grid;min-width:0;gap:14px}
+.pf-pane{padding:clamp(12px,2vw,28px);background:white;color:#20162a;border:1px solid #ebdeea;border-radius:20px;grid-template-columns:minmax(0,1fr)}
+.pf-pane h1{font-size:clamp(24px,3vw,34px);margin:0;margin-inline-end:auto}
+.pf-actions,.pf-check{display:flex;align-items:center;flex-wrap:wrap;gap:10px}
+.pf-pane :is(input:not([type=checkbox]),select),.pf-pane button,.pf-actions button,.pf-pane summary,.project-card>details>summary{min-height:44px;font:inherit;max-width:100%;box-sizing:border-box;padding:10px 14px;border-radius:12px;cursor:pointer}
+.pf-pane :is(select,input:not([type=checkbox])){width:100%;min-width:0;background:#fff;border:1px solid #c9bbce;color:#211328}
+.pf-actions>select{flex:1 1 155px;max-width:250px}
+.pf-actions>input{flex:2 1 210px;cursor:text}
+.pf-actions button,.pf-row button{background:#af0069;border:none;color:white;font-weight:700;overflow-wrap:anywhere}
+.pf-pane summary,.project-card>details>summary{background:#fff1f8;color:#930052;font-weight:700}
+.pf-pane details[open] summary{margin-bottom:10px}
+.pf-actions button:disabled{opacity:.55}
+.pf-pane .pf-check input{width:20px;height:20px;accent-color:#ae0065}
+.pf-check{min-height:46px;cursor:pointer}
+.pf-edit,.pf-row{padding:10px 0;border-top:1px solid #eddfeb}
+.pf-fields{grid-template-columns:repeat(auto-fit,minmax(min(225px,100%),1fr));align-items:start}
+.pf-fields label:not(.pf-check){display:grid;gap:6px}
+.pf-row{grid-template-columns:2fr 1fr 1fr 1fr 48px;align-items:center}
+.pf-row>*{min-width:0;overflow-wrap:anywhere}
+.pf-row button.pf-title{background:#faf4f9;text-align:start;color:#23132b;border-inline-start:4px solid #c50078}
+.pf-row button.pf-title:hover{background:#ffe2f3}
+.pf-title b{font-size:1.1rem}
+.pf-row small,.pf-row progress{display:block;width:100%;margin-top:5px;font-weight:400;color:#605369;accent-color:#b50070}
+.pf-row progress{height:9px}
+.pf-row button[aria-pressed]{font-size:20px;padding:6px}
+.pf-row button[aria-pressed=false]{color:#a60060;background:#ffeafa}
+@media(max-width:800px){
+.pf-row{grid-template-columns:minmax(0,1fr) minmax(0,1fr) 46px;gap:8px}
+.pf-title{grid-column:span 2}
+.pf-row button:last-child{grid-column:3;grid-row:1}
+.pf-row>:nth-child(4){grid-column:1/-1}
+.pf-row span:empty{display:none}
+.pf-actions>select{max-width:none;flex-basis:120px}
+.pf-actions button{flex:auto}
+.pf-pane h1{flex-basis:100%}
+}

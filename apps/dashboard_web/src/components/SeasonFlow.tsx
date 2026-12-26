@@ -1,3 +1,4 @@
+import {projectLabel,type Classification} from '../lib/portfolio'
 import {EventResults} from './SeasonEvent'
 import {useEffect,useRef,useState} from 'react'
 import {useAccessControl} from '../lib/accessControl'
@@ -23,14 +24,14 @@ export default function SeasonFlow(props:Base){
  const access=useAccessControl()
  const [params,setParams]=useSearchParams()
  const selected=params.get('flowProject')||''
- const [open,toggle]=useState(!!selected),[projects,set]=useState<(Option & {subteam:string|null})[]>([]),[project,select]=useState(selected),[data,show]=useState<Data>(),[failed,fail]=useState(false)
+ const [open,toggle]=useState(!!selected),[projects,set]=useState<(Option & Classification & {subteam:string|null})[]>([]),[project,select]=useState(selected),[data,show]=useState<Data>(),[failed,fail]=useState(false)
  const token=useRef(0)
  useEffect(()=>{if(selected!==project){show(undefined);select(selected)}},[selected])
  async function load(){
  if(!open)return
  const n=++token.current
  try{
- const list=await pages<Option & {subteam:string|null}>((a,b)=>db.from('team_projects').select('id,title:name,subteam').not('status','in','(completed,archived)').order('name').order('id').range(a,b))
+ const list=await pages<Option & Classification & {subteam:string|null}>((a,b)=>db.from('team_projects').select('id,title:name,subteam,work_season,project_kind,season_primary').eq('work_season',2027).in('project_kind',['robot','prototype']).order('season_primary',{ascending:false}).not('status','in','(completed,archived)').order('name').order('id').range(a,b))
  if(n!==token.current)return
  set(list)
  if(project){
@@ -46,7 +47,8 @@ export default function SeasonFlow(props:Base){
  useProjectRefresh(load)
  return <details className="sf" open={open} onToggle={e=>toggle(e.currentTarget.open)}>
  <summary>{p('Season progress · strategy to robot','מצב העונה · מאסטרטגיה לרובוט')}</summary>
- <label>{p('Choose the existing robot project','בחרו את פרויקט הרובוט הקיים')}<select value={project} onChange={e=>{const q=new URLSearchParams(params);if(e.target.value)q.set('flowProject',e.target.value);else q.delete('flowProject');setParams(q,{replace:true})}}><option value="">{p('Choose project','בחירת פרויקט')}</option>{projects.map(x=><option key={x.id} value={x.id}>{x.title}</option>)}</select></label>
+ <label>{p('Choose the existing robot project','בחרו את פרויקט הרובוט הקיים')}<select value={project} onChange={e=>{const q=new URLSearchParams(params);if(e.target.value)q.set('flowProject',e.target.value);else q.delete('flowProject');setParams(q,{replace:true})}}><option value="">{p('Choose project','בחירת פרויקט')}</option>{projects.map(x=><option key={x.id} value={x.id}>{projectLabel({...x,name:x.title},p)}</option>)}</select></label>
+ {!projects.length&&<Link to="/projects?season=2027&setup=1">{p('Classify a robot or prototype project for 2027','סיווג פרויקט רובוט או אב טיפוס לעונת 2027')}</Link>}
  {failed?<p role="alert">{p('Refresh failed. Check your connection and access.','הרענון נכשל. בדקו חיבור והרשאות.')} <button onClick={()=>void load()}>{p('Retry','ניסיון חוזר')}</button></p>:project&&!data?'…':null}
  {data&&!failed&&<FlowBoard {...props} lead={!failed&&access.can('assign_team_work',projects.find(x=>x.id===project)?.subteam)} project={project} key={project} data={data} save={async(...args)=>{await commitGoal(project,...args);notifyProjectChange();await load()}}/>}
  </details>
