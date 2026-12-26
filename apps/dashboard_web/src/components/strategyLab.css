@@ -15,3 +15,8 @@
 .lab-bar{display:flex;overflow:hidden;border-radius:5px;height:12px}
 .lab-bar i{background:#ad98b7}.lab-bar i:nth-child(2){background:#ff50ac}.lab-bar i:last-child{background:#71daca}
 @media(max-width:680px){.sg .sg-path,.lab .lab-tabs{grid-template-columns:repeat(2,minmax(0,1fr))}.sg .sg-path button{font-size:14px}.sg .sg-controls button{padding:8px}.lab.ko-panel{padding:14px}.lab.ko-panel input{font-size:16px}}
+
+.lab-defense{display:grid;gap:10px;min-width:0;padding:14px;background:#fff5fb;border:1px solid #efc4df;border-radius:16px}
+.lab-defense :is(h4,p){margin:0;line-height:1.5}
+.lab-defense .lab-result{padding:12px}
+.lab-defense .lab-result strong{font-size:1.05rem}

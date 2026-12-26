@@ -259,7 +259,7 @@ export default function SessionGuide({scope,me,lead,ready,practice,game,version,
  {x.members.length>0&&<p><b>{p('Leader','מוביל')} · {name(x.members[0])}</b>{x.members.length>1&&<>　{p('Members','משתתפים')} · {x.members.slice(1).map(name).join(' / ')}</>}</p>}
  <p style={{whiteSpace:'pre-wrap'}}>{x.goal}</p>{x.link&&<Link to={x.link}>{p('Open project task','פתיחת המשימה בפרויקט')}</Link>}
  {(lead||mine.includes(x))&&<Draft mode={stage===3?'finding':'result'} solo={preview} key={storage+x.id} storage={storage+x.id} ready={!pending} label={stage===3?p('Finding · cite rule and page. What must we test?','ממצא · ציינו חוק ועמוד. מה צריך לבדוק?'):p('Conditions, target, measured outcome and evidence link','תנאים, יעד, תוצאה בפועל וקישור לתיעוד')} submit={(s,h)=>write(h?'help':'report',s,x.id,false)}/>}
- {stage===6&&<Measurement lines={lines} source={x.source} target={x.id} version={version} lead={lead} canReport={mine.includes(x)||lead} disabled={!writable} submit={(kind,v)=>write(kind,v,x.id,kind==='model')}/>}
+ {stage===6&&<Measurement practice={practice} lines={lines} source={x.source} target={x.id} version={version} lead={lead} canReport={mine.includes(x)||lead} disabled={!writable} submit={(kind,v)=>write(kind,v,x.id,kind==='model')}/>}
  {notes.filter(n=>n.target===x.id).map(entry)}
  {lead&&stage===6&&review(x.id,true)}</article>)}
  {stage===3&&lead&&<details><summary>{p('Questions for analysis','שאלות לניתוח')} · {openQuestions.length}</summary>{openQuestions.map(entry)}</details>}

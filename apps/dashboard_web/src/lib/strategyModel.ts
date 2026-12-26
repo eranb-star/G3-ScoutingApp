@@ -2,26 +2,26 @@ import {estimate} from './kickoffNight'
 import {drillScore} from './rebuiltDrill'
 
 export const defaults={
- name:'',source:0,ref:'',parent:'',trial:'',seconds:0,delay:0,endTime:0,cycle:0,success:0,units:1,points:0,
+ action:'',accuracyLoss:0,name:'',source:0,ref:'',parent:'',trial:'',seconds:0,delay:0,endTime:0,cycle:0,success:0,units:1,points:0,
  cap:0,auto:0,end:0,endRate:0,reliability:100,penalty:0,
  weight:0,cost:0,days:0,weightLimit:0,budget:0,deadline:0,legal:0,
  mateEnd:0,mate2End:0,oppExtra:0,autoClimbs:0,mates:0,mate2:0,enemy:0,enemy2:0,enemy3:0,allyRate:100,enemyRate:100,
  defense:0,stock:0,playoff:0,level:0,threshold:0,win:0,tie:0,award:0,effort:1
 }
 export type Model=typeof defaults
-export type Metric=Exclude<keyof Model,'name'|'ref'|'parent'|'trial'>
-const ranges:Partial<Record<Metric,number>>={source:3,success:100,reliability:100,endRate:100,allyRate:100,enemyRate:100,level:2,autoClimbs:2,legal:2,playoff:1,effort:5,units:1000,seconds:1000}
+export type Metric=Exclude<keyof Model,'action'|'name'|'ref'|'parent'|'trial'>
+const ranges:Partial<Record<Metric,number>>={accuracyLoss:100,source:3,success:100,reliability:100,endRate:100,allyRate:100,enemyRate:100,level:2,autoClimbs:2,legal:2,playoff:1,effort:5,units:1000,seconds:1000}
 export function valid(a:Model){
  return Object.keys(defaults).every(k=>{
  const v=a[k as keyof Model]
  if(typeof defaults[k as keyof Model]==='string')return typeof v==='string'&&v.length<=(k==='ref'?240:80)
  return typeof v==='number'&&Number.isFinite(v)&&v>=0&&v<=(ranges[k as Metric]??100000)&&
  (!['source','units','cap','level','autoClimbs','legal','playoff','stock','effort'].includes(k)||Number.isInteger(v))
- })&&a.cycle>=0.1&&a.units>=1&&a.effort>=1&&a.seconds>0&&a.delay+a.endTime+a.defense<=a.seconds&&a.seconds>=1&&[a.mates,a.mate2,a.enemy,a.enemy2,a.enemy3].every(Number.isInteger)
+ })&&a.accuracyLoss<=a.success&&a.cycle>=0.1&&a.units>=1&&a.effort>=1&&a.seconds>0&&a.delay+a.endTime+a.defense<=a.seconds&&a.seconds>=1&&[a.mates,a.mate2,a.enemy,a.enemy2,a.enemy3].every(Number.isInteger)
 }
 export function parseModel(text:string):Model|null{
  try{
- const data=JSON.parse(text)
+ const data={action:'',accuracyLoss:0,...JSON.parse(text)}
  if(!data||typeof data!=='object'||!valid(data)||!data.name.trim()||!data.ref.trim())return null
  return Object.fromEntries(Object.keys(defaults).map(k=>[k,data[k]])) as Model
  }catch{return null}
@@ -30,13 +30,18 @@ export function example(i:number):Model{
  return {...defaults,name:['A','B','C'][i],ref:'REBUILT §6.5 · G3 demo',seconds:80,cycle:[10,12,8][i],units:[18,24,12][i],success:[70,85,90][i],points:1,endTime:10,end:20,endRate:80,reliability:[80,95,98][i],mates:50,mate2:30,enemy:55,enemy2:55,enemy3:50,allyRate:90,enemyRate:90,days:[42,36,30][i],deadline:40}
 }
 export const round=(n:number)=>Math.round(n*100)/100
+export const accuracy=(a:Model)=>a.success-a.accuracyLoss
 export function forecast(a:Model){
  const lost=a.delay+a.endTime+a.defense
  const cycles=estimate(a.seconds,a.cycle,a.success,a.points,0,lost,0)?.attempts??0
  const shots=Math.min(cycles*a.units,a.cap||Infinity)
- const drive=shots*a.success/100*a.points
+ const drive=shots*accuracy(a)/100*a.points
  const gross=a.auto+drive+a.end*a.endRate/100
  return {cycles,shots,drive:round(drive),score:round(gross*a.reliability/100-a.penalty),rate:round(drive/Math.max(.1,a.seconds-lost))}
+}
+export function pressureCost(a:Model){
+ const clear=forecast({...a,defense:0,accuracyLoss:0}), defended=forecast(a)
+ return {clear,defended,cycles:clear.cycles-defended.cycles,points:round(clear.score-defended.score)}
 }
 export function improvements(a:Model){
  const base=forecast(a).score
@@ -46,7 +51,7 @@ export function improvements(a:Model){
 export function crossover(a:Model,goal:number){
  const f=forecast(a)
  if(!a.reliability||!a.points||!f.shots)return null
- return Math.max(0,Math.ceil(((goal+a.penalty)*100/a.reliability-a.auto-a.end*a.endRate/100)*10000/(f.shots*a.points)-1e-8)/100)
+ return round(a.accuracyLoss+Math.max(0,Math.ceil(((goal+a.penalty)*100/a.reliability-a.auto-a.end*a.endRate/100)*10000/(f.shots*a.points)-1e-8)/100))
 }
 // Partner slots describe successful units (including auto) when available. Their auto and end scores
 // are excluded. Sample each slot once per match. Shared caps apply before scoring.
@@ -61,7 +66,7 @@ export function simulate(a:Model,practice:boolean){
  for(let i=0;i<n;i++){
  const online=chance(a.reliability)
  let hits=0
- if(online)for(let j=0;j<f.shots;j++)if(chance(a.success))hits++
+ if(online)for(let j=0;j<f.shots;j++)if(chance(accuracy(a)))hits++
  const end=online&&chance(a.endRate)?a.end:0
  const slot=(v:number,p:number)=>chance(p)?v:0
  const one=chance(a.allyRate),two=chance(a.allyRate)

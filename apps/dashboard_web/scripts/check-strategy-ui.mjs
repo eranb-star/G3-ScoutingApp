@@ -8,7 +8,7 @@ for(const live of [false,true])for(const en of [true,false]){
  const ctx=await b.newContext();await ctx.route('**/*',r=>r.request().url().startsWith(url)?r.continue():r.abort())
  const page=await ctx.newPage()
  const errors=[]
- const watch=p=>{p.setDefaultTimeout(5500);p.on('dialog',d=>d.accept());p.on('pageerror',e=>errors.push(e.message))}
+ const watch=p=>{p.setDefaultTimeout(5500);p.setDefaultNavigationTimeout(30000);p.on('dialog',d=>d.accept());p.on('pageerror',e=>errors.push(e.message))}
  watch(page)
  const path=url+'?'+(live?'live&published&':'')+(en?'en':'')
  await page.goto(path)
@@ -33,6 +33,18 @@ for(const live of [false,true])for(const en of [true,false]){
  await student.goto(path+'&student')
  await student.locator('.lab').waitFor()
  for(const p of [page,student]){
+ const lab=p.locator('.lab').first()
+ assert.equal(await lab.getByText(/FUEL per cycle|כדורי FUEL למחזור/).count(),live?0:1)
+ if(live){
+ const action=lab.getByLabel(en?'Scoring action from the manual':'שם פעולת הניקוד מספר החוקים')
+ await action.fill('TEST')
+ assert.match(await lab.innerText(),/TEST/)
+ }else{
+ const drop=lab.getByLabel(en?'Accuracy drop (percentage points)':'ירידה בדיוק (נקודות אחוז)')
+ await drop.fill('15')
+ assert.match(await lab.locator('.lab-defense').innerText(),/55%/)
+ await drop.fill('0')
+ }
  for(const i of [1,2,3,0]){
  await p.locator('.lab-tabs button').nth(i).click()
  const overflow=await p.evaluate(()=>document.documentElement.scrollWidth-innerWidth)
