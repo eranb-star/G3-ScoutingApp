@@ -1,4 +1,13 @@
 import {FlowBoard} from './SeasonFlow'
+import {israelTimeToUtc} from '../lib/attendanceTime'
+function practiceDue(day:string|null,body:string){
+ if(!day)return null
+ const time=body.match(/🕒 [0-9-]+ ([0-9]{2}:[0-9]{2}) \(Israel\)$/)?.[1]
+ try{
+  const instant=israelTimeToUtc(day+'T'+(time||'23:59'))
+  return time?instant:new Date(Date.parse(instant)+59000).toISOString()
+ }catch{return null}
+}
 import {evidence} from '../lib/seasonProject'
 import {drillGoals,rehearsalTag} from '../lib/seasonFlow'
 import PublishedGroups from './PublishedGroups'
@@ -128,7 +137,7 @@ export default function RebuiltDrill(){
  data={{lines,version:undefined,readings:[],reviews:[],pending:[],holds:[],deps:[],events:[],buy:[p('Sample motor · rehearsal','מנוע לדוגמה · תרגול')],basis:'2026',
  scopes:['Intake','Shooter','Climber'].map(id=>({id,title:id})),
  prototypes:tasks.filter(x=>x.body.startsWith('🛠')).map(t=>({id:t.token,title:t.body.split('\n')[0]})),
- tasks:tasks.map(t=>({id:t.token,title:t.body.split('\n')[0],project_id:room.run,due_at:t.deadline?t.deadline+'T23:59:59':null,assignee_id:t.assignees[0],status:related(t,'status')[0]?.body==='3'?'done':'open'})),
+ tasks:tasks.map(t=>({id:t.token,title:t.body.split('\n')[0],project_id:room.run,due_at:practiceDue(t.deadline,t.body),assignee_id:t.assignees[0],status:related(t,'status')[0]?.body==='3'?'done':'open'})),
  requirements:['FUEL','HUB','TOWER'].map(id=>drillGoals(room.rows).map(x=>({...x,evidence:room.rows.flatMap(y=>drillGoals([y]).filter(z=>z.id===x.id).flatMap(z=>evidence(z.content,z.revision)))})).find(x=>x.id===id)||{id,title:id,revision:0,content:{description:id+' · REBUILT',critical:true}})}}
  save={async(r,goal,c,why)=>{
  const revision=r.revision+1

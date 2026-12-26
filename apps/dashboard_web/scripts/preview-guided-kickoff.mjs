@@ -20,15 +20,16 @@ document.documentElement.dir=q.has('en')?'ltr':'rtl'
 if(q.has('flow'))localStorage.qakickoff_log_2027=JSON.stringify([{topic:'scenario',actor:'m',item:'m1',seq:1,revision:1,payload:{guided:'G3.session.1 '+JSON.stringify(['model','',JSON.stringify({...example(0),name:'Test plan',action:'QA',ref:'Manual'}),'QA / 1'])}}])
 createRoot(document.getElementById("root")).render(<BrowserRouter><main className="hub-page season-planning-page"><div className="ko-space">{q.has('flow')?<Flow people={[{id:'m',display_name:'Mentor'}]} milestones={[{id:'ms',title:'Trial'}]} decisions={[{id:'d',title:'Proceed'}]} lead={!q.has('student')}/>:q.has('live')?<Night view={q.get('view')||'game'} decisions={[]} milestones={[]} refreshId={0}/>:<Drill/>}</div></main></BrowserRouter>)`)
 const mock=`export const useAccessControl=()=>({can:()=>!student})
-const q=new URLSearchParams(location.search),student=q.has('student'),id=student?(q.has('captain')?'l':'s'):'m'
-export const useLocalization=()=>({pick:(a,b)=>q.has('en')?a:b}),useMemberAuth=()=>({profile:{id,role:student?'member':'admin'}})
+const q=new URLSearchParams(location.search),student=q.has('student'),id=q.has('leader')?'l':student?(q.has('captain')?'l':'s'):'m'
+export const useLocalization=()=>({pick:(a,b)=>q.has('en')?a:b}),useMemberAuth=()=>({profile:{id,role:q.has('leader')?'team_leader':student?'member':q.has('mentor')?'mentor':'admin'}})
 const directory=[{id:'s',display_name:'Student',role:'member',active:true},{id:'m',display_name:'Lead',role:'mentor',active:true},{id:'l',display_name:'Captain',role:'team_leader',active:true},{id:'a',display_name:'Another',role:'member',active:true},{id:'qa',display_name:'QA Student',role:'member',active:true}]
-export const supabase={rpc:(name,args)=>name==='robot_build_hold_context'?{range:async()=>({data:[]})}:(async()=>{
- if(name==='project_review_context')return {data:[]}
+const fixture=()=>q.has('linked')?JSON.parse(localStorage.linked||'{}'):{}
+export const supabase={rpc:(name,args)=>name==='robot_build_hold_context'?{range:async()=>({data:fixture().holds||[]})}:(async()=>{
+ if(name==='project_review_context')return {data:fixture().reviews||[]}
  if(name==='save_project_engineering_record'){
  const r=JSON.parse(localStorage.testRecord||'null')
  if(student||args.p_record!=='r'||args.p_expected_revision!==(r?.current_revision||1))return {error:true}
- localStorage.testRecord=JSON.stringify({id:'r',title:'Intake',kind:'requirement',project_id:'p',current_revision:args.p_expected_revision+1,project_engineering_revisions:[{revision:args.p_expected_revision+1,content:args.p_content}]})
+ localStorage.testRecord=JSON.stringify({id:'r',title:'Intake',kind:'requirement',project_id:'p',current_revision:args.p_expected_revision+1,project_engineering_revisions:[...(r?.project_engineering_revisions||[]),{revision:args.p_expected_revision+1,content:args.p_content}]})
  return {data:'r'}
  }
  if(name==='edit_kickoff_group'){
@@ -65,8 +66,12 @@ if(q.has('flow')){
  if(t==='project_engineering_records')rows=[JSON.parse(localStorage.testRecord||'null')||{id:'r',title:'Intake',kind:'requirement',project_id:'p',current_revision:1,project_engineering_revisions:[{revision:1,content:{description:'Robot intake',owner_id:'m',allocation:'Intake',acceptance:'Trials',critical:true,method:'test'}}]}]
  if(t==='project_tasks')rows=[{id:'test',title:'Build',project_id:'p',archived:false,status:'blocked',assignee_id:'m'}]
  if(t==='robot_build_subsystems')rows=[{id:'sub',title:'Intake',project_id:'p'}]
+ if(q.has('linked')){
+ if(t==='kickoff_log_2027')rows.push({item:'proto',topic:'prototype',payload:{title:'QA Roller'}})
+ rows=fixture()[t]||rows
+ }
 }
-return {in(){return this},not(){return this},select(){return this},eq(k,v){rows=rows.filter(x=>x[k]===v);return this},neq(){return this},order(){return this},limit(){return {data:rows}},range(){return {data:rows}},then(cb){cb({data:rows})},insert(v){localStorage.setItem(key,JSON.stringify([...rows.filter(r=>r.item!=='demo'),{actor:id,seq:rows.length+1,...v}]));return {error:null}}}}}`
+return {in(k,values){if(q.has('linked'))rows=rows.filter(x=>values.includes(x[k]));return this},or(condition){if(condition!=='is_duplicate.eq.false,is_duplicate.is.null')throw Error(condition);rows=rows.filter(x=>!x.is_duplicate);return this},not(){return this},select(){return this},eq(k,v){rows=rows.filter(x=>x[k]===v);return this},neq(){return this},order(){return this},limit(){return {data:rows}},range(){return {data:rows}},then(cb){cb({data:rows})},insert(v){localStorage.setItem(key,JSON.stringify([...rows.filter(r=>r.item!=='demo'),{actor:id,seq:rows.length+1,...v}]));return {error:null}}}}}`
 const server=await createServer({root,configFile:false,publicDir:path.join(app,'public'),plugins:[{name:'fixture',enforce:'pre',resolveId(id){if(/(?:localization|memberAuth|accessControl|supabase)$/.test(id))return '\0fixture'},load(id){if(id==='\0fixture')return mock}},react()],resolve:{dedupe:['react','react-dom'],alias:{react:path.join(app,'node_modules/react'),'react-dom':path.join(app,'node_modules/react-dom'),'react-router-dom':path.join(app,'node_modules/react-router-dom')}},server:{host:'127.0.0.1',port:Number(process.env.GUIDE_PORT||4297),strictPort:true,fs:{allow:[app,root]}}})
 await server.listen()
 server.printUrls()

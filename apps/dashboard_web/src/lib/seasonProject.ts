@@ -24,14 +24,16 @@ export async function projectFlow(project:string){
  ])
  const reviews:string[]=(review.data||[]).filter((g:{project_id:string;submission?:{status:string;valid_current?:boolean}})=>g.project_id===project&&(!['approved','overridden'].includes(g.submission?.status||'')||g.submission?.valid_current===false)).map((g:{task_id:string})=>g.task_id)
  if(review.error)throw review.error
- const readings:{task:string;value:number;unit:string;asset:string;samples:number;conditions:string}[]=[]
+ const readings:{task:string;requirement:string;revision:number;configuration:string;value:number;unit:string;asset:string;samples:number;conditions:string}[]=[]
  for(const gate of review.data||[]){
  const s=gate.submission
  if(gate.project_id!==project||s?.status!=='approved'||s.valid_current===false)continue
- for(const result of Object.values(s.requirement_results||{}) as {measurement?:Record<string,unknown>}[]){
+ const snapshot=s.engineering_snapshot
+ if(snapshot && (typeof snapshot.id!=='string'||!Number.isInteger(snapshot.revision)))continue
+ for(const result of Object.values(s.requirement_results||{}) as {result?:string;configuration?:string;measurement?:Record<string,unknown>}[]){
  const m=result?.measurement
- if(m?.evidence_class==='physical'&&typeof m.value==='number'&&typeof m.unit==='string'&&typeof m.samples==='number'&&m.samples>=1)
- readings.push({task:gate.task_id,value:m.value,unit:m.unit,asset:String(m.asset||''),samples:m.samples,conditions:String(m.conditions||'')})
+ if(result.result==='passed'&&m?.evidence_class==='physical'&&typeof m.value==='number'&&Number.isFinite(m.value)&&typeof m.unit==='string'&&typeof m.samples==='number'&&Number.isInteger(m.samples)&&m.samples>=1)
+ readings.push({task:gate.task_id,requirement:snapshot?.id||'',revision:snapshot?.revision||0,configuration:result.configuration||'',value:m.value,unit:m.unit,asset:String(m.asset||''),samples:m.samples,conditions:String(m.conditions||'')})
  }
  }
  const requirements:Requirement[]=records.map(r=>{

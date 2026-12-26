@@ -109,11 +109,11 @@ export function FlowBoard({people,milestones,decisions,lead,project,data:d,pract
  {(g.basis!==d.basis||(!practice&&d.version&&model&&!model.x.version.endsWith(' / '+d.version)))&&<strong role="alert">{p('Review changed field rules or CAD before proceeding','בדקו שינויים בחוקים או בשרטוטים לפני המשך')}</strong>}
  {!g.tasks.length&&<p>{p('Link existing work by revising the target','עדכנו את היעד כדי לקשר משימות קיימות')}</p>}
  {check(g.tasks).map(x=><div className="sf-row" key={x.id}><div>{x.task?.title||p('Unavailable task','משימה לא זמינה')} · {owner(x.task?.assignee_id)}
- <small>{d.reviews.includes(x.id)?'':x.blocked?p('Blocked','חסומה'):x.done?p('Task complete','משימה הושלמה'):p('Open','פתוחה')} {x.late&&p('· Overdue','· באיחור')} {x.task?.due_at&&new Date(x.task.due_at).toLocaleString()}</small>
+ <small>{d.reviews.includes(x.id)?'':x.blocked?p('Blocked','חסומה'):x.done?p('Task complete','משימה הושלמה'):p('Open','פתוחה')} {x.late&&p('· Overdue','· באיחור')} {x.task?.due_at&&new Date(x.task.due_at).toLocaleString('en-GB',{timeZone:'Asia/Jerusalem',dateStyle:'short',timeStyle:'short'})}</small>
  {d.reviews.includes(x.id)&&<small>{p('Review pending','ממתינה לביקורת')}</small>}
  {x.waiting.map(id=><small key={id}>{p('Waiting for','ממתינים ל־')} {title(d.tasks,id)}</small>)}</div>
  {!practice&&x.task&&<Link to={taskPath(x.id)}>{p('Open task','פתיחת משימה')}</Link>}</div>)}
- {model&&<Compare readings={d.readings} key={r.revision} goal={g} plan={model} saved={saved} practice={practice}/>}
+ {model&&<Compare readings={d.readings.filter(v=>!v.requirement||(v.requirement===r.id&&v.revision===r.revision))} key={r.revision} goal={g} plan={model} saved={saved} practice={practice}/>}
  </details>
  })}
  <details><summary>{p('Parts to source & competition','רכיבים לרכש ותחרות')}</summary>
@@ -138,8 +138,9 @@ function Compare({goal:g,plan,saved,practice,readings}:{readings:Data['readings'
  }
  return <section><h4>{p('Compare with robot results','השוואה לביצועי הרובוט')}</h4>
  {g.metric!=='custom'&&saved.filter(s=>s.x.control&&s.a.parent===plan.x.id&&s.a.trial).map(s=><p key={s.x.id}>{s.a.name} · {s.a[g.metric as 'cycle']} · {compare(s.a[g.metric as 'cycle'])}</p>)}
- {readings.filter(v=>g.tasks.includes(v.task)).map((v,i)=><div key={i} className="sf-row"><div><b>{p('Approved physical test','בדיקה פיזית מאושרת')} · {v.asset}</b><small>{v.conditions} · {v.samples} {p('trials','ניסיונות')} · {v.value} {v.unit}</small></div>
- {g.unit===v.unit&&<button onClick={()=>set(String(v.value))}>{p('Use this reading','השוואת מדידה זו')}</button>}</div>)}
+ {readings.filter(v=>g.tasks.includes(v.task)).map((v,i)=><div key={i} className="sf-row"><div><b>{p('Approved physical test','בדיקה פיזית מאושרת')} · {v.asset}</b><small>{v.configuration} · {v.conditions} · {v.samples} {p('trials','ניסיונות')} · {v.value} {v.unit}</small>
+ {!v.requirement&&<small>{p('Task only · verify the requirement before comparing','משויך למשימה בלבד · בדקו את הדרישה לפני ההשוואה')}</small>}</div>
+ {v.requirement&&g.unit===v.unit&&<button onClick={()=>set(String(v.value))}>{p('Use this reading','השוואת מדידה זו')}</button>}</div>)}
  <label>{p('Try a measured value · private preview','השוואה פרטית למדידה')} ({g.unit})<input type="number" step="any" min="0" value={actual} onChange={e=>set(e.target.value)}/></label>
  {actual!==''&&Number(actual)>=0&&<strong role="status">{compare(Number(actual))}</strong>}
  <p>{p('Report robot revision, attempts and conditions on the task. Alliance totals are not individual scores.','דווחו במשימה על גרסת הרובוט, מספר הניסיונות ותנאי המדידה. ניקוד הברית אינו ניקוד הרובוט.')}</p>
