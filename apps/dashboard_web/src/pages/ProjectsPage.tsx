@@ -19,7 +19,7 @@ import ProjectChangeImpact from '../components/ProjectChangeImpact';
 import ProjectTaskReview,{type ReviewGate} from "../components/ProjectTaskReview";
 import {useProjectRefresh,notifyProjectChange} from "../lib/projectRefresh";
 import TaskDependencies, {type TaskDependency} from "../components/TaskDependencies";
-import { FormEvent, useEffect, useState } from "react";
+import { FormEvent, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 import { useAdminStatus } from "../lib/useAdminStatus";
 import { useLocalization } from "../lib/localization";
@@ -115,12 +115,26 @@ readBuildPages<Omit<Task,'task_routing'> & {task_routing:Route[]|Route|null;proj
   useEffect(() => { void load(); }, [profile?.id]);
   useEffect(()=>{if(!profile||params.get('assistantDraft')!=='1')return;try{const draft=parseAssistTaskDraft(sessionStorage.getItem(assistDraftKey(profile.id)),profile.id);if(draft){setAssistContext(draft);setTaskTitle(draft.title);setAssistantDraft(true);}}catch{setMessage(pick('Could not read the saved task draft.','לא ניתן לקרוא את טיוטת המשימה.'));}},[profile?.id]);
 
-  useEffect(() => {
-    const projectId=params.get("project");
-    if (!projectId || projects.length===0) return;
-    const taskId=params.get("task");
-    window.setTimeout(()=>document.getElementById(taskId?`task-${taskId}`:`project-${projectId}`)?.scrollIntoView({behavior:"smooth",block:"center"}),80);
-  },[projects.length,params]);
+  // The shell resets the scroll position on navigation. Reveal the target once,
+  // without moving the page underneath a tap that started during loading.
+  const revealPending=useRef(false)
+  useLayoutEffect(()=>{
+    revealPending.current=true
+    const cancel=()=>{revealPending.current=false}
+    const inputs=['pointerdown','touchstart','wheel','keydown']
+    for(const input of inputs)window.addEventListener(input,cancel,{capture:true,passive:true})
+    return ()=>{for(const input of inputs)window.removeEventListener(input,cancel,true)}
+  },[params])
+  useEffect(()=>{
+    const projectId=params.get('project'),taskId=params.get('task')
+    if(!loaded||!projectId||!revealPending.current)return
+    const frame=requestAnimationFrame(()=>{
+      if(!revealPending.current)return
+      revealPending.current=false
+      document.getElementById(taskId?'task-'+taskId:'project-'+projectId)?.scrollIntoView({behavior:'instant',block:'center'})
+    })
+    return ()=>cancelAnimationFrame(frame)
+  },[loaded,params])
 
 
 
