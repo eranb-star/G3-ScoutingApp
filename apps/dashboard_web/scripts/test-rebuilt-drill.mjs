@@ -7,6 +7,12 @@ const read=p=>fs.readFileSync(p,'utf8');
 const source=read('src/lib/rebuiltDrill.ts').replace(/^import .*$/gm,'')
 const {drillGame,drillScore,initialRun}=await import('data:text/javascript;base64,'+Buffer.from(ts.transpileModule("const template=()=>({}),planningReference=()=>({revision:'fixture'});"+source,{compilerOptions:{module:99,target:99}}).outputText).toString('base64'))
 assert.equal(drillGame().slides.length,14)
+for(const lang of ['he','en']){
+ const slides=drillGame().slides
+ for(const term of ['HUB','TOWER','BUMP','BUMPERS','TRENCH','ALLIANCE ZONE'])assert.ok(slides[3][lang].toUpperCase().includes(term),term)
+ for(const term of ['BUMP','16.54','TRENCH','56.52','127.9','DEPOT','OUTPOST'])assert.ok(slides[4][lang].includes(term),term)
+ assert.match(slides[11][lang],/BUMPERS/)
+}
 assert(drillGame().slides.every(x=>x.en&&x.he&&x.ref))
 for(const slide of drillGame().slides)for(const summary of [slide.he,slide.en]){
  const parts=summary.split('\n')

@@ -8,7 +8,7 @@ for(const p of [(a,b)=>a,(a,b)=>b]) for(const practice of [true,false]){
  assert.equal(plan.length,8)
  assert.ok(plan.every(row=>row.length===3&&row.every(Boolean)))
  assert.equal(prompts(p,practice).length,8)
- assert.equal(JSON.stringify(prompts(p,practice)).includes('BUMP'),practice)
+ for(const term of ['BUMP','TRENCH','BUMPERS','TOWER','FUEL'])assert.equal(JSON.stringify(prompts(p,practice)).includes(term),practice)
 }
 const answers=['accuracy','intake','חוק?']
 const response=(kind,a)=>decode('id','student',false,marker+JSON.stringify([kind,firstTarget,JSON.stringify(a),'v']))

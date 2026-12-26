@@ -15,10 +15,10 @@ export function prompts(p:PickText,practice:boolean){
  return [
  [p('Scoring & RP','ניקוד ודירוג'),p('Which actions win points and which earn ranking bonuses?','אילו פעולות נותנות ניקוד ואילו מזכות בבונוס דירוג?'),'§6.5 · HUB / TOWER'],
  [p('Strategy','אסטרטגיה'),p('Which role complements two strong scoring partners?','איזה תפקיד משלים שני שותפים חזקים בניקוד?'),'§6 · FUEL'],
- [p('Movement','תנועה'),p('Compare two routes. What clearance and cycle time do we need?','השוו שני מסלולים. אילו מרווח וזמן מחזור נדרשים?'),'§5 · BUMP / TRENCH'],
- [p('Mechanical','מכניקה'),p('What limits collection and the legal robot envelope?','מה מגביל את האיסוף ואת מעטפת הרובוט המותרת?'),'R101–105'],
+ [p('Movement','תנועה'),practice?p('Compare driving over the BUMP and under the TRENCH. Measure ground clearance at the crest, folded height under the arm and cycle time on both routes.','השוו חציית רמפה (BUMP) לנסיעה מתחת לזרוע (TRENCH). מדדו מרווח גחון בפסגה, גובה רובוט מקופל מתחת לזרוע וזמן מחזור בשני המסלולים.'):p('Compare two routes. What clearance and cycle time do we need?','השוו שני מסלולים. אילו מרווח וזמן מחזור נדרשים?'),'§5 · BUMP / TRENCH'],
+ [p('Mechanical','מכניקה'),practice?p('Can the intake collect FUEL without interfering with the padded BUMPERS? Check the deployed intake against the ROBOT PERIMETER.','האם האיסוף קולט כדורי FUEL בלי להפריע לפגושים המרופדים (BUMPERS)? בדקו כמה הוא בולט מעבר להיקף הרובוט (ROBOT PERIMETER) כשהוא פתוח.'):p('What limits collection and the legal robot envelope?','מה מגביל את האיסוף ואת מעטפת הרובוט המותרת?'),'R101–105 · R401'],
  [p('Auto & code','תוכנה ואוטונומי'),p('What can we do autonomously and how do we detect failure?','מה אפשר לבצע באוטונומי ואיך נזהה כשל?'),'§6 · AUTO'],
- [p('Defense','הגנה'),p('Which contact risks a penalty? Give one legal alternative.','איזה מגע מסכן אותנו בעבירה? הציעו חלופה חוקית.'),'G417–420'],
+ [p('Defense','הגנה'),practice?p('When does blocking become a PIN? Explain when to disengage and how to avoid contact near the opponent’s TOWER in the final 30 seconds.','מתי חסימה הופכת להצמדה (PIN)? הסבירו מתי לשחרר ואיך להימנע ממגע ליד מגדל הטיפוס (TOWER) של היריב ב־30 השניות האחרונות.'):p('Which contact risks a penalty? Give one legal alternative.','איזה מגע מסכן אותנו בעבירה? הציעו חלופה חוקית.'),'G417–420'],
  [p('Electrical','חשמל ואינטגרציה'),p('Which simultaneous actions risk a power drop? How will we test?','אילו פעולות במקביל עלולות לגרום לנפילת מתח? איך נבדוק?'),'ROBOT'],
  [p('Drive & pit','נהגים ופיט'),p('What must drivers see and what must we repair between matches?','מה הנהגים חייבים לראות ומה נצטרך לתקן בין משחקים?'),'DRIVE TEAM']
  ].map(([title,q,ref])=>[title,q+(practice?' · '+ref:'')])
