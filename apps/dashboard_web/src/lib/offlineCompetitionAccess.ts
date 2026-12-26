@@ -31,7 +31,14 @@ export async function prepareBrowserShell() {
   const currentEntry = document.querySelector<HTMLScriptElement>('script[type="module"][src]')?.getAttribute('src');
   if (!currentEntry || !html.includes(currentEntry) || !manifest.files.includes(currentEntry)) throw new Error('App updated; reload while online and prepare again');
   const cache = await caches.open('g3-team-hub-shell-v3');
-  await cache.addAll(manifest.files);
+  const verified=await Promise.all(manifest.files.map(async path=>{
+    if(!/^\/assets\/[a-zA-Z0-9_./-]+$/.test(path)||path.includes('..'))throw new Error('Invalid offline path');
+    const file=await fetch(path,{cache:'no-store'});
+    const type=(file.headers.get('Content-Type')||'').split(';')[0].trim().toLowerCase();
+    if(!file.ok||type==='text/html'||(path.endsWith('.js')&&!/^(application|text)\/(javascript|ecmascript)$/.test(type))||(path.endsWith('.css')&&type!=='text/css'))throw new Error('Offline file unavailable');
+    return {path,file};
+  }));
+  await Promise.all(verified.map(({path,file})=>cache.put(path,file)));
   await cache.put('/index.html', response);
   for (const path of manifest.files) if (!(await cache.match(path))) throw new Error('Offline asset missing');
   // Best effort: browsers may decline persistent storage. Never delete unsent data.
