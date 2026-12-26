@@ -1,3 +1,4 @@
+import {projectRead,useProjectRead} from '../lib/projectReads'
 import {useEffect,useState} from 'react';
 import {Link} from 'react-router-dom';
 import {supabase} from '../supabase';
@@ -5,7 +6,13 @@ import {useLocalization} from '../lib/localization';
 import {useProjectRefresh} from '../lib/projectRefresh';
 export default function ProjectChangeImpact(){
  const {pick}=useLocalization();const[rows,setRows]=useState<{task_id:string;title:string;status:string;href:string}[]>([]),[error,setError]=useState(false);
- async function load(){const r=await supabase.rpc('task_change_impact');setError(!!r.error);if(!r.error)setRows(r.data??[]);}
+ const begin=useProjectRead()
+ async function load(){
+  const signal=await begin(350)
+  if(!signal)return
+  const r=await projectRead(signal,()=>supabase.rpc('task_change_impact'))
+  if(!r||signal.aborted)return
+  setError(!!r.error);if(!r.error)setRows(r.data??[]);}
  useEffect(()=>{void load();},[]);useProjectRefresh(load);
  if(error)return <p role="status">{pick('Upstream status could not be checked. Refresh before progressing work.','לא ניתן לבדוק את מצב המשימות המקדימות. רעננו לפני התקדמות בעבודה.')}</p>;
  const impacted=rows.filter(r=>r.status==='done'||r.status==='in_progress');

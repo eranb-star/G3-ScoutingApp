@@ -1,3 +1,4 @@
+import {projectRead,useProjectRead} from '../lib/projectReads'
 import {normalizeRoute,type Route} from '../lib/teamWork'
 import TeamTransfer from '../components/TeamTransfer'
 import {memberTeams} from '../lib/accessControl'
@@ -79,24 +80,39 @@ const [loaded,ready]=useState(false),[planning,plan]=useState(2027)
   const [dependencies,setDependencies]=useState<TaskDependency[]>([]);
   const [dependenciesLoaded,setDependenciesLoaded]=useState(false);
  useProjectRefresh(()=>load());
-  async function loadDependencies(){try{const r=await supabase.rpc("task_dependency_context",{p_home:false});setDependenciesLoaded(!r.error);setDependencies(r.error?[]:r.data??[]);}catch{setDependenciesLoaded(false);}}
+  const beginLoad=useProjectRead(),beginDependencies=useProjectRead()
+  async function loadDependencies(){
+    const signal=await beginDependencies(120)
+    if(!signal)return
+    try{
+      const r=await projectRead(signal,()=>supabase.rpc("task_dependency_context",{p_home:false}))
+      if(!r||signal.aborted)return
+      setDependenciesLoaded(!r.error)
+      setDependencies(r.error?[]:r.data??[])
+    }catch{if(!signal.aborted)setDependenciesLoaded(false)}
+  }
   const [assistantDraft,setAssistantDraft]=useState(false);
   const [assistContext,setAssistContext]=useState<AssistTaskDraft|null>(null);
 
   async function load() {
+    const signal=await beginLoad()
+    if(!signal)return
     void loadDependencies();
-    void Promise.all([supabase.rpc('scoped_assignee_directory'),supabase.rpc('routing_directory')]).then(([a,b])=>{if(!a.error)setPeople((a.data||[]).map((m:TeamPerson)=>({...m,teams:b.data?.find((x:{id:string})=>x.id===m.id)?.teams||[]})))})
-    const reviewResult=await supabase.rpc("project_review_context",{p_all:true});setReviewsError(!!reviewResult.error);if(!reviewResult.error)setReviews(reviewResult.data??[]);
-try{const [rows,items]=await Promise.all([
+    void Promise.all([supabase.rpc('scoped_assignee_directory'),supabase.rpc('routing_directory')]).then(([a,b])=>{if(!signal.aborted&&!a.error)setPeople((a.data||[]).map((m:TeamPerson)=>({...m,teams:b.data?.find((x:{id:string})=>x.id===m.id)?.teams||[]})))})
+    try{const [reviewResult,rows,items]=await Promise.all([
+      projectRead(signal,()=>supabase.rpc("project_review_context",{p_all:true})),
 readBuildPages<Project>((a,b)=>supabase.from("team_projects").select("id,name,status,due_at,subteam,owner_id,work_season,continuous_work,project_kind,partner_teams,season_primary,classification_rev,follows_project").order("created_at", { ascending:false }).order("id").range(a,b)),
 readBuildPages<Omit<Task,'task_routing'> & {task_routing:Route[]|Route|null;project_task_assist_context:unknown}>((a,b)=>supabase.from("project_tasks").select("id,project_id,title,description,status,due_at,archived,assignee_id,created_by,updated_at,task_routing(lead_team,partners,hours,manual,explicit_team,revision,requested_team),project_task_collaborators(member_id),project_task_assist_context(task_id)").order("created_at").order("id").range(a,b))
     ]);
-setProjects(rows);setTasks(items.map(normalizeRoute));ready(true)
+    if(signal.aborted||!reviewResult)return
+    setReviewsError(!!reviewResult.error)
+    if(!reviewResult.error)setReviews(reviewResult.data??[])
+    setProjects(rows);setTasks(items.map(normalizeRoute));ready(true)
 
 
-    setAssistTaskIds(new Set(items.filter(t=>Array.isArray(t.project_task_assist_context)?t.project_task_assist_context.length>0:!!t.project_task_assist_context).map(t=>t.id)));}catch{setMessage(pick('Could not refresh projects. Retry.','לא ניתן לעדכן את הרשימה. נסו שוב.'))}
+    setAssistTaskIds(new Set(items.filter(t=>Array.isArray(t.project_task_assist_context)?t.project_task_assist_context.length>0:!!t.project_task_assist_context).map(t=>t.id)));}catch{if(!signal.aborted)setMessage(pick('Could not refresh projects. Retry.','לא ניתן לעדכן את הרשימה. נסו שוב.'))}
   }
-  useEffect(() => { void load(); }, []);
+  useEffect(() => { void load(); }, [profile?.id]);
   useEffect(()=>{if(!profile||params.get('assistantDraft')!=='1')return;try{const draft=parseAssistTaskDraft(sessionStorage.getItem(assistDraftKey(profile.id)),profile.id);if(draft){setAssistContext(draft);setTaskTitle(draft.title);setAssistantDraft(true);}}catch{setMessage(pick('Could not read the saved task draft.','לא ניתן לקרוא את טיוטת המשימה.'));}},[profile?.id]);
 
   useEffect(() => {
