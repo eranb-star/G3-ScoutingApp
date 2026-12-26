@@ -1,3 +1,6 @@
+import {FlowBoard} from './SeasonFlow'
+import {evidence} from '../lib/seasonProject'
+import {drillGoals,rehearsalTag} from '../lib/seasonFlow'
 import PublishedGroups from './PublishedGroups'
 import KickoffGroups from './KickoffGroups'
 import SessionGuide from './SessionGuide'
@@ -58,14 +61,14 @@ export default function RebuiltDrill(){
  lock.current=true;writing(true);tell('')
  try{
  const r=await db.from('rebuilt_drill').insert({...data,token:retry.current.token})
- if(r.error){const old=await db.from('rebuilt_drill').select('token').eq('token',retry.current.token).maybeSingle();if(!old.data)throw r.error}
+ if(r.error){const old=await db.from('rebuilt_drill').select('token,body,run_id').eq('token',retry.current.token).maybeSingle();if(!old.data||old.data.body!==data.body||old.data.run_id!==data.run_id)throw r.error}
  retry.current.key='';tell(p('Saved in rehearsal only','נשמר בחזרה בלבד'))
  if(kind==='reset'){location.reload();return true}
  await refresh();return true
  }catch{tell(p('Not confirmed. Check assignment, access and connection.','השמירה לא אושרה. בדקו שיבוץ, הרשאות וחיבור.'));await refresh();return false}
  finally{writing(false);lock.current=false}
  }
- const rows=room?.rows||[],all=(kind:string)=>rows.filter(x=>x.kind===kind),name=(id:string)=>people.find(x=>x.id===id)?.display_name||'—'
+ const rows=(room?.rows||[]).filter(x=>!x.body.startsWith(rehearsalTag)),all=(kind:string)=>rows.filter(x=>x.kind===kind),name=(id:string)=>people.find(x=>x.id===id)?.display_name||'—'
  const lines=rows.flatMap(x=>['decision','plan','result'].includes(x.kind)?decode(x.token,x.actor,x.kind==='decision',x.body):[])
  const history=all('task'),tasks=history.filter(t=>!history.some(n=>n.parent===t.token)),myTasks=tasks.filter(x=>x.assignees.includes(profile?.id||'')),related=(x:Row,k:string)=>all(k).filter(y=>y.parent===x.token)
  const labels:Record<string,string>={task:p('Assignment','שיבוץ'),result:p('Result','תוצאה'),decision:p('Decision','החלטה'),note:p('Finding / question','ממצא או שאלה'),answer:p('Answer','תשובה'),plan:p('Strategy','אסטרטגיה'),priority:p('Priority','עדיפות'),status:p('Progress','מצב'),route:p('Route','מסלול')}
@@ -118,6 +121,24 @@ export default function RebuiltDrill(){
  return <main className="hub-page season-planning-page"><div className="ko-space"><section className="night drill26">
  <header><b>REBUILT 2026 · {p('REHEARSAL ONLY','תרגול בלבד')}</b><Link to="/season-planning?season=2027&view=game">{p('Exit to 2027','יציאה ל־2027')} ↗</Link>
  <small>{p('Separate from real tasks and attendance','נפרד מהמשימות ומהנוכחות האמיתיות')}</small></header>
+ {room&&<details className="sf"><summary>{p('Practice · strategy to robot','תרגול · מאסטרטגיה לרובוט')}</summary>
+ <FlowBoard key={room.run} lead={lead&&!stale&&!err} practice people={people} project={room.run}
+ decisions={all('decision').filter(x=>!x.body.startsWith(marker)).map(x=>({id:x.token,title:x.body.slice(0,90)}))}
+ milestones={[{id:'bench',title:p('Bench test','בדיקת מנגנון')},{id:'robot',title:p('Robot test','בדיקת רובוט')}]}
+ data={{lines,version:undefined,readings:[],reviews:[],pending:[],holds:[],deps:[],events:[],buy:[p('Sample motor · rehearsal','מנוע לדוגמה · תרגול')],basis:'2026',
+ scopes:['Intake','Shooter','Climber'].map(id=>({id,title:id})),
+ prototypes:tasks.filter(x=>x.body.startsWith('🛠')).map(t=>({id:t.token,title:t.body.split('\n')[0]})),
+ tasks:tasks.map(t=>({id:t.token,title:t.body.split('\n')[0],project_id:room.run,due_at:t.deadline?t.deadline+'T23:59:59':null,assignee_id:t.assignees[0],status:related(t,'status')[0]?.body==='3'?'done':'open'})),
+ requirements:['FUEL','HUB','TOWER'].map(id=>drillGoals(room.rows).map(x=>({...x,evidence:room.rows.flatMap(y=>drillGoals([y]).filter(z=>z.id===x.id).flatMap(z=>evidence(z.content,z.revision)))})).find(x=>x.id===id)||{id,title:id,revision:0,content:{description:id+' · REBUILT',critical:true}})}}
+ save={async(r,goal,c,why)=>{
+ const revision=r.revision+1
+ const body=rehearsalTag+JSON.stringify({id:r.id,title:r.title,revision,goal,content:{...r.content,...c},why})
+ const bytes=new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode([room.run,r.id,revision].join('/'))))
+ const id=Array.from(bytes.slice(0,16),v=>v.toString(16).padStart(2,'0')).join('').replace(/^(.{8})(.{4})(.{4})(.{4})(.{12})$/,'$1-$2-$3-$4-$5')
+ if(body.length>3500||!await save('decision',body,r.token||null,[],null,id))throw Error()
+ }}/>
+ <button onClick={()=>switchTo(4)}>{p('My practice tasks','המשימות שלי בחזרה')}</button> {lead&&<button onClick={()=>switchTo(5)}>{p('Record decision','תיעוד החלטה')}</button>}
+ </details>}
  {step!==0&&<button onClick={()=>switchTo(0)}>{p("Back to guided session","חזרה למפגש המודרך")}</button>}
  {(busy||err||!room||msg)&&<div className="night-tools"><span role="status">{err?p('Connection lost. Sharing paused.','אין חיבור. השיתוף מושהה.'):busy||!room?p('Loading…','טוען…'):msg}</span>{err&&<button onClick={()=>void refresh()}>{p('Retry','ניסיון חוזר')}</button>}</div>}
  {step===0&&room&&<SessionGuide practice scope={room.run} me={profile?.id||''} lead={lead} ready={ready} game={game} version={game.revision} people={people} lines={lines}

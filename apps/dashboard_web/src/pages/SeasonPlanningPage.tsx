@@ -1,4 +1,5 @@
 import {lazy,Suspense} from 'react';
+const SeasonFlow=lazy(()=>import('../components/SeasonFlow'));
 const RebuiltDrill=lazy(()=>import('../components/RebuiltDrill'));
 const Night=lazy(()=>import('../components/KickoffNight'));
 import {useSearchParams,Link,useNavigate} from "react-router-dom";
@@ -60,6 +61,7 @@ function Workspace({year,initial}:{year:number;initial:string|null}){const {pick
  return <div className="ko-space">
  {year===2027&&tab==="overview"&&<div className="ko-links"><button onClick={()=>open("game")}>{pick("Open guided kickoff","פתיחת הקיקאוף המודרך")}</button><button onClick={()=>open("rehearsal")}>{pick("Shared rehearsal · REBUILT 2026","חזרה גנרלית משותפת · REBUILT 2026")}</button></div>}
  {tab==="game"?<details><summary>{pick("Season navigation","ניווט בעונה")}</summary>{seasonNav}</details>:seasonNav}
+ {year===2027&&loaded&&!loadError&&["overview","strategy","roadmap","prototypes","decisions"].includes(tab)&&<Suspense fallback="…"><SeasonFlow key={profile?.id} lead={lead} people={people} milestones={milestones} decisions={decisions}/></Suspense>}
  {message&&<p role="status">{message}</p>}
  {loadError&&<p role="alert">{pick("Could not load all planning data. Refresh.","שגיאה בטעינת התכנון. רעננו.")}</p>}
  {["game","manage","prototypes","strategy"].includes(tab)&&<Suspense fallback="…"><Night decisions={decisions} milestones={milestones} key={tab} view={tab} refreshId={refreshId} decide={decide}/></Suspense>}{["game","manage","prototypes"].includes(tab)?null:tab==="kickoff"||tab==="strategy"?<Kickoff key={tab} refreshId={refreshId} strategy={tab==="strategy"} owner={owner} decide={decide} assign={assign}/>:!loaded?(!loadError&&<p role="status">{pick("Loading…","בטעינה…")}</p>):tab==="overview"?
