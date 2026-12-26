@@ -1,4 +1,7 @@
+import {normalizeRoute,type Route} from '../lib/teamWork'
+import {responsible,teamLabel,relevant,type Routed} from '../lib/teamWork'
 import {projectLabel} from '../lib/portfolio'
+import {frcTeams as routingTeams} from "../lib/frcTeams"
 import {inTeam,type Classification} from '../lib/portfolio'
 import {readBuildPages} from '../lib/robotBuildWorkspace'
 import {mine,type Job} from '../lib/seasonFlow'
@@ -43,18 +46,18 @@ function areaMatches(subteam:string|null|undefined,key:string){return teamMatche
 
 export default function FrcWorkPage(){
   const {pick}=useLocalization(),{profile}=useMemberAuth(),navigate=useNavigate(),[params,setParams]=useSearchParams();
-  const [projects,setProjects]=useState<Project[]>([]),[tasks,setTasks]=useState<Task[]>([]),[courses,setCourses]=useState<Course[]>([]),[modules,setModules]=useState<Module[]>([]),[enrollments,setEnrollments]=useState<Enrollment[]>([]),[evidence,setEvidence]=useState<Evidence[]>([]),[issues,setIssues]=useState<Issue[]>([]),[components,setComponents]=useState<Component[]>([]);
+  const [projects,setProjects]=useState<Project[]>([]),[tasks,setTasks]=useState<(Job & Routed)[]>([]),[courses,setCourses]=useState<Course[]>([]),[modules,setModules]=useState<Module[]>([]),[enrollments,setEnrollments]=useState<Enrollment[]>([]),[evidence,setEvidence]=useState<Evidence[]>([]),[issues,setIssues]=useState<Issue[]>([]),[components,setComponents]=useState<Component[]>([]);
 
   const access=useAccessControl()
   const request=useRequestRef(0)
   const [problem,setProblem]=useState(false),[filter,choose]=useState('mine')
   function loadWork(){if(!profile)return;const key=++request.current;return Promise.all([
     readBuildPages<Project>((a,b)=>supabase.from("team_projects").select("id,name,status,subteam,due_at,work_season,continuous_work,partner_teams,project_kind,season_primary").neq("status","archived").order("updated_at",{ascending:false}).order("id").range(a,b)),
-    readBuildPages<Job>((a,b)=>supabase.from("project_tasks").select("id,project_id,title,status,due_at,assignee_id,project_task_collaborators(member_id)").eq("archived",false).order("due_at",{ascending:true,nullsFirst:false}).order("id").range(a,b)),
+    readBuildPages<Job & {task_routing:Route[]|Route|null}>((a,b)=>supabase.from("project_tasks").select("id,project_id,title,status,due_at,assignee_id,task_routing(lead_team,partners,hours,manual,explicit_team,revision,requested_team),project_task_collaborators(member_id)").eq("archived",false).order("due_at",{ascending:true,nullsFirst:false}).order("id").range(a,b)),
     supabase.from("training_courses").select("id,title").eq("active",true).order("created_at"),supabase.from("training_modules").select("id,course_id").order("sort_order"),
     supabase.from("training_enrollments").select("id,course_id,status,due_at").eq("member_id",profile.id),supabase.from("training_evidence").select("enrollment_id,module_id,status").eq("member_id",profile.id),
     supabase.from("robot_issues").select("id,severity,status").eq("archived",false).neq("status","resolved"),supabase.from("robot_components").select("id,name,status,service_interval_days,last_serviced_at").neq("status","retired"),
-  ]).then(([p,t,c,m,n,e,i,r])=>{if(key!==request.current)return;setProblem(false);setProjects(p);setTasks([...new Map(t.map(x=>[x.id,x])).values()]);setCourses((c.data??[]) as Course[]);setModules((m.data??[]) as Module[]);setEnrollments((n.data??[]) as Enrollment[]);setEvidence((e.data??[]) as Evidence[]);setIssues((i.data??[]) as Issue[]);setComponents((r.data??[]) as Component[]);}).catch(()=>{if(request.current===key)setProblem(true)});}
+  ]).then(([p,t,c,m,n,e,i,r])=>{if(key!==request.current)return;setProblem(false);setProjects(p);setTasks([...new Map(t.map(x=>[x.id,normalizeRoute(x)])).values()]);setCourses((c.data??[]) as Course[]);setModules((m.data??[]) as Module[]);setEnrollments((n.data??[]) as Enrollment[]);setEvidence((e.data??[]) as Evidence[]);setIssues((i.data??[]) as Issue[]);setComponents((r.data??[]) as Component[]);}).catch(()=>{if(request.current===key)setProblem(true)});}
   useEffect(()=>{setProjects([]);setTasks([]);choose("mine");void loadWork();return ()=>{request.current++}},[profile?.id]);
   useProjectRefresh(()=>loadWork());
 
@@ -62,7 +65,8 @@ export default function FrcWorkPage(){
   const myArea=myAreas[0];
   const myProjects=useMemo(()=>projects.filter(project=>project.status!=="completed"&&myAreas.some(area=>inTeam(project,area.key))),[projects,myAreas]);
   const myProjectIds=useMemo(()=>new Set(myProjects.map(project=>project.id)),[myProjects]);
-  const myWorkspaceTasks=tasks.filter(task=>myProjectIds.has(task.project_id)&&task.status!=="done");
+  const teamScope=routingTeams.filter(t=>[...memberTeams(profile),...(profile?.leader_subteams||[])].some(v=>teamMatches(v,t))).map(t=>t.key)
+  const myWorkspaceTasks=tasks.filter(task=>task.status!=="done"&&projects.some(x=>x.id===task.project_id&&x.status!=='completed'&&relevant(task,x,teamScope)));
   const assignedCourseIds=new Set(enrollments.map(item=>item.course_id)),assignedModules=modules.filter(item=>assignedCourseIds.has(item.course_id));
   const approvedModules=new Set(evidence.filter(item=>item.status==="approved").map(item=>item.module_id));
   const nextCourse=enrollments.map(item=>({enrollment:item,course:courses.find(course=>course.id===item.course_id)})).filter(item=>item.course&&item.enrollment.status!=="qualified").sort((a,b)=>(a.enrollment.due_at?new Date(a.enrollment.due_at).getTime():Number.MAX_SAFE_INTEGER)-(b.enrollment.due_at?new Date(b.enrollment.due_at).getTime():Number.MAX_SAFE_INTEGER))[0]?.course;
@@ -76,16 +80,17 @@ export default function FrcWorkPage(){
 
   const personal=tasks.filter(t=>t.status!=="done"&&mine(t,profile?.id||'')&&projects.some(x=>x.id===t.project_id&&x.status!=='completed'))
   const managed=new Set(projects.filter(x=>x.status!=='completed'&&access.can('assign_team_work',x.subteam)).map(x=>x.id))
-  const teamTasks=tasks.filter(t=>t.status!=='done'&&managed.has(t.project_id))
-  const shown=filter==='mine'||!managed.size?personal:teamTasks.filter(t=>filter==='team'||(filter==='blocked'?t.status==='blocked':filter==='late'?t.due_at&&Date.parse(t.due_at)<Date.now():!t.assignee_id))
+  const teamTasks=profile?.role==='admin'||profile?.role==='mentor'?tasks.filter(t=>t.status!=='done'&&managed.has(t.project_id)):myWorkspaceTasks
+  const shown=filter==='mine'?personal:teamTasks.filter(t=>filter==='team'||(filter==='blocked'?t.status==='blocked':filter==='late'?t.due_at&&Date.parse(t.due_at)<Date.now():!t.assignee_id))
   return <main className="hub-page work-page work-command-center work-overview">
     <header className="work-command-header work-command-header-compact"><div><div className="hub-eyebrow">G3 6740</div><h1>{pick("Work","עבודה")}</h1><p>{pick("Your priorities and team workspaces.","סדרי העדיפויות ומרחבי העבודה של הצוות.")}</p></div></header>
     <section aria-label={pick('Personal command','מרכז אישי')}>
-      <details className="sf"><summary>{pick('My open tasks','המשימות הפתוחות שלי')} · {problem?'—':personal.length}</summary>
+      <details className="sf" open={personal.length>0}><summary>{pick('My open tasks','המשימות הפתוחות שלי')} · {problem?'—':personal.length}</summary>
       {problem?<button onClick={()=>void loadWork()}>{pick('Could not refresh · Retry','הרענון נכשל · נסו שוב')}</button>:<>
-      {managed.size>0&&<div className="sf-actions">{[['mine',pick('Mine','שלי')],['team',pick('Team','צוות')],['blocked',pick('Blocked','חסומות')],['late',pick('Overdue','באיחור')],['free',pick('No owner','ללא אחראי')]].map(([v,l])=><button key={v} aria-pressed={filter===v} onClick={()=>choose(v)}>{l}</button>)}</div>}
+      {(managed.size>0||teamScope.length>0)&&<div className="sf-actions">{[['mine',pick('Mine','שלי')],['team',pick('Team','צוות')],['blocked',pick('Blocked','חסומות')],['late',pick('Overdue','באיחור')],['free',pick('No owner','ללא אחראי')]].map(([v,l])=><button key={v} aria-pressed={filter===v} onClick={()=>choose(v)}>{l}</button>)}</div>}
+      <button className="hub-button" onClick={()=>navigate("/projects?view=mine&season=all")}>{pick("My projects","הפרויקטים שלי")}</button>
       {!shown.length&&<p>{pick('No matching tasks','אין משימות מתאימות')}</p>}
-      {shown.map(t=><article className="sf-row" key={t.id}><div><strong>{t.title}</strong><small>{projects.filter(x=>x.id===t.project_id).map(x=>projectLabel(x,pick)).join('')} · {t.status==='blocked'?pick('Blocked · ','חסום · '):''}{t.due_at?new Date(t.due_at).toLocaleString():pick('No deadline','ללא יעד')}</small></div>
+      {shown.map(t=><article className="sf-row" key={t.id}><div><strong>{t.title}</strong><small>{projects.filter(x=>x.id===t.project_id).map(x=>projectLabel(x,pick)+' · '+teamLabel(responsible(t,x),pick)).join('')} · {t.status==='blocked'?pick('Blocked · ','חסום · '):''}{t.due_at?new Date(t.due_at).toLocaleString('en-GB',{timeZone:'Asia/Jerusalem',dateStyle:'short',timeStyle:'short'}):pick('No deadline','ללא יעד')}</small></div>
       <button onClick={()=>navigate('/projects?project='+t.project_id+'&task='+t.id)}>{pick('Open task','פתיחת משימה')}</button></article>)}</>}</details>
       <HomeActionInbox mode="work" />
       {(criticalIssues>0||blockedProjects.length>0||blockedTasks.length>0)&&<div className="work-priority-alerts" aria-label={pick('Blockers needing attention','חסמים הדורשים טיפול')}>

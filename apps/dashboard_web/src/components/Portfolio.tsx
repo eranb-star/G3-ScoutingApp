@@ -89,7 +89,7 @@ export default function Portfolio({projects,tasks,people,uid,admin,reload,pendin
  <button onClick={clear}>{p('Clear filters','ניקוי מסננים')}</button></div>
  {!rows.length&&<p>{p('No matches here. Try another season or team.','אין התאמות. נסו עונה או צוות אחרים.')}</p>}
  {[...groups].map(([g,list])=><div key={g}>{g&&<h3>{g} · {list.length}</h3>}{list.map(({x,m,teamName})=><article key={x.id} className="pf-row">
- <button className="pf-title" onClick={()=>open(x.id)}><b>{x.name}</b><small>{yearName(yearKey(x),p)} · {category(x,p)} · {teamName}{x.season_primary?p(' · Primary',' · ראשי'):''}</small></button>
+ <button className="pf-title" onClick={()=>open(x.id)}><b>{x.name}</b><small>{yearName(yearKey(x),p)}{x.project_kind?' · '+category(x,p):''} · {x.partner_teams?.length?p('Shared · '+(x.partner_teams.length+1)+' teams','משותף · '+(x.partner_teams.length+1)+' צוותים'):teamName}{x.season_primary?p(' · Primary',' · ראשי'):''}</small></button>
  <span>{person(x.owner_id)}<small>{x.due_at?.slice(0,10)}</small></span>
  <span>{m.done}/{m.total} · {m.state==='ok'?(x.status==='planning'?p('Planning','בתכנון'):p('Active','פעיל')):labels[m.state]}<progress max={m.total||1} value={m.done}/></span>
  {m.issue&&!archive?<button onClick={()=>open(x.id,m.issue?.id)}>{m.issue.title}</button>:<span/>}

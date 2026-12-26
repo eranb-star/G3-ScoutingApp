@@ -10,8 +10,19 @@ const root=fs.mkdtempSync(path.join(os.tmpdir(),'g3-guided-'))
 const src='/@fs/'+app.replaceAll('\\','/')+'src/'
 fs.writeFileSync(root+'/index.html','<html><meta name="viewport" content="width=device-width,initial-scale=1"><div id="root"></div><script type="module" src="/entry.tsx"></script></html>')
 fs.writeFileSync(root+'/entry.tsx',`import React from 'react';import{createRoot}from'react-dom/client';import{BrowserRouter}from'react-router-dom'
+import TeamDemo from '${src}components/TeamWorkForm.tsx'
+import TeamSummary from '${src}components/TeamSummary.tsx'
 import Portfolio from '${src}components/Portfolio.tsx'
 import {useSearchParams} from 'react-router-dom'
+function TeamFixture(){
+ const project={id:'p',subteam:'mechanical',partner_teams:['software','cad'],status:'planning',project_kind:'robot'}
+ const people=[{id:'s',teams:['software'],display_name:'Software Student'},{id:'c',teams:['cad'],display_name:'CAD Student'},{id:'l',teams:['software'],display_name:'Lead'}]
+ const [rows,update]=React.useState([]),[scope,filterWork]=React.useState('all')
+ return <main className="hub-page projects-page"><div className="hub-card project-card">
+ <TeamSummary project={project} people={people} keys={['mechanical','software','cad']} own={['software']} current={scope} filterWork={filterWork} pending={()=>false} dependencies={[]} tasks={rows} count={rows.length} manage/>
+ <TeamDemo project={project} people={people} allowed={['software']} boss={false} saved={task=>update([task])} close={()=>{}}/>
+ <output>{JSON.stringify(rows)}</output></div></main>
+}
 function List(){
 const [params,set]=useSearchParams()
 const projects=Array.from({length:36},(_,i)=>({id:String(i),name:i===0?'Festival':i===1?'Robot':i===2?'Legacy':'Prototype '+i,work_season:i===0?2026:i===2?null:2027,project_kind:i===0?'event':i===1?'robot':'prototype',subteam:'mechanical',partner_teams:['software'],status:'active'}))
@@ -25,13 +36,17 @@ import '${src}index.css';import '${src}teamHub.css';import '${src}components/kic
 const q=new URLSearchParams(location.search)
 document.documentElement.dir=q.has('en')?'ltr':'rtl'
 if(q.has('flow'))localStorage.qakickoff_log_2027=JSON.stringify([{topic:'scenario',actor:'m',item:'m1',seq:1,revision:1,payload:{guided:'G3.session.1 '+JSON.stringify(['model','',JSON.stringify({...example(0),name:'Test plan',action:'QA',ref:'Manual'}),'QA / 1'])}}])
-createRoot(document.getElementById("root")).render(<BrowserRouter>{q.has("portfolio")?<main className="hub-page projects-page"><List/></main>:<main className="hub-page season-planning-page"><div className="ko-space">{q.has('flow')?<Flow people={[{id:'m',display_name:'Mentor'}]} milestones={[{id:'ms',title:'Trial'}]} decisions={[{id:'d',title:'Proceed'}]} lead={!q.has('student')}/>:q.has('live')?<Night view={q.get('view')||'game'} decisions={[]} milestones={[]} refreshId={0}/>:<Drill/>}</div></main>}</BrowserRouter>)`)
+createRoot(document.getElementById("root")).render(<BrowserRouter>{q.has("teamdemo")?<TeamFixture/>:q.has("portfolio")?<main className="hub-page projects-page"><List/></main>:<main className="hub-page season-planning-page"><div className="ko-space">{q.has('flow')?<Flow people={[{id:'m',display_name:'Mentor'}]} milestones={[{id:'ms',title:'Trial'}]} decisions={[{id:'d',title:'Proceed'}]} lead={!q.has('student')}/>:q.has('live')?<Night view={q.get('view')||'game'} decisions={[]} milestones={[]} refreshId={0}/>:<Drill/>}</div></main>}</BrowserRouter>)`)
 const mock=`export const useAccessControl=()=>({can:()=>!student})
 const q=new URLSearchParams(location.search),student=q.has('student'),id=q.has('leader')?'l':student?(q.has('captain')?'l':'s'):'m'
 export const useLocalization=()=>({pick:(a,b)=>q.has('en')?a:b}),useMemberAuth=()=>({profile:{id,role:q.has('leader')?'team_leader':student?'member':q.has('mentor')?'mentor':'admin'}})
 const directory=[{id:'s',display_name:'Student',role:'member',active:true},{id:'m',display_name:'Lead',role:'mentor',active:true},{id:'l',display_name:'Captain',role:'team_leader',active:true},{id:'a',display_name:'Another',role:'member',active:true},{id:'qa',display_name:'QA Student',role:'member',active:true}]
 const fixture=()=>q.has('linked')?JSON.parse(localStorage.linked||'{}'):{}
 export const supabase={rpc:(name,args)=>name==='robot_build_hold_context'?{range:async()=>({data:fixture().holds||[]})}:(async()=>{
+ if(name==='save_team_work'&&q.has('teamdemo')){
+ const v=args.payload
+ return {data:{id:'t',title:v.title,status:'todo',due_at:v.due,assignee_id:v.owner,task_routing:{lead_team:v.team,partners:v.partners,hours:v.hours},members:v.members}}
+ }
  if(name==='project_review_context')return {data:fixture().reviews||[]}
  if(name==='save_project_engineering_record'){
  const r=JSON.parse(localStorage.testRecord||'null')

@@ -1,0 +1,25 @@
+.tw-form,.tw-summary{grid-column:1/-1;box-sizing:border-box;width:100%;min-width:0;display:grid;grid-template-columns:minmax(0,1fr);gap:12px;background:#fff9fc;color:#27162c;padding:clamp(10px,2vw,22px);border:1px solid #efdbe9;border-radius:16px;margin-block:12px;overflow-wrap:anywhere}
+.tw-form fieldset,.tw-form label:not(.pf-check){min-width:0;border:none;padding:0;display:grid;gap:8px;margin:0}
+.tw-form fieldset{gap:14px}
+.tw-form h3,.tw-summary p{margin:0}
+.tw-form :is(input:not([type=checkbox]),select,textarea),.tw-summary select{box-sizing:border-box;color:#27162c;background:white;border:1px solid #c2aec2;border-radius:10px;min-height:44px;width:100%;min-width:0;padding:9px;font:inherit}
+.tw-form input[type=checkbox]{width:20px;accent-color:#b5006a}
+.tw-form summary,.tw-summary summary{cursor:pointer;color:#910051;padding:12px 0;font-weight:700}
+.tw-form .task-collaborators label{display:flex;align-items:center;min-height:44px}
+.tw-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(210px,100%),1fr));gap:10px;margin-block:12px}
+.tw-grid button{display:grid;gap:6px;text-align:start;background:#fff;border:1px solid #dcbdd2;border-inline-start:4px solid #b90070;border-radius:12px;padding:12px;color:#31152c;cursor:pointer;font:inherit}
+.tw-grid button:hover{background:#ffecf8}
+.tw-summary .pf-actions{margin-block:6px}
+.tw-summary a{color:#980056;font-weight:bold}
+.projects-page .task-row>.pf-actions{grid-column:1/-1;min-width:0}
+.projects-page .pf-actions button:disabled{opacity:.55}
+@media(max-width:620px){.tw-form .pf-fields,.tw-grid{grid-template-columns:minmax(0,1fr)}.tw-summary .pf-actions select{flex:1 1 100%}}
+
+.projects-page .tw-row{grid-column:1/-1;min-width:0;width:100%;display:block}
+.tw-row>summary{color:#980056;font-weight:700;cursor:pointer;padding:10px 0;min-height:44px;overflow-wrap:anywhere}
+.tw-row[open]{display:grid;gap:12px}
+.tw-row .task-owner-editor{flex-wrap:wrap}
+.tw-row select{max-width:100%}
+.projects-page .task-row:has(.tw-row){grid-template-columns:minmax(0,1fr) minmax(160px,auto);overflow-wrap:anywhere}
+.projects-page .task-row:has(.tw-row)>.task-status-editor{grid-column:2;grid-row:1}
+@media(max-width:680px){.projects-page .task-row:has(.tw-row){grid-template-columns:minmax(0,1fr)}.projects-page .task-row:has(.tw-row)>.task-status-editor{grid-column:1;grid-row:auto}}

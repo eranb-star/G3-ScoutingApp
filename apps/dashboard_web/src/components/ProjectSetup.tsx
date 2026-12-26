@@ -33,7 +33,7 @@ export function ProjectSetup({rows,p,admin,years,finish}:{rows:Project[];p:PickT
  const {error}=await supabase.rpc('classify_projects',{changes:changes.map(([id,x])=>({id,classification_rev:x.classification_rev,work_season:x.work_season,continuous_work:x.continuous_work,project_kind:x.project_kind,partner_teams:x.partner_teams,season_primary:x.season_primary}))})
  if(error)throw error
  finish()
- }catch{tell(p('Save unconfirmed. Refresh and check permission, 2027 links and primary conflicts.','השמירה לא אושרה. רעננו ובדקו הרשאות, שיוכים קיימים ל־2027 וכפל פרויקט ראשי.'))}finally{wait(false)}
+ }catch(err){tell((err as Error)?.message?.includes("Reassign open work")?p('Reassign open tasks and classify unlabeled work before removing a team.','לפני הסרת צוות יש להעביר משימות פתוחות ולסווג משימות ללא צוות.'):p('Save unconfirmed. Refresh and check permission, 2027 links and primary conflicts.','השמירה לא אושרה. רעננו ובדקו הרשאות, שיוכים קיימים ל־2027 וכפל פרויקט ראשי.'))}finally{wait(false)}
  }
  return <section className="pf-pane"><h2>{p('Organize projects','סידור פרויקטים')}</h2>
  <p>{p('Select projects to classify. Review changes before saving. Uncheck the previous primary when replacing it.','סמנו פרויקטים, בחרו עונה וסוג ובדקו לפני השמירה. בהחלפת פרויקט ראשי יש להסיר את הסימון מהקודם באותה שמירה.')}</p>
