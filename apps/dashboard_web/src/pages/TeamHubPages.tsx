@@ -418,6 +418,7 @@ export function MorePage({ isAdmin }: { isAdmin: boolean }) {
   const navigate = useNavigate();
   const { t, pick } = useLocalization();
   const rows = [
+    [t("updates"),pick("Messages and notifications","הודעות והתראות"),"/updates"],
     [pick("Team operations","תפעול הקבוצה"), pick("Fundraising, inventory and coordination","גיוס כספים, מלאי ותיאום"), "/team-operations"],
     [t("attendance"), pick("Personal history and verified workshop hours","היסטוריה אישית ושעות סדנה מאומתות"), "/attendance"],
     [pick("Team Media","מדיה קבוצתית"), pick("Robot, CAD, workshop and event gallery","גלריית רובוט, CAD, סדנה ואירועים"), "/media"],

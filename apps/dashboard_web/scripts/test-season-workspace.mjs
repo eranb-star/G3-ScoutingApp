@@ -1,0 +1,20 @@
+import assert from 'node:assert/strict'
+import {schedule,downstream} from '../src/lib/seasonGraph.ts'
+import {checkLayout} from '../src/lib/wiringPlan.ts'
+const jobs=['a','b','c','d'].map(id=>({id,title:id,project_id:id,status:'planned',assignee_id:'x',due_at:'2027-01-15T20:00:00Z'}))
+const edges=['ab','ac','cd','bd','ab'].map(([prerequisite_id,task_id])=>({task_id,prerequisite_id}))
+const plan=Object.fromEntries(jobs.map(j=>[j.id,{days:2,start:'2027-01-09'}]))
+const run=(e=edges,s=plan)=>schedule(jobs,e,s,'2027-01-09',[],{},{b:['2027-01-11']})
+const rows=run()
+assert.equal(rows[3].slack,0)
+assert.equal(rows[0].slack,1) // a may finish on Jan 11 because b is closed that day
+assert.equal(rows[1].slack,0)
+assert.equal(downstream('a',rows).length,3)
+assert.ok(run(edges,{}).every(x=>x.missing))
+assert.ok(run([...edges,{task_id:'a',prerequisite_id:'d'}]).every(x=>x.cycle))
+assert.ok(run([...edges,{task_id:'b',prerequisite_id:'foreign'}])[3].missing)
+assert.ok(run(edges,{...plan,a:{...plan.a,days:4}})[3].late)
+const devices=['a','b'].map(id=>({id,label:id,w:60,h:60,x:0,y:0,can:'2',network:'S',power:true}))
+const issues=checkLayout({devices,width:50,height:100,wires:[],gap:2},x=>x)
+assert.equal(issues.length,6)
+console.log('Graph, delays, missing dependencies, cycles, duplicate CAN, clearance and supply passed')

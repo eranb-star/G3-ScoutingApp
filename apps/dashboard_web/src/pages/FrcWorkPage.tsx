@@ -83,7 +83,7 @@ export default function FrcWorkPage(){
   const teamTasks=profile?.role==='admin'||profile?.role==='mentor'?tasks.filter(t=>t.status!=='done'&&managed.has(t.project_id)):myWorkspaceTasks
   const shown=filter==='mine'?personal:teamTasks.filter(t=>filter==='team'||(filter==='blocked'?t.status==='blocked':filter==='late'?t.due_at&&Date.parse(t.due_at)<Date.now():!t.assignee_id))
   return <main className="hub-page work-page work-command-center work-overview">
-    <header className="work-command-header work-command-header-compact"><div><div className="hub-eyebrow">G3 6740</div><h1>{pick("Work","עבודה")}</h1><p>{pick("Your priorities and team workspaces.","סדרי העדיפויות ומרחבי העבודה של הצוות.")}</p></div></header>
+    <nav className="season-shortcuts"><button onClick={()=>navigate("/workspace")}>{pick("Season plan · Gantt","תוכנית העונה · גאנט")}</button><button onClick={()=>navigate("/season-planning")}>{pick("Kickoff & strategy","קיקאוף ואסטרטגיה")}</button></nav><header className="work-command-header work-command-header-compact"><div><div className="hub-eyebrow">G3 6740</div><h1>{pick("Work","עבודה")}</h1><p>{pick("Your priorities and team workspaces.","סדרי העדיפויות ומרחבי העבודה של הצוות.")}</p></div></header>
     <section aria-label={pick('Personal command','מרכז אישי')}>
       <details className="sf" open={personal.length>0}><summary>{pick('My open tasks','המשימות הפתוחות שלי')} · {problem?'—':personal.length}</summary>
       {problem?<button onClick={()=>void loadWork()}>{pick('Could not refresh · Retry','הרענון נכשל · נסו שוב')}</button>:<>

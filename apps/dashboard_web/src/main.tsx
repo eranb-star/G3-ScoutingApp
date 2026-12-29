@@ -38,6 +38,7 @@ import ProjectsPage from "./pages/ProjectsPage";
 import FestivalPage from "./pages/FestivalPage";
 import RobotBuildFilePage from './pages/RobotBuildFilePage';
 import RobotBuildPage from "./pages/RobotBuildPage";
+const Workspace=lazy(()=>import('./pages/Workspace'));
 const RobotStudioPage=lazy(()=>import('./pages/RobotStudioPage'));
 import UpdatesPage from "./pages/UpdatesPage";
 import FrcWorkPage from "./pages/FrcWorkPage";
@@ -55,6 +56,7 @@ import UnifiedCalendarPage from "./pages/UnifiedCalendarPage";
 import ContextBackBar from "./components/ContextBackBar";
 import { getUnreadUpdateCounts } from "./lib/unreadUpdates";
 import { Capacitor } from "@capacitor/core";
+import "./styles/seasonNav.css";
 import WebPortalShell from "./components/WebPortalShell";
 import PermissionsAdminPage from "./pages/PermissionsAdminPage";
 import FinanceAdminPage from "./pages/FinanceAdminPage";
@@ -775,7 +777,13 @@ function NotificationBell() {
   return <button className="notification-bell" type="button" onClick={() => navigate("/updates?view=inbox")} aria-label={`${unread} unread updates`}><span aria-hidden="true">●</span>{unread > 0 ? <b>{unread > 99 ? "99+" : unread}</b> : null}</button>;
 }
 
+function WebPhoneNav(){
+ const [narrow,set]=useState(()=>window.matchMedia('(max-width:600px)').matches)
+ useEffect(()=>{const media=window.matchMedia('(max-width:600px)');const update=()=>set(media.matches);media.addEventListener('change',update);return()=>media.removeEventListener('change',update)},[])
+ return narrow?<div className="phone-dock"><MobileNav/></div>:null
+}
 function MobileNav() {
+  const {pick}=useLocalization();
   const { t } = useLocalization();
   const { profile } = useMemberAuth();
   const [checkedIn, setCheckedIn] = useState(false);
@@ -787,13 +795,14 @@ function MobileNav() {
     window.addEventListener("g3-attendance-changed", load);
     return () => { void supabase.removeChannel(attendanceChannel); window.removeEventListener("g3-attendance-changed", load); };
   }, [profile?.id]);
+  if(!profile?.active||profile.must_change_password)return null;
   const linkClass = ({ isActive }: { isActive: boolean }) => `mobile-nav-link${isActive ? " is-active" : ""}`;
   return (
     <nav className="mobile-nav" aria-label="Primary navigation">
       <NavLink to="/home" className={linkClass}><span aria-hidden="true">⌂</span><small>{t("home")}</small></NavLink>
       <NavLink to="/work" className={linkClass}><span aria-hidden="true">▦</span><small>{t("work")}</small></NavLink>
       <NavLink to="/check-in" className={({ isActive }) => `${linkClass({ isActive })}${checkedIn ? " is-checked-in" : ""}`}><span className="mobile-check-mark" aria-hidden="true">{checkedIn ? "✓" : "●"}</span><small>{checkedIn ? t("checkOut") : t("checkIn")}</small></NavLink>
-      <NavLink to="/updates" className={linkClass}><span aria-hidden="true">◆</span><small>{t("updates")}</small></NavLink>
+      <NavLink to="/robot-build" className={linkClass}><span aria-hidden="true">⚙</span><small>{pick("Robot","רובוט")}</small></NavLink>
       <NavLink to="/more" className={linkClass}><span aria-hidden="true">•••</span><small>{t("more")}</small></NavLink>
     </nav>
   );
@@ -872,6 +881,7 @@ function AppShell() {
         <Route path="/engineering/cad" element={<MemberGate><CadMentorPage /></MemberGate>} />
         <Route path="/field-twin" element={<MemberGate><LabScreenGate permission="view_field_twin"><FieldTwinPage /></LabScreenGate></MemberGate>} />
         <Route path="/knowledge" element={<MemberGate><KnowledgeWorkspace /></MemberGate>} />
+        <Route path="/workspace" element={<MemberGate><Suspense fallback="…"><Workspace /></Suspense></MemberGate>} />
         <Route path="/season-planning" element={<MemberGate><SeasonPlanningPage /></MemberGate>} />
         <Route path="/admin/members" element={<AdminGate><MembersAdminPage /></AdminGate>} />
         <Route path="/admin" element={<AdminGate><AdminDashboardPage /></AdminGate>} />
@@ -935,7 +945,7 @@ function AppShell() {
       </Routes></Suspense></WorkspaceErrorBoundary>
       {canUseAssist && !isAuthScreen && !isDisplayScreen && location.pathname !== "/assistant" ? nativeApp?<NavLink className="assistant-fab" to={assistantPath} aria-label="Open G3 Assist"><img src="/g3-assistant.png" alt="" /></NavLink>:<button className="assistant-fab web-assistant-trigger" type="button" onClick={()=>{sessionStorage.removeItem("g3-assistant-active-conversation");setWebAssistantOpen(true);}} aria-label="Open G3 Assist"><img src="/g3-assistant.png" alt="" /></button> : null}
       {canUseAssist&&!nativeApp&&webAssistantOpen?<div className="web-assistant-backdrop" role="presentation" onMouseDown={event=>{if(event.target===event.currentTarget){sessionStorage.removeItem("g3-assistant-active-conversation");setWebAssistantOpen(false);}}}><section className="web-assistant-dialog" role="dialog" aria-modal="true" aria-label="G3 Assist"><button className="web-assistant-close" type="button" onClick={()=>{sessionStorage.removeItem("g3-assistant-active-conversation");setWebAssistantOpen(false);}} aria-label="Close G3 Assist">×</button><WorkspaceErrorBoundary><Suspense fallback={<WorkspaceLoading/>}><FrcAssistantPage/></Suspense></WorkspaceErrorBoundary></section></div>:null}
-      {!isAuthScreen && nativeApp ? <MobileNav /> : null}
+      {!isAuthScreen && !isDisplayScreen ? nativeApp ? <MobileNav /> : <WebPhoneNav/> : null}
     </Shell>
   );
 }
