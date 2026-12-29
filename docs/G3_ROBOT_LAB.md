@@ -1,6 +1,16 @@
 # G3 engineering workspace · approved plan and prototype
 
+## One Electronics canvas · local verification
+
+The previous inline handoff still replaced the viewer. Electronics now mounts one Studio session per design. Parts, Add, Wiring, Checks and More share its live model. Wiring includes the diagram and device roles. Only explicitly opening the legacy board loads its editor. More includes Onshape. New designs and drawing selection live above the workspace.
+
+Opening a saved design does not request the writer lease. Enable editing here or Add requests it for permitted editors. A draft stays in this tab. Save version persists it. Team sync retains the existing optional auto-save and editor handoff. Known parts on an unbound drawing can be proposed for explicit confirmation. No implicit change to saved data or MK5i substitution. Verify suggested roles, mounting, terminals and cable lengths physically.
+
+Chrome fixture at 390×844 and 1366×844 with the G3 pack and simulated persistence passed starter, saved and unbound 2026 scenarios. Same canvas identity and viewport height, 2 Limelight 4 units and MK4i, 12 routes, movement, unique channels, restore and revision conflict as alternative. Route, Studio integration, geometry and catalogue suites passed. No production writes or schema changes. Physical phones and actual shared server saves are separate checks.
+
 ## MK4i perimeter routing follow-up
+
+[Production 85a29a5](https://vercel.com/eranbos-projects/g3-scouting-app-5qpe/5ifQ4H84YNbwVMeNYHirdSnjU5bp) Ready with g3-6740.com assigned. [CI passed](https://github.com/eranb-star/G3-ScoutingApp/actions/runs/52581131397). Fresh signed-in sessions through Home → Robot → Electronics, 2027 competition project at 1366×850 and simulated 390×844. Both widths stayed on Electronics. Starter 4/4, Limelight 4 6/6 (1721 → 1701 mm after X+), MK4i 10/10 (3555 → 3535 mm after Y+), second camera 12/12 (4111 mm). Close with draft → Resume restored identical wiring rows, channels and lengths. No project version saved or CAD changed in production. These are planar estimates to the board edge for the motors. Physical phones, cable runs and live shared cloud writes were not tested. Keep the private pack if rolling back. 939b2ba has a known off-board routing issue.
 
 [939b2ba production](https://vercel.com/eranbos-projects/g3-scouting-app-5qpe/9eJWTYYUqu6Xj5x3fB6HnS9raPnt) passed [CI 488](https://github.com/eranb-star/G3-ScoutingApp/actions/runs/52578199860). A live tab-only test from Home → Robot → Electronics loaded the private pack. Moving Limelight 4 updated six paths from 1801 to 1781 mm. Adding a module then revealed a routing stop for off-board motors. No team version was saved.
 
