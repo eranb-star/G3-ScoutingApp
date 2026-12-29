@@ -1,6 +1,22 @@
 # G3 engineering workspace · approved plan and prototype
 
-## Shared Studio wiring · release candidate
+## Shared Studio wiring · production e2cc302
+
+[CI 485](https://github.com/eranb-star/G3-ScoutingApp/actions/runs/52554343233) passed. [Vercel production](https://vercel.com/eranbos-projects/g3-scouting-app-5qpe/6jKF3rcMbe8BqDiqoeaPEXaZT38s) Ready on g3-6740.com. Live [isolated QA design](https://g3-6740.com/robot-build/studio?design=ad64149d-2405-4a1b-87ce-ed1da5aa4668) retained privately at v13. QA Mentor was granted temporary viewer access only. The grant was removed and the QA session ended.
+
+The admin imported griper plate 1.STEP through the production Onshape connector. Both accounts loaded a 228.0 × 171.7 × 4.0 mm envelope. The current revision check matched the pinned snapshot and automatic checks returned 1/1 on both editor sizes. No changes to the source drawing were made. Detection of a deliberately modified upstream revision remains untested.
+
+Three browser tabs, two accounts, desktop 1366 × 850 and mobile 390 × 844. The test used the catalogue VH-109, simplified roboRIO, a labelled dummy PDH envelope, a 3 A input, 25 °C copper, 2 mΩ additional branch contact resistance and 20 mm reserve. Values are planning estimates. The power feed was incomplete so absolute load voltage was unavailable.
+
+| Version and action | Available routes | Total planar mm | Radio estimate mm before reserve | Drop V | Loss W |
+| --- | --- | --- | --- | --- | --- |
+| 9 · radio X 140 mm | 4/4 | 813 | 327 | 0.050 | 0.151 |
+| 10 · desktop moves to X 160 mm | 4/4 | 853 | 347 | 0.053 | 0.159 |
+| 11 · imported plate obstructs routes | 0/4 | unavailable | unavailable | unavailable | unavailable |
+| 12 · clear the plate and reopen | 4/4 | 853 | 347 | 0.053 | 0.159 |
+| 13 · mobile restores X 140 mm | 4/4 | 813 | 327 | 0.050 | 0.151 |
+
+Followers received each tested move without refreshing. QA Mentor could read the measurements with editing disabled. During handover a new tab temporarily remained read-only until the previous lease cleared. The lease lasts 90 seconds and clients retry every 40 seconds. The blocked state displays zero aggregate routed length for zero available paths. Do not treat that as a cut length. Physical mobile testing, connector surveys and electrical sign-off remain separate.
 
 Supersedes the tab-only limitation in Studio. Both standalone demos remain local. In the web Studio, save once, share through the existing Share panel, and enable automatic saving on a clean saved design for this editing session. It saves the entire design after 2.6 seconds of idle time. Apply pending inspector edits first. Wiring data is optional per alternative in the same version as the transforms. Existing role checks, CAD access, single writer lease, request identity, optimistic revision and recovery drafts apply. Viewers can open the overlay. Foreground design tabs check revision every 8 seconds and upon reconnect or becoming visible. An incoming revision cannot replace dirty local work. Explicitly reconcile a conflict before continuing. Historical views never follow the head.
 
