@@ -65,10 +65,12 @@ export default function Electronics(props){
   return ()=>{active=false}
  },[id,retry])
 
+ const [message,notice]=useState('')
  const safety=useRef({})
  const [instance,reset]=useState(0)
  function switchTo(kind,key=''){
-  if(safety.current.blocked)return
+  if(safety.current.blocked){notice(p('Wait for the design to finish loading or saving and try again.','המתינו לסיום הטעינה או השמירה ונסו שוב.'));return}
+  notice('')
   if(safety.current.dirty&&!confirm(p('Switch designs? Your draft stays in this tab.','לעבור לתכנון אחר? הטיוטה נשארת בלשונית הזו.')))return
   select(key);edit(kind);reset(n=>n+1)
  }
@@ -76,6 +78,7 @@ export default function Electronics(props){
  return <div className="ew">
  {rows===false?<p role="alert">{p('Could not load designs','טעינת התכנונים נכשלה')} <button onClick={()=>refresh(retry+1)}>{p('Retry','ניסיון נוסף')}</button></p>:!rows?<p role="status">…</p>:<>
  {missingDesign&&<p role="alert">{p('Requested design unavailable. Check the active design before editing.', 'התכנון המבוקש אינו זמין. בדקו את התכנון הנבחר לפני עריכה.')}</p>}
+ {message&&<p role="status">{message}</p>}
  <div className="ew-bar">
  <select aria-label={p('Project designs','תכנוני הפרויקט')} value={choice} onChange={e=>switchTo('edit',e.target.value)}>
  {!choice&&<option value="" disabled>{activeMode==='auto'?p('G3 · automatic wiring','G3 · חיווט אוטומטי'):activeMode==='kit'?p('G3 starter · sample placement','תבנית G3 · מיקומים לדוגמה'):p('New design','תכנון חדש')}</option>}

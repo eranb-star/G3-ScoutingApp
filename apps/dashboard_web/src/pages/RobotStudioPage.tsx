@@ -255,7 +255,7 @@ export default function RobotStudioPage({inline}:{inline?:Inline}={}){
  {lease&&revision>0&&<details><summary>{pick('Team sync','סנכרון צוות')}</summary>{leaseControl}{teamSync}</details>}
  {!lease&&requested&&teamSync}
  </div>
- {compatible(activeOption(scene))?<HarnessDesk key={id+scene.activeOption} option={activeOption(scene)} editable={editable} modify={modify}/>:<>
+ {compatible(activeOption(scene))?<HarnessDesk scene={scene} assets={assets} pick={pick} key={id+scene.activeOption} option={activeOption(scene)} editable={editable} modify={modify}/>:<>
  <div className="desk-layout">
  <div className="desk-model">{modelCanvas}<button onClick={()=>canvas.current?.fit()}>{pick('Fit','התאמה')}</button></div>
  <section className="desk-side">

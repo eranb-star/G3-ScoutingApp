@@ -3,7 +3,7 @@ import {start} from '../../prototype/auto'
 import {g3Parts} from '../lib/g3Parts'
 
 // Only scenes created from the automatic template own these part mappings.
-function stamp(o){
+export function stamp(o){
  return JSON.stringify(o.parts.map(p=>[p.id,p.assetId,p.parent,p.position,p.rotation,p.shape?Object.entries(p.shape).sort(([a],[b])=>a<b?-1:a>b?1:0):null,p.name,p.hidden]).sort((a,b)=>a[0]<b[0]?-1:a[0]>b[0]?1:0))
 }
 export function compatible(o){
@@ -41,8 +41,14 @@ export function projectHarness(scene,state){
   }
   parts.push(p)
  }
+ if(old?.cadPart){
+  const part=o.parts.find(p=>p.id===old.cadPart)
+  if(!part||!old.state.cadZones?.length)throw Error('Missing CAD reference')
+  parts.push(part)
+  state={...state,cadZones:old.state.cadZones}
+ }
  o.parts=parts
- o.g3Harness={version:1,state,ids,stamp:stamp(o)}
+ o.g3Harness={version:1,state,ids,stamp:stamp(o),...(old?.cadPart?{cadPart:old.cadPart}:{})}
 }
 export function autoStarter(name,project){
  const scene=newScene(name,project)

@@ -49,6 +49,8 @@ export function insert(s,key,pos){
  return {...s,devices:[...list,d],next:s.next+1}
 }
 export function planLab(s){
+ const zones=s.cadZones??[]
+ if(!Array.isArray(zones)||zones.some(z=>!z||![z.x,z.y,z.w,z.h].every(Number.isFinite)||z.w<=0||z.h<=0))throw Error('Invalid CAD keep-out')
  const ds=s.devices
  const by=Object.fromEntries(ds.map(d=>[d.id,d]))
  const faults=ds.flatMap(d=>issue(s,d).map(reason=>({id:d.id,reason})))
@@ -61,7 +63,7 @@ export function planLab(s){
   if(free)assigned[free]=d.id
  }
  const inputs=ds.map(d=>({...d,id:slots.find(k=>assigned[k]===d.id)||d.id}))
- const rows=makePlan(inputs,dims,6,[],null,(d,o,t,l)=>port(s,by[assigned[d.id]||d.id],by[assigned[o.id]||o.id],t,l,o.id).local).map(r=>({...r,a:assigned[r.a]||r.a,b:assigned[r.b]||r.b}))
+ const rows=makePlan(inputs,dims,6,zones,null,(d,o,t,l)=>port(s,by[assigned[d.id]||d.id],by[assigned[o.id]||o.id],t,l,o.id).local).map(r=>({...r,a:assigned[r.a]||r.a,b:assigned[r.b]||r.b}))
  // Count unsatisfied requirements even if no geometric path can be requested.
  function requireLink(a,b,type,reason){
   if(!rows.some(r=>r.a===a&&r.b===b&&r.type===type))rows.push({a,b,type,reason,mm:0})

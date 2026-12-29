@@ -10,7 +10,7 @@ const library={k8out:'מנוע',ll4:'מצלמה',range:'חיישן מרחק',enc
 const pages={parts:'רכיבים',add:'＋ הוספה',wires:'חיווט',checks:'בדיקות'}
 const read=()=>{try{const s=JSON.parse(localStorage.getItem(cache));if(s?.devices?.length&&s.devices.every(d=>Object.hasOwn(names,d.key)))return s}catch{}return start()}
 const name=d=>d.key==='module'?'MK4i · '+d.label:d.parent&&d.key==='k8out'?'Kraken · '+d.label:d.label
-export default function Desk({value,onChange,canEdit=true,initialPart="",initialWire=""}){
+export default function Desk({cadPart,cadObject,value,onChange,canEdit=true,initialPart="",initialWire=""}){
  const [sample,setSample]=useState(()=>value||read()),s=value||sample
  function set(next){if(value)onChange(next);else setSample(next)}
  const [past,back]=useState([]),[future,forward]=useState([])
@@ -45,7 +45,14 @@ export default function Desk({value,onChange,canEdit=true,initialPart="",initial
   else if(original.current){api.current.restore(original.current,false);original.current=null}
   setTarget(e)
  }
- const data=useMemo(()=>renderData(s,id,!target,shown,'all'),[s,id,net,layer,only,target,peer])
+ const data=useMemo(()=>{
+  const view=renderData(s,id,!target,shown,'all')
+  if(cadObject&&cadPart){
+   view.scene.options[0].parts.push({...cadPart,locked:true})
+   view.assets.set(cadPart.assetId,cadObject.clone())
+  }
+  return view
+ },[s,id,net,layer,only,target,peer,cadPart,cadObject])
  const home=(above=false)=>{
   const small=innerWidth<760
   api.current?.restore({camera:above?[0,-.0001,small?1.25:1.24]:(small?[.75,-1.01,1.1]:[.63,-.83,.99]),target:[0,0,.075]},false)
