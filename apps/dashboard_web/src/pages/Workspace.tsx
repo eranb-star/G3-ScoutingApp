@@ -116,7 +116,7 @@ function Board({year}:{year:number}){
  const current=rows.find(r=>r.id===params.get('task'))
  const tabs=[['overview','Overview','סקירה'],['gantt','Gantt','גאנט'],['milestones','Milestones','אבני דרך'],['load','Workload','עומסים'],['risks','Risks','סיכונים'],['systems','Systems','מערכות'],['wiring','Electronics','אלקטרוניקה']]
  const closure=changes.find(c=>c.kind==='closures'&&c.target===id)
- return <main className={timeline?"sw force-chart":"sw"}>
+ return <main data-view={tab} className={timeline?"sw force-chart":"sw"}>
  <header><div><small>G3 / {year}</small><h1>{system?p('Robot engineering','הנדסת הרובוט'):p('Season plan','תוכנית העונה')}</h1></div>
  <select aria-label={p('Season','עונה')} value={year} onChange={e=>setParams({year:e.target.value,tab})}><option>2027</option><option>2026</option></select>
  <button disabled={saving} onClick={update}>↻ {p('Refresh','רענון')}</button></header>
@@ -128,7 +128,7 @@ function Board({year}:{year:number}){
  {year===2026&&<p>{p('2026 history · read only','היסטוריית 2026 · צפייה בלבד')} <Link to='/season-planning?season=2027&view=rehearsal'>{p('Open isolated rehearsal','לחזרה המבודדת')}</Link></p>}{failed&&error}{!data.extended&&<p role="alert">{p('Planning extensions unavailable. Showing source records only.','הרחבות התכנון אינן זמינות. מוצגות רשומות המקור בלבד.')}</p>}
  {notice&&<p role="status">{notice}</p>}
  {id&&!project&&<p role="alert">{p('Project not found in this season. Check season and access.','הפרויקט לא נמצא בעונה הזו. בדקו עונה והרשאות.')}</p>}
- {system?<Suspense fallback="…">{!project?<section><h2>{id?p('Project unavailable for this season','הפרויקט אינו זמין בעונה זו'):p('Which robot are you working on?','על איזה רובוט עובדים?')}</h2><nav>{projects.map(x=><button key={x.id} onClick={()=>go({project:x.id,task:''})}>{x.name} ←</button>)}</nav>{!projects.length&&<Link to="/projects">{p('Projects','פרויקטים')}</Link>}</section>:tab==='systems'?<Systems key={project.id} project={project} edit={engineer} save={save} data={data}/>:<Electronics key={project.id+':'+refresh} project={project} edit={engineer} save={save} data={data}/>}</Suspense>:
+ {system?<Suspense fallback="…">{!project?<section><h2>{id?p('Project unavailable for this season','הפרויקט אינו זמין בעונה זו'):p('Which robot are you working on?','על איזה רובוט עובדים?')}</h2><nav>{projects.map(x=><button key={x.id} onClick={()=>go({project:x.id,task:''})}>{x.name} ←</button>)}</nav>{!projects.length&&<Link to="/projects">{p('Projects','פרויקטים')}</Link>}</section>:tab==='systems'?<Systems rows={rows} key={project.id} project={project} edit={engineer} save={save} data={data}/>:<Electronics key={project.id+':'+refresh} project={project} edit={engineer} save={save} data={data}/>}</Suspense>:
  <>
  {tab==='overview'&&<section className="sw-tools">{[['open',p('Open','פתוחות'),shown.filter(r=>!r.done).length],['late',p('Late','באיחור'),shown.filter(r=>r.late).length],['blocking',p('Blocking','חוסמות'),shown.filter(r=>!r.done&&r.after.size).length],['critical',p('No slack','ללא מרווח'),shown.filter(r=>r.slack<=0).length]].map(([k,label,count])=><button key={k} onClick={()=>go({tab:'gantt',filter:String(k)})}>{label} · {count}</button>)}</section>}
  {tab==='milestones'?<section><Link to={'/season-planning?view=roadmap&season='+year}>{p('Manage season milestones','ניהול אבני הדרך בעונה')}</Link>

@@ -7,7 +7,7 @@ import Desk from '../../prototype/desk'
 import style from '../../prototype/desk.css?inline'
 import {projectHarness} from './harnessScene'
 
-export default function HarnessDesk({option,editable,modify}){
+export default function HarnessDesk({option,editable,modify,initialPart,initialWire}){
  const host=useRef(null),[root,setRoot]=useState(null),[error,fail]=useState(''),[attempt,retry]=useState(0)
  useEffect(()=>{
   let active=true
@@ -26,6 +26,6 @@ export default function HarnessDesk({option,editable,modify}){
  main{height:clamp(610px,calc(100dvh - 112px),950px);padding:0 6px}
  header{padding:4px 0}header strong{display:none}header h1{margin-inline-end:auto}
  @media(max-width:850px){header h1{font-size:15px}main{padding:0 3px}}
- `}</style><Desk value={option.g3Harness.state} canEdit={editable} onChange={next=>{if(editable)modify(s=>projectHarness(s,next))}}/></>,root)}
+ `}</style><Desk initialPart={initialPart} initialWire={initialWire} value={option.g3Harness.state} canEdit={editable} onChange={next=>{if(editable)modify(s=>projectHarness(s,next))}}/></>,root)}
  </>
 }

@@ -1,4 +1,6 @@
-import {useEffect,useState} from 'react'
+import ConnectedSystems from './ConnectedSystems'
+import type {Row} from '../lib/seasonGraph'
+import {useEffect,useState,useRef} from 'react'
 import {Link} from 'react-router-dom'
 import {supabase} from '../supabase'
 import {useLocalization} from '../lib/localization'
@@ -21,7 +23,9 @@ export function validTree(tree:Tree){
  }
  return true
 }
-export default function Systems({project,data,save,edit}:EngineeringProps){
+export default function Systems({project,data,save,edit,rows}:EngineeringProps&{rows:Row[]}){
+ const manager=useRef<HTMLDetailsElement>(null)
+ const openManager=()=>{if(manager.current){manager.current.open=true;manager.current.scrollIntoView({block:'start'})}}
  const {pick:p}=useLocalization(),{can}=useAccessControl(),id=project.id
  const [items,set]=useState<Item[]>([]),[assets,inventory]=useState<Item[]>([]),[records,links]=useState<Item[]>([]),[maps,map]=useState<{task_id:string,subsystem_id:string}[]>([])
  const [selected,choose]=useState(''),[status,state]=useState('loading'),[refresh,update]=useState(0)
@@ -31,7 +35,7 @@ export default function Systems({project,data,save,edit}:EngineeringProps){
  useEffect(()=>{let active=true;state('loading')
  void (async()=>{
  const [systems,parts,engineering]=await Promise.all([
- readBuildPages<Item>((a,b)=>supabase.from('robot_build_subsystems').select('id,name').eq('project_id',id).order('id').range(a,b)),
+ readBuildPages<Item>((a,b)=>supabase.from('robot_build_subsystems').select('id,name,description').eq('project_id',id).order('id').range(a,b)),
  readBuildPages<Item>((a,b)=>supabase.from('robot_components').select('id,name').order('id').range(a,b)),
  readBuildPages<Item>((a,b)=>supabase.from('project_engineering_records').select('id,name:title').eq('project_id',id).order('id').range(a,b))])
  const matches:{task_id:string,subsystem_id:string}[]=[]
@@ -42,10 +46,21 @@ export default function Systems({project,data,save,edit}:EngineeringProps){
  const node=tree[selected]||blank
  const change=(patch:Partial<Node>)=>draft.change({tree:{...tree,[selected]:{...node,...patch}}})
  const title=(i:Item)=>{let v=i.name,parent=tree[i.id]?.parent;const visited=new Set<string>();while(parent&&!visited.has(parent)){visited.add(parent);v=(items.find(a=>a.id===parent)?.name||'?')+' / '+v;parent=tree[parent]?.parent}return v}
- return <section><h2>{project.name}</h2>
+ const canManage=navigator.onLine&&project.work_season===2027&&project.status!=='completed'&&can('assign_team_work',project.subteam)
+ async function saveNode(key:string,patch:object){
+  if(!edit||draft.dirty||!items.some(x=>x.id===key)||revision!==(version?.revision||0))return false
+  const next={...tree,[key]:{...(tree[key]||blank),...patch}}
+  if(!validTree(next)||!await save('structure',id,id,{tree:next},revision))return false
+  draft.saved({tree:next,revision:revision+1})
+  return true
+ }
+ return <section>
+ {status==='ok'&&<ConnectedSystems {...{project,data,items,tree,maps,rows,edit,canManage,openManager,saveNode}} dirty={draft.dirty}/>}
+ <details ref={manager} open={draft.dirty||status!=='ok'}><summary>{p('Manage structure, equipment and assignments','ניהול מבנה, ציוד ושיוך משימות')}</summary>
+ <h2>{project.name}</h2>
  <nav><Link to={'/workspace?tab=wiring&year='+project.work_season+'&project='+id}>{p('3D model & electronics','מודל תלת־ממד ואלקטרוניקה')} ↗</Link><Link to={'/robot-build?project='+id}>{p('Robot build','בניית הרובוט')}</Link></nav>
  <p>{p('Select a system to see equipment and tasks. Use the same systems as Robot Build.','בחרו מערכת כדי לראות ציוד ומשימות. הרשימה משותפת לבניית הרובוט.')}</p>
- <details open={!items.length&&status==='ok'}><summary>{p('Add or edit a system','הוספה או עריכה של מערכת')}</summary><BuildSubsystems projectId={id} editable={navigator.onLine&&project.work_season===2027&&project.status!=='completed'&&can('assign_team_work',project.subteam)}/></details>
+ <details open={canManage}><summary>{p('Add or edit a system','הוספה או עריכה של מערכת')}</summary><BuildSubsystems projectId={id} editable={canManage} onSaved={()=>update(n=>n+1)}/></details>
  <BuildDraftNotice {...draft}/>
  <button onClick={()=>update(n=>n+1)}>↻ {p('Reload systems','טעינת מערכות מחדש')}</button>
  {status!=='ok'?<p role="status">{status==='loading'?'…':p('Cannot load systems','טעינת המערכות נכשלה')}</p>:<>
@@ -59,5 +74,5 @@ export default function Systems({project,data,save,edit}:EngineeringProps){
  {data.jobs.filter(t=>maps.some(m=>m.subsystem_id===selected&&m.task_id===t.id)).map(t=><p key={t.id}><Link to={'/projects?project='+id+'&task='+t.id}>{t.title}</Link></p>)}</>}
  {edit&&draft.dirty&&<button onClick={async()=>{if(validTree(tree)&&await save('structure',id,id,{tree},revision))draft.saved({tree,revision:revision+1})}}>{p('Save hierarchy','שמירת מבנה')}</button>}</>}
 
- <footer><Link to={'/projects?project='+id}>{p('Requirements & decisions','דרישות והחלטות')}</Link></footer></section>
+ <footer><Link to={'/projects?project='+id}>{p('Requirements & decisions','דרישות והחלטות')}</Link></footer></details></section>
 }

@@ -43,7 +43,9 @@ export default function Electronics(props){
  const {project,data}=props,{pick:p}=useLocalization()
  const [rows,list]=useState(null),[choice,select]=useState(''),[retry,refresh]=useState(0)
  const id=project.id,base='/robot-build/studio?electronics=1&year='+project.work_season+'&project='+encodeURIComponent(id)
+ const requested=new URLSearchParams(window.location.search).get('design')
  const [mode,edit]=useState('')
+ const [missingDesign,warn]=useState(false)
  const {profile}=useMemberAuth()
  function hasDraft(kind){
   try{
@@ -58,7 +60,7 @@ export default function Electronics(props){
   let active=true
   list(null)
   readBuildPages((a,z)=>supabase.from('robot_studio_scenes').select('id,name,revision').eq('document->>projectId',id).order('updated_at',{ascending:false}).order('id').range(a,z))
-    .then(items=>{if(active){list(items);select(prev=>items.some(x=>x.id===prev)?prev:items[0]?.id||'')}})
+    .then(items=>{if(active){warn(!!requested&&!items.some(x=>x.id===requested));list(items);select(prev=>items.some(x=>x.id===prev)?prev:items.find(x=>x.id===requested)?.id||items[0]?.id||'')}})
     .catch(()=>{if(active)list(false)})
   return ()=>{active=false}
  },[id,retry])
@@ -73,6 +75,7 @@ export default function Electronics(props){
  const activeMode=mode||(choice?'edit':hasDraft('kit')&&!hasDraft('auto')?'kit':'auto')
  return <div className="ew">
  {rows===false?<p role="alert">{p('Could not load designs','טעינת התכנונים נכשלה')} <button onClick={()=>refresh(retry+1)}>{p('Retry','ניסיון נוסף')}</button></p>:!rows?<p role="status">…</p>:<>
+ {missingDesign&&<p role="alert">{p('Requested design unavailable. Check the active design before editing.', 'התכנון המבוקש אינו זמין. בדקו את התכנון הנבחר לפני עריכה.')}</p>}
  <div className="ew-bar">
  <select aria-label={p('Project designs','תכנוני הפרויקט')} value={choice} onChange={e=>switchTo('edit',e.target.value)}>
  {!choice&&<option value="" disabled>{activeMode==='auto'?p('G3 · automatic wiring','G3 · חיווט אוטומטי'):activeMode==='kit'?p('G3 starter · sample placement','תבנית G3 · מיקומים לדוגמה'):p('New design','תכנון חדש')}</option>}
