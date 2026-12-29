@@ -1,6 +1,12 @@
 # G3 engineering workspace · approved plan and prototype
 
-## Automatic wiring inside Electronics · release candidate
+## Automatic wiring inside Electronics · production verified
+
+[Production 2653bf9](https://vercel.com/eranbos-projects/g3-scouting-app-5qpe/5bQueFvRTLhAAJ5LPnK2FhPeaFpR) Ready and Current on [G3 Electronics](https://g3-6740.com/workspace?tab=wiring&year=2027&project=bad66efd-921e-4f16-bdaf-4e923fd8dd1f). [CI passed](https://github.com/eranb-star/G3-ScoutingApp/actions/runs/52605565813).
+
+Live signed-in browser, 1366 × 844 and 390 × 844 simulated viewport. Created separate G3 · אלקטרוניקה · 12/29/2026, 10:26:27 PM in BIOCORE 2027 prototypes. Started with 41/41 routes (14 CAN, 23 power, 3 Ethernet and 1 signal). Added Kraken X60, CH 13, CAN ID 2, then moved Y from 0 to 10 mm. Power 630 → 620 mm, CAN legs 467 → 418 and 447 → 397 mm. Example copper 12 AWG, 20 A, 25 °C changed 0.134 → 0.132 V and 2.68 → 2.64 W. Saved v1 with 43/43 and 24119 mm. Fresh phone-width tab restored the values and reproduced the inverse and forward movements. Front camera X 35 → 45 mm changed CH 17 from 500 to 490 mm and Ethernet AUX1 from 696 to 706 mm. Saved v2, released editing, reloaded on desktop and confirmed both lengths. This is a test design, not an approved build.
+
+Existing 8:45:11 PM v2 opened without editing. Matched all 28 recorded UI lines for revision, channels, cable lengths and totals before and after, 12 parts, 16/16 and 5788 mm. Historical 2026 Concept Test v23 still had 11 parts. No full database comparison. No physical device or workshop validation. After saving v1 the same tab still displayed a resume-draft label until reload. A reverse move may leave a dirty draft even when displayed lengths match. Use explicit Save version to retain changes across devices.
 
 Robot → Electronics. Empty projects start on G3 automatic wiring. For an existing design choose ＋ G3 חדש · חיווט אוטומטי to start a separate design. Basic board, Onshape, existing versions and 2D paths stay available. Only new automatic options carry g3Harness version 1. Changes use the Studio tab draft, edit lease, revision and save APIs. No migrations. No automatic rewrites. Keep the private signed-in v1 mesh pack. The perimeter rails are schematic and the generic Studio view uses a board envelope. Changes outside the harness editor that invalidate its part mapping fall back to Studio.
 
