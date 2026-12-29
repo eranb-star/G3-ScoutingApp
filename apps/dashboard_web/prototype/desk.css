@@ -56,3 +56,11 @@ header button{font-size:14px;padding:4px 7px;min-width:34px}header .save{font-si
 footer{font-size:11px;padding:4px 0}
 }
 @media(max-height:510px) and (min-width:620px){.work{grid-template-columns:minmax(0,1fr) 295px;grid-template-rows:100%}footer{display:none}.layers{flex-wrap:nowrap}.layers button{padding:2px;font-size:11px}}
+
+.survey{overflow-wrap:anywhere}.socket,.survey details{margin:9px 0;padding:12px;border:1px solid #dde3eb;border-radius:12px}
+.socket{background:#f4f7fa}.socket small{display:block;margin:6px 0}.survey summary{cursor:pointer;font-weight:bold;padding:12px 0}
+.survey input,.survey textarea,.socket button{width:100%;margin:6px 0;min-width:0}.survey textarea{min-height:90px;font-size:16px}
+.coord{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px}.coord input{padding:4px}
+button.toast{pointer-events:auto;background:#812054;color:white;z-index:5}
+
+.survey select{display:block;width:100%;font:inherit;padding:8px;min-height:44px;border:1px solid #bbc6d2;border-radius:9px;background:white;color:inherit;margin:6px 0}

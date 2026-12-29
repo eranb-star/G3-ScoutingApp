@@ -4,7 +4,7 @@ const xy=i=>[(i%N-64)*step,(Math.floor(i/N)-64)*step]
 const index=(x,y)=>Math.round(x/step)+64+(Math.round(y/step)+64)*N
 export const kinds={feed:'הספק ראשי',negative:'חזרת מצבר',power:'חלוקת חשמל',can:'CAN',signal:'תקשורת וחיווי'}
 export const colors={feed:'#ff9a52',negative:'#b6a6ff',power:'#ff526c',can:'#4ee6be',signal:'#59bcff'}
-export function makePlan(devices,dims,margin=6,zones=[],deck=null){
+export function makePlan(devices,dims,margin=6,zones=[],deck=null,connector=null){
  const byId=Object.fromEntries(devices.map(d=>[d.id,d]))
  const boxes=devices.filter(d=>d.panel).map(d=>{const [w,h]=d.bounds||dims(d);return {...d,w:w/2,h:h/2}})
  const blocked=new Uint8Array(size),usage=new Uint8Array(size),edges=new Uint8Array(size)
@@ -44,7 +44,12 @@ export function makePlan(devices,dims,margin=6,zones=[],deck=null){
   const [w,h]=!d.boxAligned&&d.angle%180?[box.h,box.w]:[box.w,box.h]
   const r=(d.boxAligned?0:d.angle)*Math.PI/180,cos=Math.round(Math.cos(r)),sin=Math.round(Math.sin(r))
   let x=0,y=0
-  if(d.id==='pdh'){
+  const port=connector?.(d,other,type,lane)
+  if(port){
+   const [u,v]=port
+   if(w-Math.abs(u)<h-Math.abs(v)){x=Math.sign(u||1)*w;y=Math.max(-h+1,Math.min(h-1,v))}
+   else{y=Math.sign(v||1)*h;x=Math.max(-w+1,Math.min(w-1,u))}
+  }else if(d.id==='pdh'){
    if(type==='power'){x=((other.ch%10)-4.5)*Math.min(19,w/5);y=other.ch<10?-h:h}
    else{x=type==='can'?w:-w;y=type==='negative'?Math.min(h,12):0}
   }else{

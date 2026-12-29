@@ -1,3 +1,4 @@
+import {port,detail,crossings} from './harness'
 import {seed,groups,checks,sizes,dims,powered,wantsCAN,names,corners} from './model'
 import {makePlan} from '../src/wiring/routes.mjs'
 
@@ -7,6 +8,7 @@ const firstFree=(used,n,offset=0)=>Array.from({length:n},(_,i)=>i+offset).find(i
 export function start(){
  const s=seed()
  for(const d of s.devices){
+  if(['rio','radio','vrm'].includes(d.id))d.ch={rio:20,radio:21,vrm:22}[d.id]
   if(d.id==='DFL')Object.assign(d,{can:12,ch:2})
   if(d.id==='bat')d.label='PS-12180FR'
   if(d.id==='radio')d.label='VH-109'
@@ -26,7 +28,7 @@ export const editable=d=>d&&(d.panel||d.extra)&&!d.parent
 export function issue(s,d){
  if(!d)return []
  // The lab assigns LAN ports separately and reports missing links in the cable list.
- const errors=checks(s,d).filter(e=>!e.includes('טרם נקבע חיבור רשת')&&!e.startsWith('חסר ערוץ הזנה')&&!e.startsWith('חסר מזהה CAN'))
+ const errors=checks(s,d,22).filter(e=>!e.includes('טרם נקבע חיבור רשת')&&!e.startsWith('חסר ערוץ הזנה')&&!e.startsWith('חסר מזהה CAN'))
  if(d.extra&&!d.panel&&s.devices.some(o=>o.id!==d.id&&!o.panel&&o.key!=='frame'&&o.key!=='module'&&Math.abs(o.x-d.x)<(dims(o)[0]+dims(d)[0])/2&&Math.abs(o.y-d.y)<(dims(o)[1]+dims(d)[1])/2&&Math.abs(o.z-d.z)<(sizes[o.key][2]+sizes[d.key][2])/2))errors.push('המיקום חופף לרכיב אחר')
  return errors
 }
@@ -58,7 +60,7 @@ export function planLab(s){
   if(free)assigned[free]=d.id
  }
  const inputs=ds.map(d=>({...d,id:slots.find(k=>assigned[k]===d.id)||d.id}))
- const rows=makePlan(inputs,dims).map(r=>({...r,a:assigned[r.a]||r.a,b:assigned[r.b]||r.b}))
+ const rows=makePlan(inputs,dims,6,[],null,(d,o,t,l)=>port(s,by[assigned[d.id]||d.id],by[assigned[o.id]||o.id],t,l,o.id).local).map(r=>({...r,a:assigned[r.a]||r.a,b:assigned[r.b]||r.b}))
  // Count unsatisfied requirements even if no geometric path can be requested.
  function requireLink(a,b,type,reason){
   if(!rows.some(r=>r.a===a&&r.b===b&&r.type===type))rows.push({a,b,type,reason,mm:0})
@@ -71,13 +73,17 @@ export function planLab(s){
   if(d.key==='ll4')requireLink('radio',d.id,'signal','אין יציאת רשת פנויה. נדרש מתג תואם או שינוי בתכנון.')
   if(['bus','limit'].includes(d.key))requireLink('rio',d.id,'signal','חסר חיבור לבקר')
  }
+ const bat=rows.find(r=>r.a==='bat')
+ if(bat)rows.push({...bat,type:'return'})
  for(const r of rows){
   const d=by[r.b],slot=slots.indexOf(slots.find(k=>assigned[k]===r.b))
   r.layer=r.type==='can'?'can':r.type!=='signal'?'power':d?.key==='ll4'||r.b==='radio'?'lan':'aux'
-  r.tag=r.type==='power'?(d?.ch==null?'PDH':'CH '+d.ch):r.layer==='lan'?(r.b==='radio'?'RIO':slot<0?'Ethernet':'AUX'+(slot+1)):r.layer==='aux'?(d?.key==='bus'?'USB':d?.key==='limit'?'DIO '+d.dio:'RSL'):r.type==='can'?'CAN '+(d?.can??'?'):r.type==='negative'?'−':'+'
+  r.tag=r.type==='power'?(d?.ch==null?'PDH':'CH '+d.ch):r.layer==='lan'?(r.b==='radio'?'RIO':slot<0?'Ethernet':'AUX'+(slot+1)):r.layer==='aux'?(d?.key==='bus'?'USB':d?.key==='limit'?'DIO '+d.dio:'RSL'):r.type==='can'?'CAN '+(d?.can??'?'):['negative','return'].includes(r.type)?'−':'+'
   r.uid=r.type+'|'+r.a+'|'+r.b
   r.tint=paint[r.layer]
+  detail(s,r,by[r.a],d,slots[slot])
   if(!r.points)faults.push({id:r.b,reason:r.reason})
  }
+ crossings(rows,s,by)
  return {rows,faults,by}
 }

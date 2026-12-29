@@ -1,3 +1,4 @@
+import {Survey,report} from './Survey'
 import React,{useState,useEffect,useMemo,useRef} from 'react'
 import {createRoot} from 'react-dom/client'
 import Studio from '../src/components/RobotStudioCanvas'
@@ -21,8 +22,15 @@ function App(){
  const part=by[id],wire=rows.find(r=>r.uid===net)
  const members=s.devices.filter(x=>x.parent===id)
  const attached=r=>[r.a,r.b].some(k=>k===id||by[k]?.parent===id)
- const shown=rows.filter(r=>wire?r.uid===wire.uid:(layer==='all'||layer===r.layer)&&(!only||!part||attached(r)))
- const data=useMemo(()=>renderData(s,id,true,shown,'all'),[s,id,net,layer,only])
+ const [target,setTarget]=useState(null),[peer,compare]=useState(null)
+ const shown=rows.filter(r=>wire?r.uid===wire.uid||r.uid===peer&&wire.nearby?.includes(peer):(layer==='all'||layer===r.layer)&&(!only||!part||attached(r)))
+ const original=useRef(null)
+ function aim(e){
+  if(e){say('');if(!target)original.current=api.current.capture();api.current.focus(e.id)}
+  else if(original.current){api.current.restore(original.current,false);original.current=null}
+  setTarget(e)
+ }
+ const data=useMemo(()=>renderData(s,id,!target,shown,'all'),[s,id,net,layer,only,target,peer])
  const home=(above=false)=>{
   const small=innerWidth<760
   api.current?.restore({camera:above?[0,-.0001,small?1.25:1.24]:(small?[.75,-1.01,1.1]:[.63,-.83,.99]),target:[0,0,.075]},false)
@@ -32,9 +40,10 @@ function App(){
  useEffect(()=>{try{localStorage.setItem(cache,JSON.stringify(s));status(true)}catch{status(false)}},[s])
  useEffect(()=>{if(rail.current)rail.current.scrollTop=0},[tab,id,net])
  const note=t=>{say(t);clearTimeout(timer.current);timer.current=setTimeout(()=>say(''),3600)}
- const clear=()=>{select('');move(false);highlight('');isolate(false);filter('all');query('')}
+ const clear=()=>{compare(null);aim(null);select('');move(false);highlight('');isolate(false);filter('all');query('')}
  function navigate(k){clear();page(k)}
  function pick(k){
+  compare(null)
   if(k.includes('|')){highlight(k);page('wires');move(false);return}
   if(!by[k])return
   clear();select(k);page('parts');isolate(true)
@@ -61,7 +70,7 @@ function App(){
   commit(next);navigate('parts');select(d.id);isolate(true)
   note(pos?'הרכיב הונח במקום פנוי סמוך':'הרכיב נוסף · החיבורים חושבו מחדש')
  }
- const chooseLayer=k=>{filter(k);highlight('');isolate(false);move(false);if(tab!=='add')page('wires')}
+ const chooseLayer=k=>{compare(null);aim(null);filter(k);highlight('');isolate(false);move(false);if(tab!=='add')page('wires')}
  const lines=shown.filter(n=>n.points)
  const total=lines.reduce((a,n)=>a+n.mm,0)
  const cable=r=><button className="cable" key={r.uid} aria-pressed={net===r.uid} onClick={()=>pick(r.uid)}>
@@ -81,16 +90,22 @@ function App(){
  <div className="stage">
  <div className="layers">{Object.entries(layers).map(([k,t])=><button key={k} aria-pressed={!wire&&!only&&layer===k} onClick={()=>chooseLayer(k)}>{paint[k]&&<i style={{background:paint[k]}}/>}{t}</button>)}</div>
  <div className="robot" dir="ltr">
- <Studio ref={api} {...data} selected={moving?id:''} onSelect={pick}
+ <Studio ref={api} {...data} selected={target?.id||(moving?id:'')} onSelect={pick}
+ onSurface={target?(key,point)=>{
+ if(key!==target.id){note('לחצו על הרכיב המודגש');return}
+ commit({...s,ports:{...s.ports,[target.key]:{local:point.map(x=>Math.round(x*100000)/100),source:'סימון במודל'}}})
+ aim(null);note('הנקודה נשמרה ברכיב. בדקו את המסלול')
+ }:undefined}
  onTransform={(k,p)=>{if(moving&&k===id)update({x:Math.round(p[0]*1000),y:Math.round(p[1]*1000)})}}
  onDrop={(key,pos)=>add(key,pos.map(x=>x*1000))} mode="translate" space="world" snap={.005} present={!moving&&tab!=='add'} motion={0} isolated={false}/>
  <div className="views"><button aria-pressed={!top} onClick={()=>home()}>3D</button><button aria-pressed={top} onClick={()=>home(true)}>מבט על</button></div>
+ {target&&!msg&&<button className="toast" onClick={()=>aim(null)}>לחצו על יציאת הכבל · ביטול</button>}
  {msg&&<div className="toast" dir="rtl" role="status">{msg}</div>}
  </div>
  <div className="metric">
- <span>{wire?'מקטע נבחר':only&&part?'חיבורי הרכיב':layer==='none'?'החיווט מוסתר':'חיווט מוצע'} <b dir="ltr">{lines.length} / {shown.length}</b></span>
- <span>אומדן על הלוח <b dir="ltr">{total} mm</b></span>
- {(wire||only||layer!=='all')&&<button onClick={()=>{highlight('');isolate(false);filter('all')}}>הצגת הכול</button>}
+ <span>{wire?shown.length>1?'השוואת כבלים':'מקטע נבחר':only&&part?'חיבורי הרכיב':layer==='none'?'החיווט מוסתר':'חיווט מוצע'} <b dir="ltr">{lines.length} / {shown.length}</b></span>
+ <span>אומדן תלת־ממדי <b dir="ltr">{total} mm</b></span>
+ {(wire||only||layer!=='all')&&<button onClick={()=>{aim(null);highlight('');isolate(false);filter('all')}}>הצגת הכול</button>}
  </div>
  </div>
  <aside>
@@ -135,7 +150,12 @@ function App(){
  {wire?<><button className="back" onClick={()=>navigate('wires')}>→ כל החיבורים</button>
  <h2>{layers[wire.layer]} · <bdi>{wire.tag}</bdi></h2>
  {row(by[wire.a])}{row(by[wire.b])}
- <p className={wire.reason?'warning':''}>{wire.reason||'אורך המסלול על הלוח בלבד · '+wire.mm+' מ״מ. מדדו את ההמשך למחברים ואת מרווח התנועה לפני חיתוך.'}</p>
+ {wire.reason&&<p className="warning">{wire.reason}</p>}
+ {wire.nearby&&<details className="survey" key={wire.uid+'compare'}><summary>בדיקת קרבה ל־{wire.nearby.length} כבלים במודל</summary>
+ <p>לחצו על כבל נוסף להצגת שניהם. לחיצה חוזרת מסתירה אותו.</p>
+ {rows.filter(r=>wire.nearby.includes(r.uid)).map(r=><button className="cable" key={r.uid} aria-pressed={peer===r.uid} onClick={()=>compare(peer===r.uid?null:r.uid)}><i style={{background:r.tint}}/><span>{name(by[r.a])} ↔ {name(by[r.b])}</span><bdi>{r.tag}</bdi></button>)}
+ </details>}
+ <Survey key={wire.uid} {...{s,wire,by,commit,aim,target}}/>
  <p>{wire.layer==='lan'?'בדקו פיזית את הזנת הרדיו והגדרות PoE לפני חיבור.':wire.layer==='can'?'קו אחד מסמן זוג CAN. יש לבדוק רציפות וסיומות בשני הקצוות.':'יש לאמת מחברים, קוטביות והגנה מול הציוד.'}</p></>:<>
  <h2>{layer==='all'?'חיווט אוטומטי':layers[layer]}</h2>
  <p>המסלולים מתעדכנים אחרי כל הזזה. לחצו על מקטע כדי לראות אותו בנפרד.</p>
@@ -145,16 +165,21 @@ function App(){
  </>}
  </>}
  {tab==='checks'&&<>
- <h2>{faults.length?'מה דורש טיפול?':'לא נמצאו מסלולים חסרים בדוגמה'}</h2>
+ <h2>{faults.length?'מה דורש טיפול?':'המסלולים חושבו · נדרשת בדיקה'}</h2>
  {faults.map((f,i)=><button key={i} className="warning" onClick={()=>pick(f.id)}><bdi>{name(by[f.id])}</bdi> · {f.reason} ← הצגת הרכיב</button>)}
+ <button onClick={()=>report(rows,s,by)}>הורדת דוח בדיקה לסדנה · CSV</button>
+ <h3>בדיקת קצוות ומסלולים</h3>
+ <p className="warning">{rows.filter(r=>r.nearby).length} מקטעים קרובים לצמה אחרת. בחרו מקטע בחיווט להשוואה. כל גובה מוצע דורש עיגון.</p>
+ <p>{rows.filter(r=>r.ends.every(e=>e.source==='מדידה')).length} מתוך {rows.length} מקטעים עם שתי מדידות מחבר. בחרו כבל כדי לסמן מחבר או להזין מדידה.</p>
+ {rows.filter(r=>r.stale||r.notes.some(n=>n.startsWith('בדיקת מרווח')||n.startsWith('חסר מרווח'))).map(cable)}
  <h3>לפני עבודה בסדנה</h3>
- <p>זוהי הצעת תכנון. הקווים מסמנים מסלולים על הלוח. במודולים החיצוניים הם מסתיימים בשפת הלוח.</p>
- <ul><li>חשמל · בדקו ערוצים, הגנות, עומסים וקוטביות. בתבנית 20 ערוצים ממוספרים.</li><li>CAN · ודאו כתובות וסיומות. הסדר מחושב לפי קרבה.</li><li>רשת · ודאו הזנת רדיו, יציאות פנויות ו־PoE כבוי למצלמות.</li><li>בדקו עיגון צמות וטווח תנועה. אין להשתמש באורכים לחיתוך.</li></ul>
+ <p>זוהי הצעת תכנון. הבדיקות מתייחסות למעטפות רכיבים סטטיות. יש לבדוק בנפרד מסגרת, סוורבים, צמות סמוכות וחלקים נעים.</p>
+ <ul><li>חשמל · בדקו ערוצים, הגנות, עומסים וקוטביות. בתבנית החדשה ערוצים 20–22 לצרכנים קטנים. ערוץ 23 שמור.</li><li>CAN · ודאו כתובות וסיומות. הסדר מחושב לפי קרבה.</li><li>רשת · ודאו הזנת רדיו, יציאות פנויות ו־PoE כבוי למצלמות.</li><li>בדקו עיגון צמות וטווח תנועה. אין להשתמש באורכים לחיתוך.</li></ul>
  </>}
  </div>
  </aside>
  </div>
- <footer>להתנסות בלבד · מסלולים עד שפת הלוח · לא מאושר לחיתוך או לחיבור מתח</footer>
+ <footer>להתנסות בלבד · מיקומי מחברים משוערים עד למדידה · לא מאושר לחיתוך או לחיבור מתח</footer>
  </main>
 }
 createRoot(document.getElementById('root')).render(<App/>)

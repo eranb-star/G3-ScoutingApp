@@ -58,9 +58,9 @@ export const motor=d=>d.key==='k8out'
 export const powered=d=>!d.logical&&(motor(d)||['encoder','imu','led','range','di'].includes(d.key)||['ll4','vrm','rio','vh'].includes(d.key))
 export const wantsCAN=d=>motor(d)||d.key==='pdh'||['encoder','range','di','led','imu'].includes(d.key)
 export const free=(s,k)=>Array.from({length:k==='ch'?20:40},(_,i)=>i+(k==='ch'?0:1)).filter(i=>s.devices.every(d=>d[k]!==i))
-export function checks(s,d){
+export function checks(s,d,maxCh=19){
  const issues=[]
- if(d.ch!=null&&(!Number.isInteger(d.ch)||d.ch<0||d.ch>19||s.devices.some(o=>o.id!==d.id&&o.ch===d.ch)))issues.push('שגיאת הקצאת PDH')
+ if(d.ch!=null&&(!Number.isInteger(d.ch)||d.ch<0||d.ch>maxCh||s.devices.some(o=>o.id!==d.id&&o.ch===d.ch)))issues.push('שגיאת הקצאת PDH')
  if(d.can!=null&&s.devices.some(o=>o.id!==d.id&&o.can===d.can))issues.push('מזהה CAN כפול')
  if(!d.logical&&['beam','limit'].includes(d.key)&&!d.emitter&&(d.dio==null||s.devices.some(o=>o.id!==d.id&&o.dio===d.dio)))issues.push('נדרש ערוץ DIO פנוי')
  if(d.key==='beam'&&!d.logical){
@@ -132,11 +132,11 @@ export function renderData(s,id,wires,plan,filter){
   const layers=new T.Group()
   for(const net of plan){
    if(!net.points||!visible(net,filter,id))continue
-   const z={power:.061,negative:.064,feed:.062,can:.066,signal:.070}[net.type]
+   const z={return:.064,power:.061,negative:.064,feed:.062,can:.066,signal:.070}[net.type]
    const saved=s.wires?.[net.type+'-'+net.a+'-'+net.b]
    const left=s.devices.find(d=>d.id===net.a),right=s.devices.find(d=>d.id===net.b)
    const data=saved?.sig===signature(net,left,right)?saved:revised(saved,net,left,right)
-   const actual=survey(data.xyz,s,left,right,sizes)
+   const actual=net.xyz||survey(data.xyz,s,left,right,sizes)
    const ps=actual?actual.map(p=>new T.Vector3(...p).multiplyScalar(.001)):net.points.filter(([x,y],i,arr)=>!i||i===arr.length-1||((x-arr[i-1][0])*(arr[i+1][1]-y)!==(y-arr[i-1][1])*(arr[i+1][0]-x))).map(([x,y])=>new T.Vector3(x/1000,y/1000,z))
    const path=new T.CurvePath()
    let at=ps[0]
@@ -146,7 +146,7 @@ export function renderData(s,id,wires,plan,filter){
     path.add(new T.LineCurve3(at,u));path.add(new T.QuadraticBezierCurve3(u,a,v));at=v
    }
    path.add(new T.LineCurve3(at,ps.at(-1)))
-   const color=net.tint||netColors[net.type],radius=net.uid?.00255:net.type==='feed'?.0024:.00165
+   const color=net.tint||netColors[net.type],radius=net.radius?net.radius/1000:net.uid?.00255:net.type==='feed'?.0024:.00165
    const branch=net.uid?new T.Group():layers
    branch.add(new T.Mesh(new T.TubeGeometry(path,Math.max(8,Math.ceil(net.mm/3)),radius,6,false),new T.MeshStandardMaterial({color,emissive:color,emissiveIntensity:.35})))
    for(const v of [ps[0],ps.at(-1)]){const end=new T.Mesh(new T.SphereGeometry(.003,8,6),new T.MeshBasicMaterial({color}));end.position.copy(v);branch.add(end)}

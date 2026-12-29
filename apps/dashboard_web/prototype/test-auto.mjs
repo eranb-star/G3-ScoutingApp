@@ -11,17 +11,17 @@ Function('module','exports','require',code)(mod,mod.exports,require)
 const {planLab,start,insert}=mod.exports
 const initial=start()
 const a=planLab(initial)
-assert.equal(a.rows.length,40)
+assert.equal(a.rows.length,41)
 assert.deepEqual(a.faults,[])
 const b=insert(initial,'k8out')
-assert.equal(planLab(b).rows.length,42)
+assert.equal(planLab(b).rows.length,43)
 const c=insert(b,'ll4')
-assert.equal(planLab(c).rows.length,44)
+assert.equal(planLab(c).rows.length,45)
 assert.equal(planLab(c).rows.filter(r=>!r.points).length,1)
 const swapped=planLab({...c,devices:c.devices.filter(d=>d.id!=='front')})
 assert.equal(swapped.rows.find(r=>r.tag==='AUX1').b,c.devices.at(-1).id)
 assert.equal(swapped.rows.find(r=>r.tag==='AUX2').b,'back')
-assert.equal(planLab(initial).rows.length,40)
+assert.equal(planLab(initial).rows.length,41)
 for(const state of [initial,b,c,insert(c,'range')]){
  const rows=planLab(state).rows
  assert.equal(new Set(rows.map(r=>r.uid)).size,rows.length)
@@ -31,3 +31,26 @@ for(const state of [initial,b,c,insert(c,'range')]){
  }
 }
 console.log('Auto wiring passed')
+
+const sample=a.rows.find(r=>r.tag==='AUX2')
+const key=sample.ends[1].key
+const placed={...initial,ports:{[key]:{local:[11,14,0],source:'מדידה',ref:'fixture'}}}
+const get=s=>planLab(s).rows.find(r=>r.uid===sample.uid)
+const n=get(placed)
+assert.deepEqual(n.xyz.at(-1),[-46,-328,122])
+const survey={...placed,paths:{[n.uid]:{measured:510,signature:n.signature}}}
+assert.equal(get(survey).stale,false)
+const moved={...survey,devices:survey.devices.map(d=>d.id==='back'?{...d,x:d.x+10,angle:90}:d)}
+assert.deepEqual(get(moved).xyz.at(-1),[-39,-303,122])
+assert.equal(get(moved).stale,true)
+for(const r of a.rows){
+ assert.deepEqual(r.xyz[0],r.ends[0].world)
+ assert.deepEqual(r.xyz.at(-1),r.ends[1].world)
+ assert(Number.isFinite(r.mm)&&r.mm>0)
+ for(const id of r.nearby||[])assert(a.rows.find(o=>o.uid===id).nearby.includes(r.uid))
+}
+assert.equal(a.rows.filter(r=>r.a==='bat').length,2)
+const full=insert(c,'ll4')
+const missing=planLab(full).rows.find(r=>r.layer==='lan'&&!r.points)
+assert(!planLab({...full,paths:{[missing.uid]:{via:[[15,15,100]]}}}).rows.find(r=>r.uid===missing.uid).xyz)
+console.log('Local coordinates, rotation, stale measurement, symmetric proximity and unavailable port passed')

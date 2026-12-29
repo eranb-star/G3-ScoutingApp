@@ -1,5 +1,9 @@
 # G3 engineering workspace · approved plan and prototype
 
+## Connector survey preview · local only
+
+Same private G3-Wiring.html and build commands below. Chrome at 320, 390 touch emulation and 1366. New sample allocates 20–22 separately and leaves 23 unused. Existing browser drafts retain assignments. Battery pair split. 41/41 proposed runs, 72/82 ends projected onto reduced meshes near candidate faces, 10 geometric estimates. Zero documented port surveys supplied. Conservative envelope proximity for 81 pairs across 41 runs needs inspection, including shared breakouts. No cut or energization release. See [survey scope](G3_WIRING_DESIGN.md). Surface picking and connector-aware routing are opt-in hooks. No deployment, shared writes or Onshape changes.
+
 ## Isolated wiring prototype · awaiting user review
 
 [Approved design](G3_WIRING_DESIGN.md). Run from apps/dashboard_web with the existing private G3 lab assets. Use node prototype/build-desk.mjs then node prototype/test-auto.mjs and node prototype/test-routes.mjs. Set PLAYWRIGHT_MODULE to the local playwright package for node prototype/test-desk.mjs. Open docs/staging/g3-lab.local/G3-Wiring.html in the main workspace. Keep this bundled file private.
