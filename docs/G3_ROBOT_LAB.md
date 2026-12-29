@@ -1,5 +1,17 @@
 # G3 engineering workspace · approved plan and prototype
 
+## Workshop survey · local prototype only
+
+From Wiring open the workshop sheet. The example PDF uses the connected fixture (DFL channel 2 and CAN ID 2). A fresh interactive session intentionally starts before assigning DFL. Saved browser designs can differ. Use the in-app print option for the current configuration. CSV and print cover all routed and blocked segments regardless of filter. Unassigned loads and planning-only entries require separate reconciliation with the inventory. Signoffs in the task simulator never constitute electrical release.
+
+The reference card profiles in workshop.mjs cite FIRST 2026 R609–622, REV PDH, WCP, Power Sonic, Vivid Hosting, Limelight and WPILib. No 2027 rule certification. This sample uses high-current PDH slots 0–19, individual protection choices, direct radio power and two data-only AUX camera ports. Ratings are proposed, not observations. The common feed includes two battery-side wires, two positive segments and the return. DC screening assumes equal outgoing and return lengths on paired segments, nominal copper resistivity 0.01724 Ω mm²/m at 20°C and linear coefficient 0.00393/°C. Sum simultaneous PDH input currents, not motor phase currents. Additional common resistance is entered in mΩ. No branch contact resistance, transient, thermal, breaker trip or battery simulation. Missing circuits invalidate a whole-robot interpretation.
+
+Record disconnected mock-up lengths, reserve, physical connector IDs and optional XYZ points in model mm. A path change marks a previous measurement stale. Invalid points cannot replace the automatic 3D path. Validation checks endpoint proximity to envelopes, broad bounds, other panel boxes and user keepouts. It cannot verify individual pins, CAD surfaces, moving geometry, actual bend radius or service clearance. Automatic suggestions still stop at deck handoffs. The printed sheet and CSV are survey aids only.
+
+Before release obtain the actual harness BOM and connector/contact variants, physical mounting and terminal coordinates, cable data, as-built network and protection, simultaneous load logs and season rule review. Require independent inspection including crimp tooling, retention, routing at full travel, continuity, polarity, isolation and supervised tests. The eight planning-only types remain unqualified. No production or robot connection.
+
+Tests cover reference segment count, resistance, shared drop, load voltage, stale allocation, survey collision rejection, desktop and simulated mobile data entry, overload warnings and CSV download. Print fixture generated in Chrome with 30 entries.
+
 ## Deck routing and parts selection · local revision
 
 Open the cables overlay, filter by device or network, then open the route map. Move a device on the panel or reserve a rectangle for service access. The board recomputes while dragging and the 3D view uses committed coordinates. Existing saved positions take precedence over revised sample defaults. A blocked path has a reason and no fallback geometry. A changed bundle invalidates the affected connection signoffs and pit clearance. The app does not check actual installation.

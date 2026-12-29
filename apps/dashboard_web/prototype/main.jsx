@@ -1,3 +1,4 @@
+import Workshop from './Workshop'
 import {makePlan,visible,kinds,colors} from './routes.mjs'
 import React,{useEffect,useMemo,useRef,useState} from 'react'
 import {createRoot} from 'react-dom/client'
@@ -168,22 +169,24 @@ function App(){
  const [layer,mode]=useState('ch')
  const timeline=tab===4
  return <><header><div className="logo" dir="ltr">G3 <em>6740</em></div><b>מעבדת הרובוט</b><span>אבטיפוס מבודד</span><div className="spacer"/><small>{saved?'נשמר במכשיר':'זמני בלשונית'}</small><button disabled={!undo.length} onClick={()=>{const prior=undo.at(-1);set(prior);remember(undo.slice(0,-1));if(!prior.devices.some(a=>a.id===id))choose('DFL')}}>ביטול פעולה</button><button onClick={()=>dialog('reset')}>איפוס</button></header>
- <main><div className="hero"><div><button className="link" onClick={()=>history.length?nav():dialog('hub')}>→ {history.length?tabs[history.at(-1)[0]]:'רובוט והנדסה'}</button><h1>רובוט התחרות <bdi>2027</bdi></h1></div>
+ <main><div className="hero"><div><button className="link" onClick={()=>history.length?nav():dialog('hub')}>→ {history.length?(tabs[history.at(-1)[0]]||'תיק חיווט'):'רובוט והנדסה'}</button><h1>רובוט התחרות <bdi>2027</bdi></h1></div>
  <div className="bar"><button onClick={()=>dialog('guide')}>איך מתחילים?</button><button className="primary" onClick={showAdd}>＋ הוספת רכיב</button></div></div>
- <nav>{tabs.map((t,i)=><button key={t} aria-pressed={tab===i} onClick={()=>go(i)}>{t}</button>)}</nav>
+ <nav>{tabs.map((t,i)=><button key={t} aria-pressed={tab===i||tab===6&&i===1} onClick={()=>go(i)}>{t}</button>)}</nav>
  <div className="mobile"><button onClick={()=>dialog('tree')}>☰ מערכות ורכיבים</button><b>{d.label}</b></div>
  <div className="grid"><aside className="tree">{tree}</aside>
  <article className={tab===0?'canvas':''}>
  {tab===0&&<Viewer routing={routing} update={update} s={s} d={d} pick={pick} go={go}/>}
- {tab===1&&<><h2>מפת החיבורים</h2><p>בחרו רכיב כדי לראות את החיבורים שלו. בכל רשימה מופיעים רק ערוצים פנויים והערך הנוכחי.</p>
- {d.logical&&<p>הגדרה לתכנון בלבד · לא משולב בצמה</p>}{!d.logical&&(powered(d)||wantsCAN(d))?<div className="path"><button onClick={()=>pick('pdh')}><Pic k="pdh"/>PDH</button>{powered(d)?<button className="port" onClick={()=>dialog(d.ch==null?'proposal':'ports')}>{d.ch!=null?'CH '+d.ch:'+ הזנה'}</button>:<span>·</span>}<button onClick={()=>go(0)}><Pic k={d.key}/>{d.label}</button>{wantsCAN(d)?<><button className="port" onClick={()=>dialog(d.can==null?'proposal':'ports')}>CAN {d.can??'+'}</button><button onClick={()=>pick('rio')}><Pic k="rio"/>roboRIO</button></>:null}</div>:null}
+ {tab===1&&<><button className="primary" onClick={()=>go(6)}>תיק חיווט לסדנה · מדידות וחישובים ←</button><h2>מפת החיבורים</h2><p>בחרו רכיב כדי לראות את החיבורים שלו. בכל רשימה מופיעים רק ערוצים פנויים והערך הנוכחי.</p>
+ {d.logical&&<p>הגדרה לתכנון בלבד · לא משולב בצמה</p>}{!d.logical&&(powered(d)||wantsCAN(d))?<div className="path"><button onClick={()=>pick('pdh')}><Pic k="pdh"/>PDH</button>{powered(d)?<button className="port" onClick={()=>dialog(d.ch==null?'proposal':'ports')}>{d.ch!=null?'CH '+d.ch:'+ הזנה'}</button>:<span>·</span>}<button onClick={()=>go(0)}><Pic k={d.key}/>{d.label}</button>{wantsCAN(d)?<><button className="port" onClick={()=>dialog(d.can==null?'proposal':'ports')}>CAN {d.can??'+'}</button><button onClick={()=>go(3)}>שרשרת CAN</button></>:null}</div>:null}
  {fixed.filter(([a,b])=>a===id||b===id).map(([a,b,k])=><div className="row" key={a+b}><button onClick={()=>pick(a)}>{items.find(x=>x.id===a).label}</button><small>{k}</small><button onClick={()=>pick(b)}>{items.find(x=>x.id===b).label}</button></div>)}
  {!powered(d)&&!wantsCAN(d)&&!fixed.some(([a,b])=>a===id||b===id)&&<p className="note">לפריט הזה אין חיבור ישיר בדוגמה. בחרו רכיב חשמלי מהרשימה.</p>}
  <div className="bar"><button aria-pressed={layer==='ch'} onClick={()=>mode('ch')}>ערוצי PDH</button><button aria-pressed={layer==='data'} onClick={()=>mode('data')}>קשרים נוספים</button></div>
  {layer==='ch'?items.filter(powered).map(a=><div key={a.id} className={'row '+(a.id===id?'active':'')}><button onClick={()=>pick(a.id)}><Pic k={a.key}/>{a.label}</button>{mapped(a,'ch')}</div>):fixed.filter(([a,b])=>a!==id&&b!==id).map(([a,b,k])=><div className="row" key={a+b}><button onClick={()=>pick(a)}>{items.find(x=>x.id===a).label}</button><small>{k}</small><button onClick={()=>pick(b)}>{items.find(x=>x.id===b).label}</button></div>)}</>}
+ {tab===6&&<><button onClick={()=>go(1)}>חזרה לחיווט</button><Workshop {...{s,plan,d,commit,missing,pick,go}}/></>}
  {tab===2&&<Board routing={routing} commit={commit} {...{s,d,pick,update}}/>}
  {tab===3&&<><h2>רשת CAN · roboRIO</h2><p>מספור לדוגמה ברשת אחת. שינוי כאן מעדכן גם את מפת התוכנה. מזהים תפוסים מוסתרים.</p>
  <div className="bar"><button className="primary" onClick={()=>dialog('code')}>תצוגת תוכנה</button></div>
+ <p dir="ltr">{['rio',...plan.filter(r=>r.type==='can').map(r=>r.b)].join(' → ')}</p>
  {items.filter(wantsCAN).map(a=><div key={a.id} className={'row '+(a.id===id?'active':'')}><button onClick={()=>pick(a.id)}><Pic k={a.key}/>{a.label}</button><bdi>{a.id}</bdi>{mapped(a,'can')}</div>)}</>}
  {timeline&&<><h2>תוכנית עבודה · {d.label}</h2><button className="link" onClick={()=>dialog('pit')}>רשימת הפיט</button><p>שבוע הקיקאוף · ינואר 2027 · סמנו שלבים שהושלמו בתרגיל. משימה תלויה נפתחת אחרי השלמת קודמותיה.</p>
  {jobs.map((r,i)=><section key={r.id}><div className="row"><div><b>{r.title}</b><p>{r.assignee_id} · {r.date||'ממתין לתכנון'}</p></div>

@@ -1,3 +1,4 @@
+import {survey,signature} from './workshop.mjs'
 import {visible,colors as netColors} from './routes.mjs'
 import * as T from 'three'
 import {newScene,newPart} from '../src/lib/robotStudio'
@@ -58,6 +59,8 @@ export const wantsCAN=d=>motor(d)||d.key==='pdh'||['encoder','range','di','led',
 export const free=(s,k)=>Array.from({length:k==='ch'?20:40},(_,i)=>i+(k==='ch'?0:1)).filter(i=>s.devices.every(d=>d[k]!==i))
 export function checks(s,d){
  const issues=[]
+ if(d.ch!=null&&(!Number.isInteger(d.ch)||d.ch<0||d.ch>19||s.devices.some(o=>o.id!==d.id&&o.ch===d.ch)))issues.push('שגיאת הקצאת PDH')
+ if(d.can!=null&&s.devices.some(o=>o.id!==d.id&&o.can===d.can))issues.push('מזהה CAN כפול')
  if(d.logical)issues.push('לתכנון בלבד · חסרים מודל ונקודות חיבור מאומתות')
  if(powered(d)&&d.ch==null)issues.push('חסר ערוץ הזנה')
  if(wantsCAN(d)&&d.can==null)issues.push('חסר מזהה CAN')
@@ -115,7 +118,9 @@ export function renderData(s,id,wires,plan,filter){
   for(const net of plan){
    if(!net.points||!visible(net,filter,id))continue
    const z={power:.061,negative:.064,feed:.062,can:.066,signal:.070}[net.type]
-   const ps=net.points.filter(([x,y],i,arr)=>!i||i===arr.length-1||((x-arr[i-1][0])*(arr[i+1][1]-y)!==(y-arr[i-1][1])*(arr[i+1][0]-x))).map(([x,y])=>new T.Vector3(x/1000,y/1000,z))
+   const saved=s.wires?.[net.type+'-'+net.a+'-'+net.b]
+   const actual=saved&&saved.sig===signature(net,s.devices.find(d=>d.id===net.a),s.devices.find(d=>d.id===net.b))&&survey(saved.xyz,s,s.devices.find(d=>d.id===net.a),s.devices.find(d=>d.id===net.b),sizes)
+   const ps=actual?actual.map(p=>new T.Vector3(...p).multiplyScalar(.001)):net.points.filter(([x,y],i,arr)=>!i||i===arr.length-1||((x-arr[i-1][0])*(arr[i+1][1]-y)!==(y-arr[i-1][1])*(arr[i+1][0]-x))).map(([x,y])=>new T.Vector3(x/1000,y/1000,z))
    const path=new T.CurvePath()
    let at=ps[0]
    for(let j=1;j<ps.length-1;j++){

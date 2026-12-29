@@ -22,3 +22,20 @@ dialog{width:min(490px,94%);max-height:90dvh;padding:22px;color:inherit}dialog::
 .choices img{max-height:49px}
 .choices small{display:block}
 @media(max-width:540px){.overlay{top:53px}.routes .row button{padding:4px;font-size:13px}}
+
+.bench details{border:1px solid #dedde8;padding:12px;margin:10px 0;border-radius:12px;overflow-wrap:anywhere}
+.bench summary{cursor:pointer;font-weight:700;line-height:1.6}
+.bench small,.bench label,.bench a{display:block;margin:6px 0}
+.bench .measure{display:grid;gap:8px;grid-template-columns:repeat(auto-fit,minmax(min(170px,100%),1fr))}
+.bench input:not([type=checkbox]),.bench textarea{width:100%;min-width:0;padding:8px;font-size:16px}
+.bench input[type=checkbox]{width:20px;height:20px;vertical-align:middle;margin-inline-end:8px}
+.bench textarea{height:120px}.bench .bar select{max-width:100%}
+
+.survey-print{display:none}
+@media print{
+ body:has(.bench),body:has(.bench) :is(#root,main,.grid,article,.bench){display:block!important;height:auto!important;max-height:none!important;overflow:visible!important;margin:0!important;padding:0!important;background:white!important;border:0!important;box-shadow:none!important}
+ body:has(.bench) :is(header,main>*:not(.grid),.grid>*:not(article),article>*:not(.bench),.bench>*:not(.survey-print),.toast){display:none!important}
+ .survey-print{display:block;font:11pt/1.4 Arial;color:black}
+ .survey-print section{break-inside:avoid;padding:10pt 0;border-top:1px solid #555}
+ .survey-print p{margin:6pt 0;color:black}
+}
