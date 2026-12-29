@@ -11,3 +11,14 @@ dialog{width:min(490px,94%);max-height:90dvh;padding:22px;color:inherit}dialog::
 .studio-axis{display:none}.path button.port{background:#fff;border:2px solid #c60067;color:#a30058;border-radius:20px;padding:4px;width:18%;font-size:13px}.path{background:linear-gradient(#bd176a,#bd176a) center/86% 2px no-repeat,#f6f6fa}.path button:not(.port){width:21%}.toast{bottom:auto;top:10px;font-size:14px;padding:10px 14px}aside.card{gap:7px}.card .identity{padding:5px 0 10px}.card button{min-height:41px}
 @media(max-width:860px){.camera button{padding-inline:6px}.camera{inset-inline:2px;gap:3px}.hero .bar button{min-height:40px}.card button{min-height:44px}.path{gap:2px}.path button.port{font-size:12px}.identity b{overflow-wrap:anywhere}}
 .kit{padding:15px;background:#f6f6fb;border-radius:16px}.kit details{margin-top:12px}.kit summary{cursor:pointer}.note{margin-bottom:10px}
+
+.overlay{position:absolute;top:66px;inset-inline:4px;display:flex;justify-content:center;gap:5px;direction:rtl;pointer-events:none}
+.overlay>*{pointer-events:auto;background:white;color:#19253e;width:auto;max-width:52%;padding:6px;font-size:14px}
+.legend{display:flex;gap:12px;flex-wrap:wrap;font-size:14px;margin:10px auto}
+.legend i{display:inline-block;width:18px;height:5px;margin-inline-end:5px;vertical-align:middle;border-radius:4px}
+.routes .row>*{flex:1;min-width:0;overflow-wrap:anywhere;text-align:center}
+.catalog.choices{max-height:min(32dvh,310px);overflow:auto;overscroll-behavior:contain;align-items:stretch;padding:2px}
+.choices button{font-size:15px;min-height:76px;overflow-wrap:anywhere}
+.choices img{max-height:49px}
+.choices small{display:block}
+@media(max-width:540px){.overlay{top:53px}.routes .row button{padding:4px;font-size:13px}}

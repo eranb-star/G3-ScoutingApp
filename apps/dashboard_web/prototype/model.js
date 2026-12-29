@@ -1,8 +1,10 @@
+import {visible,colors as netColors} from './routes.mjs'
 import * as T from 'three'
 import {newScene,newPart} from '../src/lib/robotStudio'
 import {compareBuildRevisions} from '../src/lib/buildRevisionComparison'
 import {schedule,iso} from '../src/lib/seasonGraph'
-export const names={module:'SDS MK4i',k8out:'Kraken X60',pdh:'REV PDH',vrm:'VRM',vh:'VH-109',rio:'roboRIO 2',sb8:'Anderson SB50',rsl:'RSL',ll4:'Limelight 4',breaker8:'Main Breaker',ORBIT_R7_PS12180FR:'PS-12180FR',frame:'G3 · Chassis'}
+export const planned={encoder:'CANcoder',range:'CANrange',di:'CANdi',led:'CANdle',imu:'Pigeon 2',bus:'CANivore',limit:'Limit switch',beam:'Beam break'}
+export const names={...planned,module:'SDS MK4i',k8out:'Kraken X60',pdh:'REV PDH',vrm:'VRM',vh:'VH-109',rio:'roboRIO 2',sb8:'Anderson SB50',rsl:'RSL',ll4:'Limelight 4',breaker8:'Main Breaker',ORBIT_R7_PS12180FR:'PS-12180FR',frame:'G3 · Chassis'}
 const colors={module:0x617182,wheel:0x222532,frame:0x8797a8,k8out:0x363943,pdh:0x342c3c,vh:0xe8e6ea,rio:0x444c59,rsl:0xff8912,vrm:0x226d9e,breaker8:0x424450,sb8:0xc3243d,ll4:0x242731,ORBIT_R7_PS12180FR:0x26344a}
 export const meshes={},sizes={}
 const buf=b=>Uint8Array.from(atob(b),c=>c.charCodeAt(0)).buffer
@@ -39,8 +41,8 @@ export const seed=()=>{
   }
  })
  add('bat','ORBIT_R7_PS12180FR',groups[1],0,-96,104,'מצבר · דגם להמחשה',{panel:true})
- add('sb','sb8',groups[1],-129,-70,66,'מחבר מצבר',{panel:true})
- add('main','breaker8',groups[1],-70,28,85,'מפסק ראשי',{panel:true})
+ add('sb','sb8',groups[1],-147,-66,66,'מחבר מצבר',{panel:true})
+ add('main','breaker8',groups[1],-78,52,85,'מפסק ראשי',{panel:true})
  add('pdh','pdh',groups[1],0,205,83,'חלוקת חשמל',{can:1,panel:true})
  add('vrm','vrm',groups[1],-207,-63,74,'ויסות מתח',{panel:true,ch:14})
  add('rio','rio',groups[2],219,0,78,'בקר ראשי',{panel:true,ch:15})
@@ -52,10 +54,11 @@ export const seed=()=>{
 }
 export const motor=d=>d.key==='k8out'
 export const powered=d=>motor(d)||['ll4','vrm','rio','vh'].includes(d.key)
-export const wantsCAN=d=>motor(d)||d.key==='pdh'
+export const wantsCAN=d=>motor(d)||d.key==='pdh'||['encoder','range','di','led','imu'].includes(d.key)
 export const free=(s,k)=>Array.from({length:k==='ch'?20:40},(_,i)=>i+(k==='ch'?0:1)).filter(i=>s.devices.every(d=>d[k]!==i))
 export function checks(s,d){
  const issues=[]
+ if(d.logical)issues.push('לתכנון בלבד · חסרים מודל ונקודות חיבור מאומתות')
  if(powered(d)&&d.ch==null)issues.push('חסר ערוץ הזנה')
  if(wantsCAN(d)&&d.can==null)issues.push('חסר מזהה CAN')
  if(d.panel){
@@ -68,6 +71,8 @@ export function checks(s,d){
   if(Math.abs(d.x)+w/2>144&&Math.abs(d.y)+h/2>144)issues.push('כניסה לשטח הסוורב')
  }
  if(d.extra&&!d.panel&&(Math.abs(d.x)>340||Math.abs(d.y)>345||d.z<0))issues.push('מיקום מחוץ לשלדה')
+ if(d.extra&&d.key==='ll4')issues.push('טרם נקבע חיבור רשת למצלמה נוספת')
+ if(d.extra&&!d.panel&&!d.logical&&Math.abs(d.x)<144&&Math.abs(d.y)<144)issues.push('בחרו מיקום חיצוני לצמה או תכננו מעבר ייעודי')
  if(d.pending)issues.push('מיקום התקנה טרם אושר')
  return issues
 }
@@ -84,14 +89,15 @@ export function diff(s){
  return compareBuildRevisions(rows(s.rev),rows(s.rev+1)).filter(x=>x.kind==='changed')
 }
 function point(d){return [d.x/1000,d.y/1000,d.z/1000]}
-export const fixed=[['bat','sb','הספק'],['sb','main','הספק'],['main','pdh','הספק'],['rio','rsl','חיווי'],['rio','radio','רשת'],['radio','front','רשת לוגית'],['radio','back','רשת לוגית']]
-export function renderData(s,id,wires){
+export const fixed=[['bat','sb','הספק'],['sb','main','פלוס'],['main','pdh','פלוס'],['sb','pdh','מינוס'],['rio','rsl','חיווי'],['rio','radio','רשת'],['radio','front','רשת לוגית'],['radio','back','רשת לוגית']]
+export function renderData(s,id,wires,plan,filter){
  const scene=newScene('G3 · Engineering Lab','local'),assets=new Map()
  const push=(d,obj)=>{
   const p={...newPart('panel'),shape:null,id:d.id,assetId:d.id,position:point(d),rotation:[0,0,d.angle*Math.PI/180],name:d.label,locked:!(d.panel||d.extra)}
   assets.set(d.id,obj);scene.options[0].parts.push(p)
  }
  for(const d of s.devices){
+  if(!meshes[d.key])continue
   const obj=new T.Group()
   obj.add(mesh(d.key,d.id===id))
   if(d.key==='module')obj.add(mesh('wheel',false))
@@ -106,16 +112,22 @@ export function renderData(s,id,wires){
  }
  if(wires){
   const layers=new T.Group()
-  const cable=(a,b,color,z)=>{
-   if(!a||!b)return
-   const path=new T.CatmullRomCurve3([new T.Vector3(...point(a)),new T.Vector3(a.x/1000,a.y/1000,z),new T.Vector3(b.x/1000,b.y/1000,z),new T.Vector3(...point(b))])
-   layers.add(new T.Mesh(new T.TubeGeometry(path,32,.0028,6,false),new T.MeshStandardMaterial({color,emissive:color,emissiveIntensity:.35})))
+  for(const net of plan){
+   if(!net.points||!visible(net,filter,id))continue
+   const z={power:.061,negative:.064,feed:.062,can:.066,signal:.070}[net.type]
+   const ps=net.points.filter(([x,y],i,arr)=>!i||i===arr.length-1||((x-arr[i-1][0])*(arr[i+1][1]-y)!==(y-arr[i-1][1])*(arr[i+1][0]-x))).map(([x,y])=>new T.Vector3(x/1000,y/1000,z))
+   const path=new T.CurvePath()
+   let at=ps[0]
+   for(let j=1;j<ps.length-1;j++){
+    const a=ps[j],r=Math.min(.006,a.distanceTo(ps[j-1])*.4,a.distanceTo(ps[j+1])*.4)
+    const u=a.clone().addScaledVector(ps[j-1].clone().sub(a).normalize(),r),v=a.clone().addScaledVector(ps[j+1].clone().sub(a).normalize(),r)
+    path.add(new T.LineCurve3(at,u));path.add(new T.QuadraticBezierCurve3(u,a,v));at=v
+   }
+   path.add(new T.LineCurve3(at,ps.at(-1)))
+   const color=netColors[net.type],radius=net.type==='feed'?.0024:.00165
+   layers.add(new T.Mesh(new T.TubeGeometry(path,Math.max(8,Math.ceil(net.mm/3)),radius,6,false),new T.MeshStandardMaterial({color,emissive:color,emissiveIntensity:.35})))
+   for(const v of [ps[0],ps.at(-1)]){const end=new T.Mesh(new T.SphereGeometry(.003,8,6),new T.MeshBasicMaterial({color}));end.position.copy(v);layers.add(end)}
   }
-  const get=k=>s.devices.find(x=>x.id===k)
-  for(const d of s.devices)if(d.ch!=null)cable(get('pdh'),d,0xff6459,.14)
-  for(const [a,b] of [...fixed.map(([a,b])=>[a,b])])cable(get(a),get(b),a==='radio'||a==='rio'?0x56d6ff:0xff6459,.15)
-  let prev=get('rio')
-  for(const d of s.devices.filter(d=>d.can!=null)){cable(prev,d,0x54ffe0,.18);prev=d}
   push({id:'nets',label:'nets',x:0,y:0,z:0,angle:0},layers)
  }
  return {scene,assets}

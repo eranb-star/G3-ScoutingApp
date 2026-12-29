@@ -1,5 +1,15 @@
 # G3 engineering workspace · approved plan and prototype
 
+## Deck routing and parts selection · local revision
+
+Open the cables overlay, filter by device or network, then open the route map. Move a device on the panel or reserve a rectangle for service access. The board recomputes while dragging and the 3D view uses committed coordinates. Existing saved positions take precedence over revised sample defaults. A blocked path has a reason and no fallback geometry. A changed bundle invalidates the affected connection signoffs and pit clearance. The app does not check actual installation.
+
+The 5 mm grid reserves corners and uses rectangular component envelopes with a nominal 6 mm margin, estimated perimeter exits, and penalties for turns and congestion. Feed, return, branches, CAN and signals are separate. CAN order is a proximity suggestion independent of addresses. One line represents a bundle. Lengths exclude connector drops, strain relief, service slack and runs beyond deck handoffs. Paths can overlap or cross. Do not cut cable or energize from this example. Validate exact ports and orientation, moving envelopes, clamps, bend radii, network topology, polarity, gauge, protection, ratings and current rules before workshop use.
+
+20 searchable entries include 12 geometry types (including an approximate battery). Single-instance assemblies open the installed example. Eight planning entries do not participate in physical routing. Future catalogue additions need verified geometry, ports, compatibility and scoped availability. No universal FRC catalogue is assumed.
+
+Run node prototype/test-routes.mjs with the local mesh cache and node prototype/test.mjs with PLAYWRIGHT_MODULE configured after building. The connected seed has 30 deck segments. Chrome desktop and touch emulation cover filters, reserved-area blocking and removal, movement, search and adding CANcoder as planning data.
+
 The 2027 robot project anchors a configuration. Systems describe function, assemblies describe manufacture, planned instances describe positions, and serialized components describe actual hardware. A device can serve several systems without duplicate demand. Key each link by project, configuration, option, occurrence and version. Never match interchangeable units by display name. Private Studio concepts and approved competition, prototype, practice and rehearsal scopes stay separate.
 
 ## Ordered delivery
