@@ -2,7 +2,8 @@ import * as T from 'three'
 import {finished} from './finish'
 import {names,meshes} from './model'
 const photos={}
-function thumbnails(){
+export function thumbnails(){
+ if(photos.frame)return
  try{
  const r=new T.WebGLRenderer({antialias:true,alpha:true});r.setSize(210,150)
  for(const key of Object.keys(names).filter(k=>meshes[k])){
@@ -17,5 +18,5 @@ function thumbnails(){
  r.dispose();r.forceContextLoss()
  }catch{}
 }
-thumbnails()
+if(meshes.frame)thumbnails()
 export {photos}

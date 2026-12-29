@@ -66,15 +66,16 @@ export default function Electronics(props){
   if(safety.current.dirty&&!confirm(p('Switch designs? Your draft stays in this tab.','לעבור לתכנון אחר? הטיוטה נשארת בלשונית הזו.')))return
   select(key);edit(kind);reset(n=>n+1)
  }
- const activeMode=mode||(choice?'edit':'kit')
+ const activeMode=mode||(choice?'edit':hasDraft('kit')&&!hasDraft('auto')?'kit':'auto')
  return <div className="ew">
  {rows===false?<p role="alert">{p('Could not load designs','טעינת התכנונים נכשלה')} <button onClick={()=>refresh(retry+1)}>{p('Retry','ניסיון נוסף')}</button></p>:!rows?<p role="status">…</p>:<>
  <div className="ew-bar">
  <select aria-label={p('Project designs','תכנוני הפרויקט')} value={choice} onChange={e=>switchTo('edit',e.target.value)}>
- {!choice&&<option value="" disabled>{activeMode==='kit'?p('G3 starter · sample placement','תבנית G3 · מיקומים לדוגמה'):p('New design','תכנון חדש')}</option>}
+ {!choice&&<option value="" disabled>{activeMode==='auto'?p('G3 · automatic wiring','G3 · חיווט אוטומטי'):activeMode==='kit'?p('G3 starter · sample placement','תבנית G3 · מיקומים לדוגמה'):p('New design','תכנון חדש')}</option>}
  {rows.map(r=><option key={r.id} value={r.id}>{r.name} · v{r.revision}</option>)}</select>
+ {activeMode!=='auto'&&<button className="studio-primary" onClick={()=>switchTo('auto')}>{hasDraft('auto')?p('Resume automatic wiring','המשך טיוטת חיווט אוטומטי'):p('New G3 · automatic wiring','＋ G3 חדש · חיווט אוטומטי')}</button>}
  <details><summary>{p('More designs','תכנונים נוספים')}</summary>
- {['kit','cad','blank'].map((k,i)=><button key={k} onClick={e=>{e.currentTarget.closest('details').open=false;switchTo(k)}}>{hasDraft(k)?p('Resume · ','המשך טיוטה · '):''}{p(['G3 starter','New from Onshape','Blank'][i],['תבנית G3','חדש מ־Onshape','תכנון ריק'][i])}</button>)}
+ {['kit','cad','blank'].map((k,i)=><button key={k} onClick={e=>{e.currentTarget.closest('details').open=false;switchTo(k)}}>{hasDraft(k)?p('Resume · ','המשך טיוטה · '):''}{p(['Basic board','New from Onshape','Blank'][i],['לוח בסיסי','חדש מ־Onshape','תכנון ריק'][i])}</button>)}
  <Link to={base}>{p('All designs in Studio','כל התכנונים בסטודיו')}</Link></details></div>
  <Suspense fallback={<p role="status">…</p>}><Editor key={instance} inline={{project:id,year:String(project.work_season),mode:activeMode,design:choice,safety,close:()=>reset(n=>n+1),saved:r=>{
  list(prev=>[r,...prev.filter(x=>x.id!==r.id)]);select(r.id);edit('edit')

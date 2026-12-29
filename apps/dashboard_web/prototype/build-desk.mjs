@@ -4,7 +4,7 @@ const require=createRequire(import.meta.url)
 const esbuild=createRequire(require.resolve('vite'))('esbuild')
 const dir='../../../../../docs/staging/g3-lab.local/'
 {
-const built=await esbuild.build({entryPoints:['prototype/desk.jsx'],outdir:'out',bundle:true,write:false,minify:true,jsx:'automatic',define:{'process.env.NODE_ENV':'"production"'},plugins:[{name:'isolated',setup(b){
+const built=await esbuild.build({entryPoints:['prototype/standalone.jsx'],outdir:'out',bundle:true,write:false,minify:true,jsx:'automatic',define:{'process.env.NODE_ENV':'"production"'},plugins:[{name:'isolated',setup(b){
  b.onResolve({filter:/\/localization$/},()=>({path:'he',namespace:'he'}))
  b.onLoad({filter:/.*/,namespace:'he'},()=>({contents:'export const useLocalization=()=>({pick:(en,he)=>he})'}))
 }}]})

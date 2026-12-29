@@ -1,5 +1,11 @@
 # G3 engineering workspace · approved plan and prototype
 
+## Automatic wiring inside Electronics · release candidate
+
+Robot → Electronics. Empty projects start on G3 automatic wiring. For an existing design choose ＋ G3 חדש · חיווט אוטומטי to start a separate design. Basic board, Onshape, existing versions and 2D paths stay available. Only new automatic options carry g3Harness version 1. Changes use the Studio tab draft, edit lease, revision and save APIs. No migrations. No automatic rewrites. Keep the private signed-in v1 mesh pack. The perimeter rails are schematic and the generic Studio view uses a board envelope. Changes outside the harness editor that invalidate its part mapping fall back to Studio.
+
+Chrome fixture 390 and 1366, tested blank project and existing design, 41 routes, 14 CAN links, add Kraken, nudge Y and save a new ID, reopen 43 routes. 12 AWG / 20 A / 25 °C example changed from 0.134 V and 2.68 W to 0.132 V and 2.64 W. Values are planning estimates. The automatic editor is Hebrew. Hardware verification remains as below.
+
 ## CAN and harness review · current private prototype
 
 The isolated sample clears all 15 previously tight pairs at the 1 mm review threshold. Independent check covers 820 pairs of 41 routes. Of 81 original intersections, 73 are separated and eight modelled Kraken junctions still require physical review within 12 mm along each lead. Five sensor exits use proposed fan-outs. All 13 CAN junctions checked logically. Colours and twist are illustrative. No approval for cutting, powering or production.

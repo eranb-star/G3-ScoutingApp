@@ -1,3 +1,4 @@
+import {readFileSync} from 'node:fs'
 import {createRequire} from 'node:module'
 import assert from 'node:assert/strict'
 import {resolve} from 'node:path'
@@ -5,6 +6,8 @@ const require=createRequire(import.meta.url)
 const es=createRequire(require.resolve('vite'))('esbuild')
 const {chromium}=require(process.env.PLAYWRIGHT_MODULE)
 const build=await es.build({define:{'import.meta.env':'{}'},bundle:true,write:false,outdir:'out',jsx:'automatic',plugins:[{name:'test',setup(b){
+ b.onResolve({filter:/desk\.css\?inline$/},()=>({path:'style',namespace:'sheet'}))
+ b.onLoad({filter:/.*/,namespace:'sheet'},()=>({contents:readFileSync('prototype/desk.css','utf8'),loader:'text'}))
  b.onResolve({filter:/\/(supabase|localization|memberAuth)$/},()=>({path:'api',namespace:'fixture'}))
  b.onLoad({filter:/.*/,namespace:'fixture'},()=>({contents:`
  export const useMemberAuth=()=>({profile:{id:'owner'}});export const startQaTest=end,endQaTest=end,returnToAdminLocally=end;function end(){};export function useLocalization(){return {language:'he',pick:(en,he)=>he}}
@@ -33,7 +36,7 @@ const build=await es.build({define:{'import.meta.env':'{}'},bundle:true,write:fa
  }
  validateScene(scene)
  const row=window.row={id:crypto.randomUUID(),revision:2,owner_id:'owner',name:'QA saved',document:scene}
- if(location.search)window.rows=[row]
+ if(location.search&&location.search!=='?empty')window.rows=[row]
  if(location.search==='?legacy'){
  project.work_season=2026
  scene.options[0].parts[0].name='Belly pan'
@@ -55,13 +58,57 @@ try{
  if(path.includes('..')||!/^\/(studio|twin)\//.test(path))return r.abort()
  return r.fulfill({path:resolve('public'+path)})
  })
- for(const suffix of ['','?saved','?legacy']){
+ for(const suffix of process.env.AUTO_ONLY?['?auto']:['?auto','?empty','','?saved','?legacy']){
  await page.goto('https://localhost/'+suffix)
  await page.addStyleTag({path:'src/pages/workspace.css'})
  for(const f of build.outputFiles)if(f.path.endsWith('.css'))await page.addStyleTag({content:f.text})
  for(const f of build.outputFiles)if(f.path.endsWith('.js'))await page.addScriptTag({content:f.text})
  try{
- page.setDefaultTimeout(7500);await page.locator('.desk-model canvas').waitFor()
+ page.setDefaultTimeout(14000)
+ if(suffix==='?auto'||suffix==='?empty'){
+ const press=name=>page.getByRole('button',{name,exact:true}).first().click()
+ const metric=()=>page.locator('.metric').innerText()
+ const prev=await page.evaluate(()=>JSON.stringify(window.row))
+ if(suffix==='?auto')await press('＋ G3 חדש · חיווט אוטומטי')
+ await page.locator('.robot canvas').waitFor()
+ assert.match(await metric(),/41 \/ 41/)
+ assert(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth))
+ await press('CAN')
+ assert.equal(await page.locator('.cable').count(),14)
+ await press('＋ הוספה')
+ await page.locator('.catalog button').filter({hasText:'Kraken X60'}).click()
+ await page.locator('.cable').filter({hasText:'CH '}).first().click()
+ await page.getByText(/אומדן נפילת מתח/).click()
+ for(const [k,v] of [['awg','12'],['amps','20'],['temp','25']])await page.locator('[name='+k+']').fill(v)
+ await press('חישוב')
+ await page.locator('.component').last().click()
+ const load=()=>page.locator('.load').innerText()
+ const volts=await load()
+ const before=await metric()
+ await press('↑')
+ assert.notEqual(volts,await load())
+ console.log('load',volts,await load())
+ assert.notEqual(before,await metric())
+ await press('הצגת הכול')
+ const after=await metric()
+ assert.match(after,/43 \/ 43/)
+ assert.equal(prev,await page.evaluate(()=>JSON.stringify(window.row)))
+ await press('שמירת גרסה')
+ await page.getByText(/גרסה שמורה 1/).waitFor()
+ assert(await page.evaluate(()=>window.row.document.options[0].g3Harness.version===1))
+ assert.notEqual(JSON.parse(prev).id,await page.evaluate(()=>window.row.id))
+ await page.evaluate(()=>window.mount())
+ await page.getByRole('button',{name:'הפעלת עריכה כאן'}).waitFor()
+ await page.locator('.robot canvas').waitFor()
+ assert.equal(await metric(),after)
+ console.log('automatic save and reopen',width,before,after)
+ continue
+ }
+ if(!suffix){
+ await page.getByText('תכנונים נוספים').click()
+ await page.getByRole('button',{name:'לוח בסיסי'}).click()
+ }
+ await page.locator('.desk-model canvas').waitFor()
  if(!suffix)assert.deepEqual(await page.evaluate(()=>window.checkModels()),[18,8,8,8])
  if(suffix==='?legacy'){
  const press=name=>page.getByRole('button',{name,exact:true}).click()

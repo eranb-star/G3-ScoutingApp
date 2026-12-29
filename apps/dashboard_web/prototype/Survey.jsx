@@ -1,19 +1,28 @@
 import {Travel} from './Travel'
 import React,{useState} from 'react'
 import {path3D,copper} from '../src/wiring/workshop.mjs'
-function Drop({r}){
- const [value,set]=useState(null)
+export function estimate(r,s){
+ const spec=s.loads?.[r.uid]
+ if(!r.xyz||r.layer!=='power'||!spec)return null
+ const i=Number(spec?.amps)
+ const resistance=spec?copper(Number(spec.awg),r.mm*(r.type==='power'?2:1),Number(spec.temp)):0
+ return {volts:(resistance*i).toFixed(3),watts:(resistance*i*i).toFixed(2)}
+}
+function Drop({r,s,commit}){
+ const spec=s.loads?.[r.uid]
+ const [changed,reset]=useState(false)
+ const value=!changed&&estimate(r,s)
  return <details><summary>אומדן נפילת מתח וחימום מוליכים</summary>
  <p>לנחושת בלבד לפי אורך המסלול המחושב. לא כולל מגעים, הסתעפויות או שינויי עומס. אין כאן חישוב טמפרטורת שיווי משקל או אישור מפסק.</p>
- <form onChange={()=>set(null)} onSubmit={e=>{
+ <form onChange={()=>reset(true)} onSubmit={e=>{
  e.preventDefault()
- const f=new FormData(e.currentTarget),i=Number(f.get('amps'))
- const resistance=copper(Number(f.get('awg')),r.mm*(r.type==='power'?2:1),Number(f.get('temp')))
- set({volts:(resistance*i).toFixed(3),watts:(resistance*i*i).toFixed(2)})
+ const values=Object.fromEntries(new FormData(e.currentTarget))
+ commit({...s,loads:{...s.loads,[r.uid]:values}})
+ reset(false)
  }}>
- <label>עובי מוליך ב־AWG<input name="awg" type="number" min="0" max="30" required/></label>
- <label>זרם באמפר<input name="amps" type="number" min="0" max="1000" step="any" required/></label>
- <label>טמפרטורת מוליך ב־°C<input name="temp" type="number" min="-40" max="150" required/></label>
+ <label>עובי מוליך ב־AWG<input name="awg" defaultValue={spec?.awg} type="number" min="0" max="30" required/></label>
+ <label>זרם באמפר<input name="amps" defaultValue={spec?.amps} type="number" min="0" max="1000" step="any" required/></label>
+ <label>טמפרטורת מוליך ב־°C<input name="temp" defaultValue={spec?.temp} type="number" min="-40" max="150" required/></label>
  <button>חישוב</button>
  {value&&<p role="status">{r.type==='power'?'הלוך וחזור':'מוליך אחד'} · {value.volts} V · {value.watts} W</p>}
  </form></details>
@@ -58,7 +67,7 @@ export function Survey({wire:r,s,by,commit,aim,target}){
  <p>אומדן ציר הצמה, ללא תוספות לקצוות ולתנועה.</p>
  {r.notes.map(note=><p key={note} className="warning">{note}</p>)}
  </>}
- {r.layer==='power'&&r.xyz&&<Drop key={r.signature} r={r}/>}
+ {r.layer==='power'&&r.xyz&&<Drop key={r.signature} {...{r,s,commit}}/>}
  <details><summary>קוטר, כיפוף ונקודות עיגון</summary>
  <form onSubmit={save}>
  <label>קוטר חיצוני במ״מ<input type="number" step="any" min="0.1" max="40" name="diameter" defaultValue={profile.diameter||''}/></label>

@@ -30,12 +30,13 @@ async function fetchPack():Promise<Pack>{
  if(digest!=='bd8511096750ed9b5c9d5d4adcaf08eaf9d1aa8ce9c2c39b929d7cd3d1e0596d')throw Error('G3 model version mismatch')
  return new Response(data.stream().pipeThrough(new DecompressionStream('gzip'))).json()
 }
+export const getG3Pack=()=>cache??=fetchPack().catch(e=>{cache=undefined;throw e})
 const decode=(s:string)=>Uint8Array.from(atob(s),c=>c.charCodeAt(0)).buffer
 export async function loadG3(id:string){
  const key=id.slice(6)
  const item=items.find(x=>x[0]===key)
  if(!item)throw Error('Unknown G3 part')
- const pack=await (cache??=fetchPack().catch(e=>{cache=undefined;throw e}))
+ const pack=await getG3Pack()
  const root=new T.Group()
  for(const k of key==='module'?['module','wheel']:[key]){
   const [points,faces,count]=pack[k]

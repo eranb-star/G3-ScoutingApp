@@ -1,19 +1,19 @@
-import {Survey,report} from './Survey'
+import {Survey,report,estimate} from './Survey'
 import React,{useState,useEffect,useMemo,useRef} from 'react'
-import {createRoot} from 'react-dom/client'
 import Studio from '../src/components/RobotStudioCanvas'
 import {renderData,names,groups,corners} from './model'
 import {photos} from './photos'
 import {start,planLab,layers,paint,editable,insert,issue} from './auto'
-import './desk.css'
 
 const cache='g3.lab.auto.1'
 const library={k8out:'מנוע',ll4:'מצלמה',range:'חיישן מרחק',encoder:'מקודד',di:'קלט דיגיטלי',imu:'חיישן תנועה',led:'בקר תאורה',bus:'רשת CAN נוספת',limit:'מפסק גבול'}
 const pages={parts:'רכיבים',add:'＋ הוספה',wires:'חיווט',checks:'בדיקות'}
 const read=()=>{try{const s=JSON.parse(localStorage.getItem(cache));if(s?.devices?.length&&s.devices.every(d=>Object.hasOwn(names,d.key)))return s}catch{}return start()}
 const name=d=>d.key==='module'?'MK4i · '+d.label:d.parent&&d.key==='k8out'?'Kraken · '+d.label:d.label
-function App(){
- const [s,set]=useState(read),[past,back]=useState([]),[future,forward]=useState([])
+export default function Desk({value,onChange,canEdit=true}){
+ const [sample,setSample]=useState(()=>value||read()),s=value||sample
+ function set(next){if(value)onChange(next);else setSample(next)}
+ const [past,back]=useState([]),[future,forward]=useState([])
  const [tab,page]=useState('parts'),[id,select]=useState(''),[net,highlight]=useState(''),[layer,filter]=useState('all')
  const [search,query]=useState(''),[msg,say]=useState(''),[saved,status]=useState(false),[top,view]=useState(false)
  const [only,isolate]=useState(false),[moving,move]=useState(false)
@@ -34,6 +34,7 @@ function App(){
  const tight=pairs.filter(p=>p.free!=null&&p.free>=0&&p.free<1).sort((a,b)=>a.free-b.free)
  const pair=wireKey=>pairs.find(p=>p.a===wireKey&&p.b===net||p.a===net&&p.b===wireKey)
  const part=by[id],wire=rows.find(r=>r.uid===net)
+ useEffect(()=>{if(!canEdit){back([]);forward([]);move(false)}},[canEdit])
  const members=s.devices.filter(x=>x.parent===id)
  const attached=r=>[r.a,r.b].some(k=>k===id||by[k]?.parent===id)
  const [target,setTarget]=useState(null),[peer,compare]=useState(null)
@@ -51,7 +52,7 @@ function App(){
   view(above)
  }
  useEffect(()=>{home();return()=>clearTimeout(timer.current)},[])
- useEffect(()=>{try{localStorage.setItem(cache,JSON.stringify(s));status(true)}catch{status(false)}},[s])
+ useEffect(()=>{if(value)return;try{localStorage.setItem(cache,JSON.stringify(s));status(true)}catch{status(false)}},[s])
  useEffect(()=>{if(rail.current)rail.current.scrollTop=0},[tab,id,net])
  const note=t=>{say(t);clearTimeout(timer.current);timer.current=setTimeout(()=>say(''),3600)}
  const clear=()=>{say('');compare(null);aim(null);select('');move(false);highlight('');isolate(false);filter('all');query('')}
@@ -62,14 +63,15 @@ function App(){
   if(!by[k])return
   clear();select(k);page('parts');isolate(true)
  }
- function commit(next){back([...past.slice(-29),s]);forward([]);set(next)}
+ function commit(next){if(!canEdit){note("צפייה בלבד · הפעילו עריכה כדי לשנות");return}back([...past.slice(-29),s]);forward([]);set(next)}
  function restore(redo){
+  if(!canEdit)return
   const [a,b,sa,sb]=redo?[future,past,forward,back]:[past,future,back,forward]
   if(!a.length)return
   set(a.at(-1));sa(a.slice(0,-1));sb([...b,s]);navigate('parts')
  }
  function update(patch){
-  if(!editable(part))return
+  if(!canEdit||!editable(part))return
   const d={...part,...patch}
   const next={...s,devices:s.devices.map(o=>o.id===id?d:o)}
   const err=issue(next,d)
@@ -77,6 +79,7 @@ function App(){
   commit(next)
  }
  function add(k,pos){
+  if(!canEdit)return
   if(!Object.hasOwn(library,k))return
   const next=insert(s,k,pos)
   if(!next){note('לא נמצא מקום פנוי. הזיזו רכיב או פנו מקום.');return}
@@ -87,18 +90,18 @@ function App(){
  const chooseLayer=k=>{compare(null);aim(null);filter(k);highlight('');isolate(false);move(false);if(tab!=='add')page('wires')}
  const lines=shown.filter(n=>n.points)
  const total=lines.reduce((a,n)=>a+n.mm,0)
- const cable=r=><button className="cable" key={r.uid} aria-pressed={net===r.uid} onClick={()=>pick(r.uid)}>
- <i style={{background:r.type==='can'?stripe:r.tint}}/><span><bdi>{name(by[r.a])}</bdi> ↔ <bdi>{name(by[r.b])}</bdi><small>{r.reason||layers[r.layer]+' · '+r.tag}</small></span>
- <b dir="ltr">{r.points?r.mm+' mm':'!'}</b></button>
+ const cable=r=>{const load=estimate(r,s);return <button className="cable" key={r.uid} aria-pressed={net===r.uid} onClick={()=>pick(r.uid)}>
+ <i style={{background:r.type==='can'?stripe:r.tint}}/><span><bdi>{name(by[r.a])}</bdi> ↔ <bdi>{name(by[r.b])}</bdi><small>{r.reason||layers[r.layer]+' · '+r.tag}</small>{load&&<small className="load" dir="ltr">{load.volts} V · {load.watts} W</small>}</span>
+ <b dir="ltr">{r.points?r.mm+' mm':'!'}</b></button>}
  const row=d=><button key={d.id} className="component" onClick={()=>pick(d.id)}>
  <img alt="" src={photos[d.key]}/><span><bdi>{name(d)}</bdi><small>{d.key==='module'?'שני מנועים ומקודד':names[d.key]}</small></span>
  <b>{faults.some(f=>f.id===d.id)?'⚠':'‹'}</b></button>
  return <main>
- <header><strong dir="ltr">G3 <em>6740</em></strong><h1>אלקטרוניקה <small>אבטיפוס מבודד</small></h1>
- <span className="save" role="status">{saved?'✓ נשמר בדפדפן הזה':'שמירה מקומית לא זמינה'}</span>
- <button onClick={()=>restore(false)} disabled={!past.length} title="ביטול" aria-label="ביטול">↶</button>
- <button onClick={()=>restore(true)} disabled={!future.length} title="ביצוע חוזר" aria-label="ביצוע חוזר">↷</button>
- <button onClick={()=>{if(confirm('לאפס את הדוגמה? אפשר לבטל את האיפוס בחץ החזרה.')){commit(start());navigate('parts');home()}}}>איפוס</button>
+ <header><strong dir="ltr">G3 <em>6740</em></strong><h1>אלקטרוניקה <small>{value?"חיווט אוטומטי":"אבטיפוס מבודד"}</small></h1>
+ {!value&&<span className="save" role="status">{saved?'✓ נשמר בדפדפן הזה':'שמירה מקומית לא זמינה'}</span>}
+ <button onClick={()=>restore(false)} disabled={!canEdit||!past.length} title="ביטול" aria-label="ביטול">↶</button>
+ <button onClick={()=>restore(true)} disabled={!canEdit||!future.length} title="ביצוע חוזר" aria-label="ביצוע חוזר">↷</button>
+ {!value&&<button onClick={()=>{if(confirm('לאפס את הדוגמה? אפשר לבטל את האיפוס בחץ החזרה.')){commit(start());navigate('parts');home()}}}>איפוס</button>}
  </header>
  <div className="work">
  <div className="stage">
@@ -123,7 +126,7 @@ function App(){
  </div>
  </div>
  <aside>
- <nav>{Object.entries(pages).map(([k,t])=><button key={k} className={k} aria-pressed={tab===k} onClick={()=>navigate(k)}>{t}{k==='checks'&&faults.length>0?' '+faults.length:''}</button>)}</nav>
+ <nav>{Object.entries(pages).map(([k,t])=><button key={k} className={k} disabled={!canEdit&&k==="add"} aria-pressed={tab===k} onClick={()=>navigate(k)}>{t}{k==='checks'&&faults.length>0?' '+faults.length:''}</button>)}</nav>
  <div className="rail" ref={rail}>
  {tab==='parts'&&!part&&<>
  <h2>הרובוט של G3</h2>
@@ -137,7 +140,7 @@ function App(){
  <button className="back" onClick={()=>navigate('parts')}>→ כל הרכיבים</button>
  <h2><bdi>{name(part)}</bdi></h2>
  {faults.filter(f=>f.id===id).map((f,i)=><p className="warning" key={i}>{f.reason}</p>)}
- {editable(part)&&<>
+ {canEdit&&editable(part)&&<>
  <div className="move"><button aria-pressed={moving} onClick={()=>{move(!moving);home(true)}}>{moving?'סיום הזזה':'הזזה במודל'}</button>
  <button onClick={()=>update({angle:(part.angle+90)%360})}>סיבוב 90°</button></div>
  <div className="arrows" dir="ltr">{[['←',-10,0],['↑',0,10],['↓',0,-10],['→',10,0]].map(([t,x,y])=><button key={t} aria-label={t} onClick={()=>{home(true);update({x:part.x+x,y:part.y+y})}}>{t}</button>)}</div>
@@ -151,7 +154,7 @@ function App(){
  {part.key==='ll4'&&<p>המצלמה דורשת חשמל נפרד ויציאת רשת ללא PoE.</p>}
  {part.key==='bus'&&<p>חיבור ה־USB מוצג. הגדרת רשת CAN שנייה אינה זמינה בדוגמה.</p>}
  {rows.some(attached)&&<><h3>חיבורים מוצעים</h3>{rows.filter(attached).map(cable)}</>}
- {(id.startsWith('new')||part.key==='ll4')&&<button className="remove" onClick={()=>{commit({...s,devices:s.devices.filter(d=>d.id!==id)});navigate('parts')}}>הסרה מהדוגמה</button>}
+ {canEdit&&(id.startsWith('new')||part.key==='ll4')&&<button className="remove" onClick={()=>{commit({...s,devices:s.devices.filter(d=>d.id!==id)});navigate('parts')}}>{value?"הסרה מהתכנון":"הסרה מהדוגמה"}</button>}
  </>}
  {tab==='add'&&<>
  <h2>מה מוסיפים?</h2>
@@ -208,7 +211,6 @@ function App(){
  </div>
  </aside>
  </div>
- <footer>להתנסות בלבד · מיקומי מחברים משוערים עד למדידה · לא מאושר לחיתוך או לחיבור מתח</footer>
+ <footer>לתכנון בלבד · מיקומי מחברים משוערים עד למדידה · לא מאושר לחיתוך או לחיבור מתח</footer>
  </main>
 }
-createRoot(document.getElementById('root')).render(<App/>)

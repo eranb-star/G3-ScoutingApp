@@ -36,7 +36,7 @@ function shade(k,x,y,z){
 export function finished(key,geometry,selected=false){
  let g=cache.get(geometry)
  if(!g){
-  g=geometry.toNonIndexed()
+  g=geometry.index?geometry.toNonIndexed():geometry.clone()
   const p=g.attributes.position,colors=new Float32Array(3*p.count),tint=new T.Color()
   for(let i=0;i<p.count;i+=3){
    const mean=f=>(p[f](i)+p[f](i+1)+p[f](i+2))*1000/3

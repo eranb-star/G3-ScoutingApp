@@ -11,7 +11,9 @@ export const planned={encoder:'CANcoder',range:'CANrange',di:'CANdi',led:'CANdle
 export const names={...planned,module:'SDS MK4i',k8out:'Kraken X60',pdh:'REV PDH',vrm:'VRM',vh:'VH-109',rio:'roboRIO 2',sb8:'Anderson SB50',rsl:'RSL',ll4:'Limelight 4',breaker8:'Main Breaker',ORBIT_R7_PS12180FR:'PS-12180FR',frame:'G3 · Chassis'}
 export const meshes={},sizes={}
 const buf=b=>Uint8Array.from(atob(b),c=>c.charCodeAt(0)).buffer
-for(const [id,[verts,tris,n]] of Object.entries(G3MESH)){
+export function initializeMeshes(pack){
+ if(meshes.frame)return
+ for(const [id,[verts,tris,n]] of Object.entries(pack)){
  const g=new T.BufferGeometry()
  g.setAttribute('position',new T.BufferAttribute(Float32Array.from(new Int16Array(buf(verts)),v=>v/20000),3))
  g.setIndex(new T.BufferAttribute(n>=65536?new Uint32Array(buf(tris)):new Uint16Array(buf(tris)),1))
@@ -23,6 +25,18 @@ for(const [id,[verts,tris,n]] of Object.entries(G3MESH)){
  if(!['module','wheel'].includes(id))g.center()
  meshes[id]=g
 }
+ // Same outer datum as the private chassis, with simplified perimeter rails.
+ if(!meshes.frame){
+  const rails=[]
+  for(const sign of [-1,1]){
+   rails.push(new T.BoxGeometry(.68,.0254,.04765).toNonIndexed().translate(0,sign*.3323,0))
+   rails.push(new T.BoxGeometry(.0254,.6392,.04765).toNonIndexed().translate(sign*.3273,0,0))
+  }
+  meshes.frame=mergeGeometries(rails)
+  sizes.frame=[680,690,48]
+ }
+}
+if(typeof G3MESH!=='undefined')initializeMeshes(G3MESH)
 function mesh(key,selected){
  return finished(key,meshes[key],selected)
 }
