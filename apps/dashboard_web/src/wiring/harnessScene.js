@@ -4,7 +4,7 @@ import {g3Parts} from '../lib/g3Parts'
 
 // Only scenes created from the automatic template own these part mappings.
 function stamp(o){
- return JSON.stringify(o.parts.map(p=>[p.id,p.assetId,p.parent,p.position,p.rotation,p.shape,p.name,p.hidden]).sort((a,b)=>a[0].localeCompare(b[0])))
+ return JSON.stringify(o.parts.map(p=>[p.id,p.assetId,p.parent,p.position,p.rotation,p.shape?Object.entries(p.shape).sort(([a],[b])=>a<b?-1:a>b?1:0):null,p.name,p.hidden]).sort((a,b)=>a[0]<b[0]?-1:a[0]>b[0]?1:0))
 }
 export function compatible(o){
  const h=o.g3Harness

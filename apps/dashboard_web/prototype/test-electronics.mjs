@@ -11,7 +11,7 @@ const build=await es.build({define:{'import.meta.env':'{}'},bundle:true,write:fa
  b.onResolve({filter:/\/(supabase|localization|memberAuth)$/},()=>({path:'api',namespace:'fixture'}))
  b.onLoad({filter:/.*/,namespace:'fixture'},()=>({contents:`
  export const useMemberAuth=()=>({profile:{id:'owner'}});export const startQaTest=end,endQaTest=end,returnToAdminLocally=end;function end(){};export function useLocalization(){return {language:'he',pick:(en,he)=>he}}
- export const supabase={storage:{from:()=>({download:async()=>({data:await (await fetch("/studio/test.bin")).blob()})})},rpc:async(n,v)=>{if(n==="save_robot_studio"){window.row={id:v.p_id,owner_id:"owner",revision:v.p_expected+1,document:v.p_document,name:v.p_document.name};window.rows=[window.row];return {data:window.row.revision}}return {data:true}},from(table){if(table==="robot_studio_cad_library")return {select:()=>({is:()=>({data:[]})})};if(table==="robot_studio_members")return {select:()=>({eq:()=>({data:[]})})};if(table!=='robot_studio_scenes')throw Error(table);return {select(){return this},eq(k,v){if(k==='document->>projectId'&&v!==window.project.id)throw Error('project');return this},order(){return this},range(){return {data:window.rows||[],error:null}},maybeSingle(){return {data:window.row}},single(){return {data:window.row}}}}}
+ export const supabase={storage:{from:()=>({download:async()=>({data:await (await fetch("/studio/test.bin")).blob()})})},rpc:async(n,v)=>{if(n==="save_robot_studio"){window.row={id:v.p_id,owner_id:"owner",revision:v.p_expected+1,document:JSON.parse(JSON.stringify(v.p_document),(k,v)=>v&&typeof v==='object'&&!Array.isArray(v)?Object.fromEntries(Object.entries(v).sort(([a],[b])=>a.length-b.length||a.localeCompare(b))):v),name:v.p_document.name};window.rows=[window.row];return {data:window.row.revision}}return {data:true}},from(table){if(table==="robot_studio_cad_library")return {select:()=>({is:()=>({data:[]})})};if(table==="robot_studio_members")return {select:()=>({eq:()=>({data:[]})})};if(table!=='robot_studio_scenes')throw Error(table);return {select(){return this},eq(k,v){if(k==='document->>projectId'&&v!==window.project.id)throw Error('project');return this},order(){return this},range(){return {data:window.rows||[],error:null}},maybeSingle(){return {data:window.row}},single(){return {data:window.row}}}}}
  `}))
 }}],stdin:{resolveDir:process.cwd(),loader:'jsx',contents:`
  import {createRoot} from 'react-dom/client'
@@ -101,6 +101,8 @@ try{
  await page.getByRole('button',{name:'הפעלת עריכה כאן'}).waitFor()
  await page.locator('.robot canvas').waitFor()
  assert.equal(await metric(),after)
+ await press('חשמל')
+ assert.equal(await load(),'0.132 V · 2.64 W')
  console.log('automatic save and reopen',width,before,after)
  continue
  }
