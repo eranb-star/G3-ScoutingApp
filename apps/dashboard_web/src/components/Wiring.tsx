@@ -14,6 +14,7 @@ export default function Wiring({project,data,edit,save}:EngineeringProps){
  type Draft={diagram:Layout,revision:number}
  const draft=useBuildFormDraft('layout:'+project.work_season+':'+id,()=>({diagram:version?.payload.diagram as Layout||empty,revision:version?.revision||0}),(x):x is Draft=>Array.isArray((x as Draft)?.diagram?.devices)&&Array.isArray((x as Draft)?.diagram?.wires),version?.revision)
  const {diagram:l,revision}=draft.value
+ const [kind,setKind]=useState('Power')
  const [uid,select]=useState(''),[panel,view]=useState('layout'),[assets,list]=useState<{id:string,name:string}[]>([]),[warn,warning]=useState('')
  const board=useRef<SVGSVGElement>(null),drag=useRef<{x:number,y:number,d:Device}|null>(null)
  useEffect(()=>{let live=true;void readBuildPages<{id:string,name:string}>((a,b)=>supabase.from('robot_components').select('id,name').order('id').range(a,b)).then(x=>{if(live)list(x)}).catch(()=>{if(live)warning(p('Inventory unavailable','המלאי אינו זמין'))});return()=>{live=false}},[id])
@@ -57,16 +58,18 @@ export default function Wiring({project,data,edit,save}:EngineeringProps){
  <label>{p('Label','שם')}<input value={cur.label} maxLength={70} onChange={e=>patch(cur,{label:e.target.value})}/></label>
  <label>{p('Equipment','ציוד')}<select value={cur.asset} onChange={e=>patch(cur,{asset:e.target.value})}><option value="">—</option>{assets.map(a=><option key={a.id} value={a.id}>{a.name}</option>)}</select></label>
  {(['w','h','x','y'] as const).map((k,i)=><label key={k}>{[p('Width','רוחב'),p('Height','גובה'),'X','Y'][i]}<input type="number" min={0} value={cur[k]} onChange={e=>patch(cur,{[k]:Math.max(0,+e.target.value)})}/></label>)}
+ {(['volts','amps','limit'] as const).map((k,i)=><label key={k}>{[p('Input V','מתח כניסה V'),p('Estimated A','זרם צפוי A'),p('Total output budget A','תקציב יציאות כולל A')][i]}<input type="number" min="0" step="any" value={cur[k]||''} onChange={e=>patch(cur,{[k]:Math.max(0,+e.target.value)})}/></label>)}
  <label>CAN ID<input type="number" min={0} value={cur.can} onChange={e=>patch(cur,{can:e.target.value})}/></label>
  <label>{p('CAN bus / vendor / type','רשת CAN / יצרן / סוג')}<input value={cur.network} onChange={e=>patch(cur,{network:e.target.value})}/></label>
  <label><input type="checkbox" checked={cur.power} onChange={e=>patch(cur,{power:e.target.checked})}/>{p('Requires supply','נדרשת הזנה')}</label>
  <button disabled={l.wires.some(w=>w.a===uid||w.b===uid)} onClick={()=>change({devices:l.devices.filter(d=>d.id!==uid)})}>{p('Remove unconnected device','הסרת רכיב מנותק')}</button></fieldset>}</>}
- {panel==='checks'&&<><p>{p('Geometry, port reuse, missing supply and duplicate CAN. No electrical approval.','נבדקים מרווחים, שימוש כפול ביציאות, הזנה חסרה וכפילויות CAN. אין אישור חשמלי.')}</p>{errors.map((v,i)=><p role="alert" key={i}>{v}</p>)}<Link to={'/robot-build?project='+id}>{p('Build inspections','בדיקות הרכבה')}</Link></>}
- {panel!=='checks'&&edit&&l.devices.length>1&&<form onSubmit={e=>{e.preventDefault();const values=Object.fromEntries(new FormData(e.currentTarget)) as unknown as Wire;if(values.a===values.b){warning(p('Choose two devices','בחרו שני רכיבים שונים'));return}change({wires:[...l.wires,{...values,id:crypto.randomUUID(),checked:false}]});warning('');e.currentTarget.reset()}}>
+ {panel==='checks'&&<><p>{p('Checks use your inputs. Verify specifications and protection separately.','בדיקות המתח והזרם מבוססות על הערכים שהזנתם. נדרש אימות מפרטים והגנות בנפרד.')}</p>{errors.map((v,i)=><p role="alert" key={i}>{v}</p>)}<Link to={'/robot-build?project='+id}>{p('Build inspections','בדיקות הרכבה')}</Link></>}
+ {panel!=='checks'&&edit&&l.devices.length>1&&<form onSubmit={e=>{e.preventDefault();const values=Object.fromEntries(new FormData(e.currentTarget)) as unknown as Wire;if(values.a===values.b){warning(p('Choose two devices','בחרו שני רכיבים שונים'));return}change({wires:[...l.wires,{...values,volts:Number(values.volts)||0,limit:Number(values.limit)||0,id:crypto.randomUUID(),checked:false}]});warning('');e.currentTarget.reset()}}>
  <fieldset>{['a','b'].map((k,i)=><div key={k}><label>{i?p('To','אל'):p('From','מאת')}<select required name={k}><option value="">—</option>{l.devices.map((d,j)=><option key={d.id} value={d.id}>{j+1} · {d.label}</option>)}</select></label><label>{p('Port','יציאה / כניסה')}<input required name={i?'input':'out'}/></label></div>)}
- <label>{p('Type','סוג')}<select name="kind">{Object.entries(wireLabels).map(([k,v])=><option key={k} value={k}>{v}</option>)}</select></label>
+ <label>{p('Type','סוג')}<select name="kind" value={kind} onChange={e=>setKind(e.target.value)}>{Object.entries(wireLabels).map(([k,v])=><option key={k} value={k}>{v}</option>)}</select></label>
+ {kind==='Power'&&<><label>{p('Supplied V','מתח מסופק V')}<input type="number" name="volts" min="0" step="any"/></label><label>{p('Verified circuit limit A','מגבלת מעגל מאומתת A')}<input type="number" name="limit" min="0" step="any"/></label></>}
  <label>{p('Wire, connector, length, colour','חוט, מחבר, אורך וצבע')}<input name="note"/></label><button>{p('Connect','חיבור')}</button></fieldset></form>}
- {l.wires.map(w=><p key={w.id}><bdi>{l.devices.find(d=>d.id===w.a)?.label} {w.out} → {l.devices.find(d=>d.id===w.b)?.label} {w.input}</bdi> · {wireLabels[w.kind]} · {w.note} {edit&&<button onClick={()=>change({wires:l.wires.filter(x=>x.id!==w.id)})}>{p('Disconnect','ניתוק')}</button>}</p>)}
+ {l.wires.map(w=><p key={w.id}><bdi>{l.devices.find(d=>d.id===w.a)?.label} {w.out} → {l.devices.find(d=>d.id===w.b)?.label} {w.input}</bdi> · {wireLabels[w.kind]} {w.kind==='Power'&&<bdi>{w.volts||'?'} V / {w.limit||'?'} A</bdi>} · {w.note} {edit&&<button onClick={()=>change({wires:l.wires.filter(x=>x.id!==w.id)})}>{p('Disconnect','ניתוק')}</button>}</p>)}
  <footer>{p('Revision','גרסה')} {revision} · {draft.dirty?p('Local draft','טיוטה מקומית'):p('No unsaved edits','אין שינויים ממתינים')}
  {edit&&draft.dirty&&<button className="primary" onClick={async()=>{if(await save('layout',id,id,{diagram:l},revision))draft.saved({diagram:l,revision:revision+1})}}>{p('Save team draft','שמירת טיוטה לצוות')}</button>}</footer></section>
 }
