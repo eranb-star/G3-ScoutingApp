@@ -1,5 +1,6 @@
-import {survey,signature} from './workshop.mjs'
-import {visible,colors as netColors} from './routes.mjs'
+import {revised} from '../src/wiring/rebase.mjs'
+import {survey,signature} from '../src/wiring/workshop.mjs'
+import {visible,colors as netColors} from '../src/wiring/routes.mjs'
 import * as T from 'three'
 import {newScene,newPart} from '../src/lib/robotStudio'
 import {compareBuildRevisions} from '../src/lib/buildRevisionComparison'
@@ -133,7 +134,9 @@ export function renderData(s,id,wires,plan,filter){
    if(!net.points||!visible(net,filter,id))continue
    const z={power:.061,negative:.064,feed:.062,can:.066,signal:.070}[net.type]
    const saved=s.wires?.[net.type+'-'+net.a+'-'+net.b]
-   const actual=saved&&saved.sig===signature(net,s.devices.find(d=>d.id===net.a),s.devices.find(d=>d.id===net.b))&&survey(saved.xyz,s,s.devices.find(d=>d.id===net.a),s.devices.find(d=>d.id===net.b),sizes)
+   const left=s.devices.find(d=>d.id===net.a),right=s.devices.find(d=>d.id===net.b)
+   const data=saved?.sig===signature(net,left,right)?saved:revised(saved,net,left,right)
+   const actual=survey(data.xyz,s,left,right,sizes)
    const ps=actual?actual.map(p=>new T.Vector3(...p).multiplyScalar(.001)):net.points.filter(([x,y],i,arr)=>!i||i===arr.length-1||((x-arr[i-1][0])*(arr[i+1][1]-y)!==(y-arr[i-1][1])*(arr[i+1][0]-x))).map(([x,y])=>new T.Vector3(x/1000,y/1000,z))
    const path=new T.CurvePath()
    let at=ps[0]

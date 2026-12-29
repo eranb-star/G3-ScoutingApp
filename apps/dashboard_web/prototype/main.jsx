@@ -1,11 +1,12 @@
-import Workshop from './Workshop'
-import {makePlan,visible,kinds,colors} from './routes.mjs'
+import {analyze} from '../src/wiring/workshop.mjs'
+import Workshop from '../src/wiring/Workshop.jsx'
+import {makePlan,visible,kinds,colors} from '../src/wiring/routes.mjs'
 import React,{useEffect,useMemo,useRef,useState} from 'react'
 import {createRoot} from 'react-dom/client'
 import Studio from '../src/components/RobotStudioCanvas'
 import {fixed,seed,renderData,groups,names,checks,motor,powered,wantsCAN,free,tasks,diff,dims} from './model'
 import * as T from 'three'
-import {meshes} from './model'
+import {meshes,sizes} from './model'
 const photos={}
 function thumbnails(){
  try{
@@ -81,6 +82,7 @@ function App(){
  const [group,target]=useState(groups[0]),[model,which]=useState('k8out'),[all,expand]=useState([groups[0]]),[undo,remember]=useState([])
  const d=s.devices.find(a=>a.id===id)||s.devices[0],items=s.devices
  const plan=useMemo(()=>makePlan(items,dims,6,s.zones),[items,s.zones])
+ const summary=useMemo(()=>analyze(s,plan,sizes),[s,plan])
  const issues=a=>checks(s,a).concat(plan.some(n=>!n.points&&[n.a,n.b].includes(a.id))&&!a.pending?['חסר נתיב על הלוח']:[]),missing=items.filter(a=>issues(a).length),jobs=tasks(s,d)
  const stock=s.stock||{},serial=stock[id],pit=s.pit||{},units=items.filter(a=>a.key===d.key).map((a,i)=>d.key.toUpperCase()+'-QA-'+(i+1))
  const passed=jobs.every(r=>r.done)&&!issues(d).length
@@ -177,6 +179,7 @@ function App(){
  {d.panel&&tab!==2&&<button onClick={()=>go(2)}>מיקום על הלוח</button>}
  <button onClick={()=>go(tab===4?0:4)}>{tab===4?'חזרה למודל':'משימות ובדיקות'} · {jobs.filter(r=>r.done).length}/5</button>
  <details><summary>כרטיס הנדסי</summary><p>ממשק מכני · {d.panel?'לוח אלקטרוניקה':d.parent||d.label}</p><p>אחריות · {motor(d)?'הנעה, אלקטרוניקה ותוכנה':d.group}</p><p>מלאי · {serial||'טרם שויכה יחידה פיזית'}</p><p>מקור · {d.logical?'ללא מודל':id==='bat'?'מעטפת משוערת':'גאומטריה מקומית מופחתת'} · לבדיקה בלבד</p><p>קישור לבנייה · <bdi>G3/{d.id}</bdi></p></details>
+ <button className="alertlink" onClick={()=>go(6)}>מסלולים זמינים {plan.filter(n=>n.points).length}/{plan.length} · {plan.reduce((v,n)=>v+n.mm,0)} מ״מ על הלוח · {summary.rows.filter(r=>r.stale||r.data.prior).length} למדידה חוזרת</button>
  {missing.length>0&&<button className="alertlink" onClick={()=>{pick((missing.find(x=>x.id!==id)||missing[0]).id);go(0)}}>רכיבים לבדיקה · {missing.length}</button>}</>
  const mapped=(a,k)=> <select aria-label={(k==='ch'?'PDH ':'CAN ')+a.id} value={a[k]??''} onChange={e=>update(a.id,{[k]:e.target.value===''?null:+e.target.value})}><option value="">ללא</option>{[...new Set([...free(s,k),a[k]])].filter(v=>v!=null).sort((a,b)=>a-b).map(v=><option key={v} value={v}>{k==='ch'?'CH ':''}{v}</option>)}</select>
  const cad=diff(s)
@@ -199,7 +202,7 @@ function App(){
  {!powered(d)&&!wantsCAN(d)&&!['limit','beam','bus'].includes(d.key)&&!fixed.some(([a,b])=>a===id||b===id)&&<p className="note">לפריט הזה אין חיבור ישיר בדוגמה. בחרו רכיב חשמלי מהרשימה.</p>}
  <div className="bar"><button aria-pressed={layer==='ch'} onClick={()=>mode('ch')}>ערוצי PDH</button><button aria-pressed={layer==='data'} onClick={()=>mode('data')}>קשרים נוספים</button></div>
  {layer==='ch'?items.filter(powered).map(a=><div key={a.id} className={'row '+(a.id===id?'active':'')}><button onClick={()=>pick(a.id)}><Pic k={a.key}/>{a.label}</button>{mapped(a,'ch')}</div>):fixed.filter(([a,b])=>a!==id&&b!==id).map(([a,b,k])=><div className="row" key={a+b}><button onClick={()=>pick(a)}>{items.find(x=>x.id===a).label}</button><small>{k}</small><button onClick={()=>pick(b)}>{items.find(x=>x.id===b).label}</button></div>)}</>}
- {tab===6&&<><button onClick={()=>go(1)}>חזרה לחיווט</button><Workshop {...{s,plan,d,commit,missing,pick,go}}/></>}
+ {tab===6&&<><button onClick={()=>go(1)}>חזרה לחיווט</button><Workshop sizes={sizes} {...{s,plan,d,commit,missing,pick,go}}/></>}
  {tab===2&&<Board routing={routing} commit={commit} {...{s,d,pick,update}}/>}
  {tab===3&&<><h2>רשת CAN · roboRIO</h2><p>מספור לדוגמה ברשת אחת. שינוי כאן מעדכן גם את מפת התוכנה. מזהים תפוסים מוסתרים.</p>
  <div className="bar"><button className="primary" onClick={()=>dialog('code')}>תצוגת תוכנה</button></div>

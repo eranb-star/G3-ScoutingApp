@@ -1,0 +1,9 @@
+.studio-wiring{padding:.65rem;overflow-wrap:anywhere;background:var(--surface,#fff);color:#251631}
+.studio-wiring :is(summary,button,select){cursor:pointer;min-height:44px;padding:.5rem;margin:.2rem;max-width:100%;font-weight:650}
+.studio-wiring summary{color:#920054}
+.studio-wiring .measure{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,210px),1fr));gap:.6rem}
+.studio-wiring :is(input,textarea,svg){max-width:100%}
+.studio-wiring :is(.warning,[role=alert]){color:#962f15;background:#fff1ea;padding:.7rem}
+.studio-wiring details{border-top:1px solid #eadce9;padding:.45rem}
+.studio-wiring .survey-print{display:none}
+@media print{.studio-wiring .survey-print{display:block}}

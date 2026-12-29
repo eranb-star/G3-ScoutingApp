@@ -51,6 +51,7 @@ export function sweep(row,s,sizes,validate){
  const frames=[]
  let max=0,min=Infinity,first=null,tight=null,body=null,taut=null
  const half=o=>{
+  if(o.bounds)return o.bounds.map(n=>n/2)
   const [x,y,z]=sizes[o.key]
   return (o.angle%180?[y,x,z]:[x,y,z]).map(n=>n/2)
  }

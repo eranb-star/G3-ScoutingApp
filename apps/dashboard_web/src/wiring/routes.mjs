@@ -4,13 +4,13 @@ const xy=i=>[(i%N-64)*step,(Math.floor(i/N)-64)*step]
 const index=(x,y)=>Math.round(x/step)+64+(Math.round(y/step)+64)*N
 export const kinds={feed:'הספק ראשי',negative:'חזרת מצבר',power:'חלוקת חשמל',can:'CAN',signal:'תקשורת וחיווי'}
 export const colors={feed:'#ff9a52',negative:'#b6a6ff',power:'#ff526c',can:'#4ee6be',signal:'#59bcff'}
-export function makePlan(devices,dims,margin=6,zones=[]){
+export function makePlan(devices,dims,margin=6,zones=[],deck=null){
  const byId=Object.fromEntries(devices.map(d=>[d.id,d]))
- const boxes=devices.filter(d=>d.panel).map(d=>{const [w,h]=dims(d);return {...d,w:w/2,h:h/2}})
+ const boxes=devices.filter(d=>d.panel).map(d=>{const [w,h]=d.bounds||dims(d);return {...d,w:w/2,h:h/2}})
  const blocked=new Uint8Array(size),usage=new Uint8Array(size),edges=new Uint8Array(size)
  for(let i=0;i<size;i++){
   const [x,y]=xy(i),a=Math.abs(x),b=Math.abs(y)
-  blocked[i]=a>305||b>300||(a>140&&b>140)||zones.some(z=>Math.abs(x-z.x)<=z.w/2+margin&&Math.abs(y-z.y)<=z.h/2+margin)||boxes.some(o=>Math.abs(x-o.x)<o.w+margin&&Math.abs(y-o.y)<o.h+margin)
+  blocked[i]=a>305||b>300||(deck?(a>deck.w/2-5||b>deck.h/2-5):(a>140&&b>140))||zones.some(z=>Math.abs(x-z.x)<=z.w/2+margin&&Math.abs(y-z.y)<=z.h/2+margin)||boxes.some(o=>Math.abs(x-o.x)<o.w+margin&&Math.abs(y-o.y)<o.h+margin)
   edges[i]=Math.min(305-a,300-b,Math.max(140-a,140-b))<=15?1:0
  }
  function anchor(d,other,type,lane){
@@ -30,13 +30,13 @@ export function makePlan(devices,dims,margin=6,zones=[]){
    return null
   }
   const box=boxes.find(b=>b.id===d.id)
-  if(Math.abs(d.x)+box.w>310||Math.abs(d.y)+box.h>305||(Math.abs(d.x)+box.w>144&&Math.abs(d.y)+box.h>144))return null
-  const [w,h]=d.angle%180?[box.h,box.w]:[box.w,box.h]
-  const r=d.angle*Math.PI/180,cos=Math.round(Math.cos(r)),sin=Math.round(Math.sin(r))
+  if(Math.abs(d.x)+box.w>310||Math.abs(d.y)+box.h>305||(!deck&&Math.abs(d.x)+box.w>144&&Math.abs(d.y)+box.h>144))return null
+  const [w,h]=!d.boxAligned&&d.angle%180?[box.h,box.w]:[box.w,box.h]
+  const r=(d.boxAligned?0:d.angle)*Math.PI/180,cos=Math.round(Math.cos(r)),sin=Math.round(Math.sin(r))
   let x=0,y=0
   if(d.id==='pdh'){
-   if(type==='power'){x=((other.ch%10)-4.5)*19;y=other.ch<10?-h:h}
-   else{x=type==='can'?w:-w;y=type==='negative'?12:0}
+   if(type==='power'){x=((other.ch%10)-4.5)*Math.min(19,w/5);y=other.ch<10?-h:h}
+   else{x=type==='can'?w:-w;y=type==='negative'?Math.min(h,12):0}
   }else{
    const dx=other.x-d.x,dy=other.y-d.y
    const sx=dx*cos+dy*sin,sy=-dx*sin+dy*cos
@@ -107,7 +107,7 @@ export function makePlan(devices,dims,margin=6,zones=[]){
  for(const d of devices.filter(d=>d.ch!=null).sort((a,b)=>a.ch-b.ch))route('pdh',d.id,'power')
  // Nearest-neighbour proposal with fixed ends, independent of CAN addresses.
  const bus=devices.find(d=>d.key==='bus'&&!d.logical)
- for(const start of [byId.rio,...bus?[bus]:[]]){
+ for(const start of [byId.rio,bus].filter(Boolean)){
  let prev=start
  const rest=devices.filter(d=>!d.logical&&d.can!=null&&d.id!=='pdh'&&(d.network||'rio')===start.id)
  while(rest.length){

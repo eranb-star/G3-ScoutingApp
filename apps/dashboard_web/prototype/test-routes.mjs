@@ -1,7 +1,7 @@
 import {createRequire} from 'node:module'
 import {readFileSync} from 'node:fs'
 import assert from 'node:assert/strict'
-import {makePlan} from './routes.mjs'
+import {makePlan} from '../src/wiring/routes.mjs'
 const require=createRequire(import.meta.url)
 const es=require(require.resolve('esbuild',{paths:[require.resolve('vite')]}))
 globalThis.G3MESH=JSON.parse(readFileSync('../../../../../docs/staging/g3-lab.local/models.json'))
@@ -37,7 +37,7 @@ const closed=makePlan(devices,dims,6,[{x:0,y:0,w:640,h:630}])
 assert.ok(closed.every(n=>!n.points&&!n.mm&&n.reason))
 console.log('30 deck routes, clearance, CAN order, move and blocked deck passed')
 
-const {analyze,copper,path3D}=await import('./workshop.mjs')
+const {analyze,copper,path3D}=await import('../src/wiring/workshop.mjs')
 assert.ok(Math.abs(copper(10,1000,20)-.003277)<.00001)
 assert.ok(copper(10,1000,70)>copper(10,1000,20))
 assert.equal(path3D('0 0 0\n0 0 0'),undefined)
@@ -54,12 +54,24 @@ const result=run()
 assert.equal(result.total,13)
 assert.ok(Math.abs(result.common-13*copper(6,7500,20))<1e-8)
 assert.ok(Math.abs(result.rows.find(r=>r.b.id==='DFL'&&r.amps).voltage-(12-result.common-copper(10,3000,20)))<1e-8)
+const radioBranch=report=>report.rows.find(row=>row.b.id==='radio'&&row.amps)
+const baseline=radioBranch(result)
+get('radio').x+=25
+const shifted=run(),branch=radioBranch(shifted)
+assert.equal(shifted.total,result.total)
+assert.ok(branch.data.estimated&&branch.stale&&!branch.data.electrical&&!branch.data.mechanical)
+for(const k of ['length','resistance','drop','watts','voltage']){
+ assert.ok(Number.isFinite(branch[k]),k)
+ assert.notEqual(branch[k],baseline[k],k)
+}
+get('radio').x-=25
+assert.deepEqual(radioBranch(run()).data,baseline.data)
 get('DFL').ch=12
 assert.ok(run().rows.some(r=>r.stale))
 assert.equal(run().total,null)
 console.log('Electrical calculations and survey invalidation passed')
 
-const {survey}=await import('./workshop.mjs')
+const {survey}=await import('../src/wiring/workshop.mjs')
 const a={x:0,y:0,z:70,id:'a',key:'test'},b={...a,x:100,id:'b'},sizes={test:[20,20,20]}
 const raw='10 0 70\n90 0 70'
 assert.ok(survey(raw,{devices:[a,b]},a,b,sizes))
@@ -68,7 +80,7 @@ assert.ok(!survey(raw,{devices:[a,b],zones:[{x:50,y:0,w:5,h:5}]},a,b,sizes))
 assert.ok(!survey(raw,{devices:[a,b]},b,a,sizes))
 console.log('Survey endpoints, keepouts and enclosure checks passed')
 
-const {pulse,sweep,trip}=await import('./screen.mjs')
+const {pulse,sweep,trip}=await import('../src/wiring/screen.mjs')
 assert.match(trip('rev',2,61),/גבול העליון/)
 assert.match(trip('glow',1.35,2),/ייתכן/)
 assert.match(trip('rev',1.8,3),/אין נקודת/)
@@ -104,8 +116,8 @@ assert.ok(checks({devices:[rx,{...tx,y:20}]},rx).some(v=>v.includes('יישור'
 assert.equal(analyze({...state,devices:[...devices,{key:'imu',id:'missing'}]},makePlan(devices,dims)).total,null)
 console.log('Beam alignment, occlusion and missing loads passed')
 
-const {mainWindow,cycle}=await import('./duty.mjs')
-const {validatePins}=await import('./terminals.mjs')
+const {mainWindow,cycle}=await import('../src/wiring/duty.mjs')
+const {validatePins}=await import('../src/wiring/terminals.mjs')
 assert.deepEqual(mainWindow(240),[9,40])
 assert.deepEqual(mainWindow(270),[6,40])
 assert.equal(mainWindow(121),undefined)

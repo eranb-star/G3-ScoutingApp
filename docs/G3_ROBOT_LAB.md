@@ -1,5 +1,15 @@
 # G3 engineering workspace · approved plan and prototype
 
+## Studio wiring integration · local preview
+
+In an editable Studio design, open תכנון חיווט בתלת־ממד. Choose a flat board with its top along local +Z and bind it as the deck. Select individual parts and bind their electrical roles once. Review proposed PDH channels, CAN IDs and DIO in שיוכים וערוצים מוצעים. A monolithic import must first be split into selectable parts with Studio's existing tools. The additional standalone G3-Studio-Wiring.html uses local demo meshes and offers one-click binding. Its placements reset on reload.
+
+The overlay reads the active option and loaded geometry through Studio's existing catalogue, upload and authorized Onshape snapshot path. CAD changes require a refresh in Studio. A different source, version or component path requires rebinding. Unverified coverage is flagged. Missing and explicitly partial mapped sources suppress the overlay. There is no CAD polling or writeback. Session storage holds a separate draft per account, drawing, project and option in the tab. Saving a design does not publish wiring or synchronize it with other users. The standalone lab and Studio use the same calculation code and separate data.
+
+Committed transforms (including parent changes) trigger routing in board coordinates. The search uses a 5 mm grid within the central 610 × 600 mm. Unmapped solids intersecting the nominal cable plane are obstacles. This is rectangular-envelope screening. The model cannot infer sockets, real slotted board boundaries, connector orientation, cable clips or moving joints. Review unmodelled areas as keepouts. Nominal handoffs and estimated lengths are planning aids. Surveyed XYZ endpoints move with parts while intermediate anchors stay fixed. Reinspect the route after changes. Applicable electrical inputs survive movement. Changed assignments invalidate old surveys. Blocked paths withhold resistance. Voltage, heating, movement and protection screens require the corresponding measured inputs. Keep the workshop and 2027 rule review gates.
+
+Local verification from apps/dashboard_web uses node prototype/test-routes.mjs, node prototype/test-studio.mjs, node prototype/build.mjs, then node prototype/test.mjs and node prototype/test-studio-ui.mjs with PLAYWRIGHT_MODULE set. Automated browser sizes were 390 and 1366 px. The Onshape test uses synthetic geometry through onshapeObject. No authenticated CAD round trip, physical validation or deployment was performed.
+
 ## Harness survey revision · local only
 
 Supersedes the single-pulse, Z-only and missing main-curve limitations below. The wiring sheet captures face markings per net and per end, requires manual orientation review, flags repeated identifiers within a device, and clears review after end edits. Labels are functional signals, not inferred cavity numbers. Use unique connector and cavity labels. The AndyMark light must be identified independently of the 855PB jumper rule in FIRST 2026 R709. The printed and CSV schedules include the mapping. Use prototype/equipment.html to collect missing data.

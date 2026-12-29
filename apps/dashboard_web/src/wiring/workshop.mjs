@@ -1,4 +1,5 @@
 // Reference harness for the G3 sample only. Values are design choices, not sensed hardware.
+import {revised} from './rebase.mjs'
 import {cycle} from './duty.mjs'
 import {terminals,validatePins} from './terminals.mjs'
 import {pulse,sweep} from './screen.mjs'
@@ -89,6 +90,7 @@ export function survey(raw,s,a,b,sizes,rad=3){
  const pts=path3D(raw)
  if(!pts||!sizes)return
  const extent=d=>{
+  if(d.bounds)return d.bounds.map(v=>v/2)
   const size=sizes[d.key]
   if(!size)return
   const [x,y,z]=size
@@ -98,7 +100,7 @@ export function survey(raw,s,a,b,sizes,rad=3){
   const h=d.sweepBox||extent(d)
   if(!h||!hits(p,p,[d.x,d.y,d.z],h.map(x=>x+8)))return
  }
- if(pts.some(([x,y,z])=>Math.abs(x)>345||Math.abs(y)>345||z<58+rad))return
+ if(pts.some(([x,y,z])=>Math.abs(x)>(s.deck?s.deck.w/2-rad:345)||Math.abs(y)>(s.deck?s.deck.h/2-rad:345)||z<58+rad))return
  const obstacles=s.devices.filter(d=>d.panel&&d.id!==a.id&&d.id!==b.id)
  for(let i=1;i<pts.length;i++){
   const cross=(c,h)=>hits(pts[i-1],pts[i],c,h)
@@ -108,7 +110,7 @@ export function survey(raw,s,a,b,sizes,rad=3){
  return pts
 }
 const distance=pts=>pts.slice(1).reduce((mm,p,i)=>mm+Math.hypot(...p.map((v,j)=>v-pts[i][j])),0)
-export const signature=(n,a,b)=>JSON.stringify([n.points,...[a,b].map(d=>[d.key,d.x,d.y,d.z,d.angle,d.ch,d.can,d.dio,d.network])])
+export const signature=(n,a,b)=>JSON.stringify([n.points,...[a,b].map(d=>[d.key,d.x,d.y,d.z,d.angle,d.ch,d.can,d.dio,d.network,...(d.identity?[d.identity,d.bounds,d.pose]:[])])])
 export function copper(awg,mm,temp){
  const diameter=.127*92**((36-awg)/39)
  return .01724*(mm/1000)/(Math.PI*diameter**2/4)*(1+.00393*(temp-20))
@@ -122,7 +124,7 @@ export function analyze(s,plan,sizes){
   const a=byId[n.a],b=byId[n.b],profile=spec(n,a,b)
   const sig=signature(n,a,b),saved=s.wires?.[profile.key]
   const stale=!!saved&&saved.sig!==sig
-  const data=stale?{}:saved||{}
+  const data=stale?revised(saved,n,a,b):saved||(n.mm?{mm:Math.ceil(n.mm+Math.abs(a.z-61)+Math.abs(b.z-61)),estimated:true}:{})
   const errors=validatePins({...profile,data})
   if(profile.awg&&!data.protection)errors.push('נדרש זיהוי הגנה בפועל')
   if(profile.amps&&+data.rating!==profile.amps)errors.push('דירוג בפועל חסר או שונה מפרופיל הייחוס')
@@ -131,6 +133,7 @@ export function analyze(s,plan,sizes){
   if(profile.awg&&data.protection&&data.protection!==(profile.amps?profile.guard.startsWith('REV-')?'rev':'glow':'main'))errors.push('עקומת הייחוס אינה מתאימה לדגם הנבחר')
   if(b.key==='beam')errors.push('אימות מקור מתח, משיכה, כיוון וטווח הקרן')
   if(b.key==='bus')errors.push('יש לאמת עומס USB וסיומות ברשת המשנית')
+  if(data.estimated)errors.push('אורך משוער · נדרשת מדידה חוזרת')
   if(stale)errors.push('הנתיב או ההקצאה השתנו · למדוד מחדש')
   if(!n.points)errors.push(n.reason)
   if(!profile.pair[0]||!profile.pair[1])errors.push('חסר מפרט מחבר')
@@ -144,7 +147,7 @@ export function analyze(s,plan,sizes){
   if(!data.mechanical)errors.push('לבדוק תנועה, עיגון וכיפוף')
   if(!data.electrical)errors.push('לבדוק זיהוי גידים, קצוות והגנה')
   const length=pos(data.mm)&&nonneg(data.slack)?+data.mm + +data.slack:null
-  const resistance=profile.awg&&length&&(!data.gauge||+data.gauge===profile.awg)&&pos(env.temp)&&env.temp<=120?copper(profile.awg,length*profile.count,+env.temp):null
+  const resistance=profile.awg&&n.points&&(!data.xyz?.trim()||xyz)&&length&&(!data.gauge||+data.gauge===profile.awg)&&pos(env.temp)&&env.temp<=120?copper(profile.awg,length*profile.count,+env.temp):null
   if(profile.amps){
    if(!pos(data.current))errors.push('חסר זרם כניסה בתרחיש')
    else if(+data.current>profile.amps)errors.push('זרם התרחיש מעל הגנה מוצעת')

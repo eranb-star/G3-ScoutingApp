@@ -1,6 +1,6 @@
 import React,{useState} from 'react'
 import {analyze,refs} from './workshop.mjs'
-import {sizes} from './model'
+
 import {kinds,colors} from './routes.mjs'
 
 const fmt=x=>x==null?'—':x.toFixed(3)
@@ -34,7 +34,7 @@ function csv(rows){
  a.href=URL.createObjectURL(new Blob(['\ufeff',body],{type:'text/csv;charset=utf-8'}))
  a.download='G3-wiring-DRAFT.csv';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),2000)
 }
-export default function Workshop({s,plan,d,commit,missing,pick,go}){
+export default function Workshop({sizes,s,plan,d,commit,missing,pick,go}){
  const {rows,total,common,warnings,peak,peakDrop,groups}=analyze(s,plan,sizes)
  const [scope,set]=useState('all')
  const env=s.conditions||{}
@@ -74,12 +74,13 @@ export default function Workshop({s,plan,d,commit,missing,pick,go}){
  <div>יעד · {r.b.label} · <bdi>{r.pair[1]}</bdi></div>
  <div>{r.awg&&<bdi>{r.count} × {r.awg} AWG · </bdi>} <bdi>{r.guard}</bdi> {r.amps&&<bdi>{r.amps} A</bdi>} · {r.reason||'בדיקת מסלול פיזית נדרשת'}</div>
  {r.pins.map(([l,h],i)=><div dir="ltr" key={i}>{l} [{r.data.pins?.[i]?.[0]||'________'}] → {h} [{r.data.pins?.[i]?.[1]||'________'}]</div>)}
- <p>מחברים {r.data.ends||'___________________'} · אורך {r.data.mm||'______'} מ״מ · רזרבה {r.data.slack||'______'} מ״מ · חתימה __________</p></section>)}
+ <p>מחברים {r.data.ends||'___________________'} · {r.data.estimated?'אומדן בלבד':'אורך'} {r.data.mm||'______'} מ״מ · רזרבה {r.data.slack||'______'} מ״מ · חתימה __________</p></section>)}
  </div>
  {!list.length&&<p>אין מקטע מתאים במסנן הזה. בדקו הקצאות בחיווט.</p>}
  {list.map(r=>{
  const save=changes=>{
  const data={...r.data,sig:r.sig,...changes}
+ if('mm'in changes){data.estimated=false;delete data.prior}
  if('pins'in changes||'ends'in changes)data.pinReview=false
  if(!('electrical'in changes||'mechanical'in changes)){data.electrical=false;data.mechanical=false}
  commit({...s,wires:{...s.wires,[r.key]:data}},'טיוטת המקטע עודכנה')
@@ -89,7 +90,8 @@ export default function Workshop({s,plan,d,commit,missing,pick,go}){
  <p>מקור · <bdi>{r.a.id}</bdi> · <bdi>{r.pair[0]}</bdi></p>
  <p>יעד · <bdi>{r.b.id}</bdi> · <bdi>{r.pair[1]}</bdi></p>
  <p dir="ltr">{r.awg&&<bdi>{r.count} × {r.awg} AWG · </bdi>} <bdi>{r.guard}</bdi>  {r.amps&&<bdi> · {r.amps} A</bdi>}</p>
- {r.stale&&<p className="warning">רישום קודם אינו תקף · {s.wires[r.key].mm} מ״מ · {s.wires[r.key].ends}</p>}
+ {r.data.estimated&&<p className="warning">אומדן לתכנון {r.data.prior?' · אורך קודם '+r.data.prior+' מ״מ':''} · יש למדוד לפני שימוש</p>}
+ {r.stale&&!r.data.estimated&&<p className="warning">רישום קודם אינו תקף · {s.wires[r.key].mm} מ״מ · {s.wires[r.key].ends}</p>}
  <details><summary>מיפוי הדקים · {r.pins.length} חיבורים</summary>
  <p>הסדר מציג אותות בלבד. רשמו את הסימון המדויק ממבט אל פני המגע, כולל זיהוי הבית. סימן שאלה מחייב בדיקת מפרט.</p>
  {r.b.key==='rsl'&&<p>גשר La/Lb ב־R709 מתייחס לדגם 855PB-B12ME522. יש לאמת את מחבר AndyMark בנפרד.</p>}
