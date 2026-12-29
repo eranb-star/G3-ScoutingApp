@@ -45,3 +45,10 @@
 .sw details,.sw section{padding:6px}
 }
 .sw .chart-toggle{display:none}@media(max-width:700px){.sw .chart-toggle{display:block}.sw:not(.force-chart) .zoom{display:none}.sw.force-chart .sw-scroll>div{min-width:calc(var(--range) + 162px)}.sw.force-chart .sw-row{display:grid;grid-template-columns:150px 1fr}.sw.force-chart .sw-row>div{display:block}.sw.force-chart .sw-row>span{position:sticky}}
+
+.sw-wire{border-block-start:1px solid #ead7e6;padding-block:14px;overflow-wrap:anywhere}
+@media(max-width:700px){
+ body:has(main.sw) .assistant-fab{position:static!important;display:flex!important;margin:12px auto calc(92px + env(safe-area-inset-bottom))!important;transform:none!important}
+ .sw>nav{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}
+ .sw>nav button{min-height:46px;white-space:normal}
+}

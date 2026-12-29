@@ -6,6 +6,7 @@ import {useAccessControl,memberTeams} from '../lib/accessControl'
 import {supabase} from '../supabase'
 import {day,iso,schedule,stamp,downstream,type Row,type Estimate} from '../lib/seasonGraph'
 import {loadPlan,type Snapshot,type Save} from '../lib/seasonData'
+import WorkshopCapacity,{workshopCalendar} from '../components/WorkshopCapacity'
 import './workspace.css'
 const Systems=lazy(()=>import('../components/Systems'))
 const Wiring=lazy(()=>import('../components/Wiring'))
@@ -32,7 +33,7 @@ function Board({year}:{year:number}){
  const dragged=useRef<{id:string,x:number}|null>(null)
  const [query,search]=useState(''),[zoom,scale]=useState(14),[timeline,toggle]=useState(false)
  const tab=params.get('tab')||'gantt',system=['systems','wiring'].includes(tab)
- const go=(o:Record<string,string>)=>{const q=new URLSearchParams(params);Object.entries(o).forEach(([k,v])=>v?q.set(k,v):q.delete(k));setParams(q);msg('')}
+ const go=(o:Record<string,string>)=>{const q=new URLSearchParams(params);Object.entries(o).forEach(([k,v])=>v?q.set(k,v):q.delete(k));setParams(q);if(o.task!=='')msg('')}
  useEffect(()=>{
   let disposed=false
   const load=async()=>{const n=++request.current
@@ -46,7 +47,7 @@ function Board({year}:{year:number}){
   window.addEventListener('online',load)
   return ()=>{disposed=true;document.removeEventListener('visibilitychange',resume);window.removeEventListener('online',load)}
  },[year,refresh,cached])
- const save:Save=async(kind,project_id,target,payload,revision)=>{
+ const save:Save=async(kind,project_id,target,payload,revision,push)=>{
   if(busy.current||failed||!data?.extended||!navigator.onLine){msg(p('Offline. No shared changes were saved.','אין חיבור. השינויים לא נשמרו לצוות.'));return false}
   busy.current=true;spin(true)
   try{
@@ -55,6 +56,22 @@ function Board({year}:{year:number}){
    if(error||!row)throw error
    request.current++
    const updated={...data,changes:[...data.changes.filter(x=>x.kind!==kind||x.target!==target||x.project_id!==project_id),row]};set(updated);if(cached)remember(updated)
+   if(kind==='estimate'&&push){
+    const root=rows.find(r=>r.id===target)
+    const recipients=new Map<string,string>()
+    if(root)for(const t of [root,...downstream(target,rows)])if(t.assignee_id&&t.assignee_id!==profile?.id&&!t.done&&!recipients.has(t.assignee_id))recipients.set(t.assignee_id,t.id)
+    const hour=Number(new Intl.DateTimeFormat('en-GB',{hour:'2-digit',timeZone:'Asia/Jerusalem'}).format(new Date()))
+    if(hour<8||hour>=21)msg(p('Saved · inbox only during quiet hours','נשמר · בשעות השקט העדכון בתיבה בלבד'))
+    else{
+     let count=0
+     try{
+      const {notifyActionSource}=await import('../lib/operationalNotifications')
+      for(const task of recipients.values())try{count+=Number((await notifyActionSource('season_forecast',task)).delivered)||0}catch{/* inbox remains available */}
+     }catch{/* notification failure must never trigger an estimate retry */}
+     msg(p('Saved · push deliveries reported ','נשמר · דיווחי מסירת התראה ')+count)
+    }
+    return true
+   }
    msg(p('Saved · revision ','נשמרה גרסה ')+row.revision);return true
   }catch{msg(p('Could not confirm save. Keep your draft and check the latest revision.','השמירה לא אושרה. שמרו את הטיוטה ובדקו את הגרסה האחרונה.'));return false}
   finally{busy.current=false;spin(false)}
@@ -73,7 +90,9 @@ function Board({year}:{year:number}){
   if(c.kind==='closures'&&Array.isArray(c.payload.days))closed.push(...c.payload.days)
  }
  const today=day(new Date().toISOString())
- const calc=(spec:typeof estimate)=>schedule(jobs,data.edges,spec,today,[],Object.fromEntries(milestones.map(m=>[m.id,day(m.due_at)])),Object.fromEntries(changes.filter(c=>c.kind==='closures'&&Array.isArray(c.payload.days)).map(c=>[c.project_id,c.payload.days])))
+ const cal=workshopCalendar(data.meetings)
+ const calendars=Object.fromEntries(changes.filter(c=>c.kind==='closures'&&c.payload.workshop).map(c=>[c.project_id,{...cal,capacities:c.payload.capacities||{},daily:Number(c.payload.daily)}]))
+ const calc=(spec:typeof estimate)=>schedule(jobs,data.edges,spec,today,[],Object.fromEntries(milestones.map(m=>[m.id,day(m.due_at)])),Object.fromEntries(changes.filter(c=>c.kind==='closures'&&Array.isArray(c.payload.days)).map(c=>[c.project_id,c.payload.days])),calendars)
  const rows=calc(estimate)
  const filter=params.get('filter')||'',risk=(r:Row)=>r.late||r.blocked||r.cycle||r.missing
  const team=memberTeams(profile)
@@ -128,9 +147,11 @@ function Board({year}:{year:number}){
   dragged.current=null
   propose({id:r.id,start:iso(Math.max(stamp(today),r.start+delta))});go({task:r.id})
  }}><i style={{left:pos(stamp(today))}}/>{Number.isFinite(r.start)&&<b draggable={mayPlan(r)} onDragStart={e=>{dragged.current={id:r.id,x:e.clientX};e.dataTransfer.setData('text/plain','forecast')}} onDragEnd={()=>dragged.current=null} title={p('Drag to preview a change','גררו כדי לבדוק שינוי בתאריך')} className={r.late?'late':''} style={{left:pos(r.start),width:pos(start+r.end-r.start+1)}}/>}{!!r.due&&<em style={{left:pos(r.due)}}>◆</em>}</div></button>})}</div></div></details>})}
- {!shown.length&&<p>{p('No matching tasks. Check filters or open Projects.','אין משימות מתאימות. בדקו את הסינון או פתחו את הפרויקטים.')}</p>}</>}
+ {!shown.length&&!jobs.length&&<section><h2>{p('Add the first task','מתחילים ממשימה ראשונה')}</h2><p>{p('Choose a project and add a task with an owner and target. Return here to enter remaining days.','בחרו פרויקט והוסיפו משימה עם אחראי ותאריך יעד. חזרו לכאן כדי להעריך כמה ימי עבודה נותרו.')}</p>{projects.filter(x=>!id||id===x.id).map(x=><p key={x.id}><Link to={'/projects?project='+x.id}>{x.name}</Link></p>)}</section>}
+ {!shown.length&&jobs.length>0&&<p>{p('No matching tasks. Check filters or open Projects.','אין משימות מתאימות. בדקו את הסינון או פתחו את הפרויקטים.')}</p>}</>}
  {current&&<TaskPanel proposed={proposal?.id===current.id?proposal.start:''} key={current.id} {...{current,rows,estimate,calc,data,save,select,name}} close={()=>{propose(null);go({task:''})}} edit={mayPlan(current)}/>}
- {manager&&project&&writable&&<details><summary>{p('Workshop closures for this project','ימי סגירה לפרויקט הזה')}</summary><form onSubmit={e=>{e.preventDefault();const date=String(new FormData(e.currentTarget).get('date'));const days:string[]=closure?.payload.days||[];void save('closures',id,id,{days:days.includes(date)?days.filter(d=>d!==date):[...days,date]},closure?.revision||0)}}><p>{closure?.payload.days?.join(' · ')}</p><input required name="date" type="date"/><button>{p('Toggle closed day','הוספה או הסרה של יום סגור')}</button></form></details>}
+ {manager&&project&&writable&&<WorkshopCapacity id={id} data={data} change={closure} save={save}/>}
+ {manager&&project&&writable&&<details><summary>{p('Workshop closures for this project','ימי סגירה לפרויקט הזה')}</summary><form onSubmit={e=>{e.preventDefault();const date=String(new FormData(e.currentTarget).get('date'));const days:string[]=closure?.payload.days||[];void save('closures',id,id,{...closure?.payload,days:days.includes(date)?days.filter(d=>d!==date):[...days,date]},closure?.revision||0)}}><p>{closure?.payload.days?.join(' · ')}</p><input required name="date" type="date"/><button>{p('Toggle closed day','הוספה או הסרה של יום סגור')}</button></form></details>}
  </>}
  {!failed&&year===2027&&admin&&data.extended&&<details><summary>{p('Assign responsibilities','מינוי בעלי תפקידים')}</summary><form onSubmit={async e=>{e.preventDefault();const f=new FormData(e.currentTarget);const duty=f.get('duty');const r=await supabase.from('season_duties').insert({yr:year,member_id:f.get('person'),duty,project_id:duty==='systems'?id:null});if(r.error)msg(p('Assignment failed','המינוי נכשל'));else update()}}><select required aria-label={p('Member','חבר קבוצה')} name="person"><option value="">—</option>{members.map(m=><option key={m.id} value={m.id}>{m.display_name}</option>)}</select><select name="duty" aria-label={p('Role','תפקיד')}><option value="manager">{p('Season manager','מנהל עונה')} {year}</option>{project&&<option value="systems">{p('Systems engineer','מהנדס מערכת')} · {project.name}</option>}</select><button>{p('Assign','מינוי')}</button></form>{duties.map(d=><p key={d.id}>{name(d.member_id)} · {d.duty} · {projects.find(x=>x.id===d.project_id)?.name||year} <button onClick={async()=>{if(confirm(p('Remove responsibility?','להסיר את המינוי?'))){const r=await supabase.from('season_duties').delete().eq('id',d.id);if(!r.error)update();else msg(p('Failed','נכשל'))}}}>{p('Revoke','הסרה')}</button></p>)}</details>}
  <footer><Link to={'/projects'+(project?'?project='+id:'')}>{p('Projects','פרויקטים')}</Link> · <Link to="/schedule">{p('Calendar','יומן')}</Link></footer>
@@ -150,14 +171,16 @@ function TaskPanel({proposed,current:t,rows,estimate,calc,data,save,select,name,
  <button onClick={close}>{p('Close','סגירה')} ×</button><h2>{t.title}</h2><p>{name(t.assignee_id)} · {p('Target','יעד')} {day(t.due_at)||'—'} · {p('Baseline','מקורי')} {day(estimate[t.id]?.baseline)||'—'}</p>
  <Link to={'/projects?project='+t.project_id+'&task='+t.id}>{p('Edit task, due date & dependencies','עריכת משימה, תאריך יעד ותלויות')}</Link>
  <h3>{p('Waiting for','ממתינה ל')}</h3>{t.cycle&&<p role='alert'>{p('Dependency cycle or unresolved chain','תלות מעגלית או שרשרת חסומה')}</p>}{!t.before.size?'—':[...t.before].map(id=>{const r=rows.find(a=>a.id===id);return r?<button key={id} onClick={()=>select(r)}>{r.title} {r.done?'✓':''}</button>:<span key={id}>{p('Outside current scope','מחוץ לתצוגה הנוכחית')}</span>})}
- {edit&&!t.done&&<form onSubmit={async e=>{e.preventDefault();if(await save('estimate',t.project_id,t.id,{...draft,source},base?.revision||0))close()}}>
+ {edit&&!t.done&&<form onSubmit={async e=>{e.preventDefault();if(await save('estimate',t.project_id,t.id,{...draft,source},base?.revision||0,new FormData(e.currentTarget).has('push')))close()}}>
  <h3>{p('Forecast · agreed dates stay fixed','תחזית · היעדים שסוכמו נשמרים')}</h3>
  <label>{p('Earliest start','התחלה אפשרית')}<input type="date" required value={draft.start} onChange={e=>change({...draft,start:e.target.value})}/></label>
  <label>{p('Remaining days','ימי עבודה שנותרו')}<input type="number" min="1" max="730" required value={draft.days||''} onChange={e=>change({...draft,days:Number(e.target.value)})}/></label>
  <label>{p('Remaining hours','שעות שנותרו')}<input type="number" min="0" max="17520" step=".5" value={draft.hours||''} onChange={e=>change({...draft,hours:Number(e.target.value)})}/></label>
  <label>{p('Supports milestone','נדרש לאבן דרך')}<select value={draft.milestone||''} onChange={e=>change({...draft,milestone:e.target.value})}><option value="">—</option>{data.milestones.map(m=><option key={m.id} value={m.id}>{m.title}</option>)}</select></label>
  <p>{p('Projected finish','סיום צפוי')} {iso(result.end)||p('Missing estimates or blocked','יש חסימה או חסרות הערכות')} · {p('Calendar days of slack','ימי מרווח')} {Number.isFinite(result.slack)?result.slack:'—'}</p>
+ <label><input name="push" type="checkbox"/>{p('Also notify affected assignees by push, once per person, 08–21 Israel time. Inbox updates automatically.','שליחת התראה גם לטלפון של האחראים המושפעים, פעם לאדם, בשעות 08–21. התיבה מתעדכנת אוטומטית.')}</label>
  <button>{p('Save forecast','שמירת תחזית')}</button></form>}
+ {result.reserved&&<p>{p('Workshop dates','ימי סדנה משובצים')} · {result.reserved.map(iso).join(' · ')||'—'}</p>}
  <h3>{p('Downstream tasks','משימות בהמשך')} · {effects.length}</h3>
  {effects.map(x=><button key={x.id} onClick={()=>select(x)}>{x.title} · {name(x.assignee_id)} · {iso(rows.find(a=>a.id===x.id)!.end)||'—'} → {iso(x.end)||'—'} {x.late?'⚠':''}</button>)}
  </dialog>

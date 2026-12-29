@@ -20,3 +20,12 @@ assert.equal(issues.length,6)
 const supply=checkLayout({devices:[{...devices[0],limit:5},{...devices[1],volts:5,amps:10}],width:100,height:100,gap:0,wires:[{a:'a',b:'b',out:'1',input:'supply',kind:'Power',volts:12,limit:8}]},x=>x)
 for(const label of ['Combined load','Voltage mismatch','Expected load'])assert.ok(supply.some(x=>x.includes(label)))
 console.log('Graph, delays, missing dependencies, cycles, duplicate CAN, clearance and supply passed')
+
+const conf={sessions:['2027-01-09','2027-01-10','2027-01-11'],capacities:{x:3},daily:5,limits:{'2027-01-09':2}}
+const resource=(calendar)=>schedule(jobs.slice(0,2),[],{a:{...plan.a,hours:5},b:{...plan.b,hours:2,days:1}},'2027-01-09',[],{},{},{a:conf,b:calendar})
+assert.equal(resource(conf)[1].start,resource(conf)[0].end+1)
+assert.ok(resource({...conf,capacities:{x:0}})[1].missing)
+const routePlan={width:400,height:300,gap:1,devices:[{...devices[0],x:0},{...devices[1],x:300},{...devices[0],zone:true,id:'z',label:'zone',x:130}],wires:[{a:'a',b:'b',kind:'Signal',out:'a',input:'b'}]}
+assert.ok(checkLayout(routePlan,x=>x).some(x=>x.includes('route near')))
+routePlan.wires[0].via=[{x:160,y:180}]
+assert.ok(!checkLayout(routePlan,x=>x).some(x=>x.includes('route near')))
