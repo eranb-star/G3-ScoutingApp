@@ -80,11 +80,14 @@ export function buildHarness(scene,assets,draft){
   const [x,y,z]=mm(b.getCenter(new T.Vector3())),size=mm(b.getSize(new T.Vector3()))
   const role=bind.role
   if(role==='block'){zones.push({x,y,w:size[0],h:size[1]});continue}
-  if(Math.abs(x)+size[0]/2>w/2||Math.abs(y)+size[1]/2>h/2||b.min.z<.056)problems.push(p.name+' · רכיב מחוץ ללוח או מתחת למישור')
+  const parent=parts.get(p.parent)
+  const swerve=role==='k8out'&&parent&&scene.assets.some(a=>a.id===parent.assetId&&a.catalogueId==='g3-v1-module')
+  const edge=swerve&&(Math.abs(x)-size[0]/2>w/2||Math.abs(y)-size[1]/2>h/2)
+  if(!edge&&(Math.abs(x)+size[0]/2>w/2||Math.abs(y)+size[1]/2>h/2||b.min.z<.056))problems.push(p.name+' · רכיב מחוץ ללוח או מתחת למישור')
   const yaw=Math.atan2(m.elements[1],m.elements[0])*180/Math.PI
   const cardinal=Math.abs(m.elements[10]-1)<1e-6&&Math.abs(yaw/90-Math.round(yaw/90))<1e-5
   const id=repeat.includes(role)?'studio-'+p.id:role
-  devices.push({...bind,identity:JSON.stringify([deck.identity,bind.identity]),approved:[deck,bind].map(r=>[r.identity,...(Array.isArray(r.reviewedSources)?r.reviewedSources:[])]),id,partId:p.id,key:keys[role]||role,label:p.name,x,y,z,pose:m.elements.map(v=>Math.round(v*1e7)/1e7),bounds:size,angle:cardinal?Math.round(yaw/90)*90:0,panel:true,boxAligned:!cardinal})
+  devices.push({...bind,edge,identity:JSON.stringify([deck.identity,bind.identity]),approved:[deck,bind].map(r=>[r.identity,...(Array.isArray(r.reviewedSources)?r.reviewedSources:[])]),id,partId:p.id,key:keys[role]||role,label:p.name,x,y,z,pose:m.elements.map(v=>Math.round(v*1e7)/1e7),bounds:size,angle:cardinal?Math.round(yaw/90)*90:0,panel:true,boxAligned:!cardinal})
  }
  if(problems.length)return empty
  for(const d of devices){
@@ -96,6 +99,7 @@ export function buildHarness(scene,assets,draft){
  const s={...draft,devices,zones,deck:{w,h}}
  const plan=makePlan(devices,d=>d.bounds,6,zones,{w,h})
  const report=analyze(s,plan,{})
+ if(devices.some(d=>d.edge))problems.push('MK4i · הניתוב עד שפת הלוח בלבד. מדדו גם את ההמשך למנועים ואת רזרבת התנועה.')
  for(const {p} of resolved){
   const source=scene.assets.find(a=>a.id===p.assetId)
   if(source?.kind==='onshape'&&source.coverage==='unverified')problems.push(p.name+' · Onshape · שלמות המודל טרם אומתה')

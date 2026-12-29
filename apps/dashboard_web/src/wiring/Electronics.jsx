@@ -124,5 +124,7 @@ export function Views({model,view,change,part,pick,p,api,inline=false}){
  {view!==0&&!rows.length&&!issues.length&&<p>{p('No wired branches yet.','עדיין אין מקטעים מחוברים.')}</p>}
  {(view===1||view===2)&&rows.map((r,i)=><div key={i} className="ew-row" dir="ltr"><b>{r.a.label}{view===2&&r.b.ch!=null&&r.type==='power'?' · CH '+r.b.ch:''}</b><span className={view===1?'ew-net':''}>{view===1?kinds[r.type]:r.mm?r.mm+' mm':r.reason}</span><b>{r.b.label}</b></div>)}
  {view===3&&rows.length>0&&!issues.length&&<p>{p('No open checks in the current plan','אין בדיקות פתוחות בתכנון הנוכחי')}</p>}{view===3&&issues.map((e,i)=><p key={i}>{e}</p>)}
- <small>{p('Planning estimate only','אומדן לתכנון בלבד')} · {report?.lines.length||0}/{rows.length} {p('routes','מסלולים')} · {rows.reduce((a,r)=>a+(r.mm||0),0)} mm</small></>
+ {!rows.length&&issues.length>0&&view!==3&&<p role="alert">{issues[0]}</p>}
+ {rows.some(r=>r.a.edge||r.b.edge)&&<strong>{p('MK4i · paths end at the board edge. Measure the remaining cable to each motor.','MK4i · המסלולים מגיעים לשפת הלוח. מדדו את המשך הכבל לכל מנוע.')}</strong>}
+ {rows.length>0&&<small>{p('Planning estimate only','אומדן לתכנון בלבד')} · {report?.lines.length||0}/{rows.length} {p('routes','מסלולים')} · {rows.reduce((a,r)=>a+(r.mm||0),0)} mm</small>}</>
 }

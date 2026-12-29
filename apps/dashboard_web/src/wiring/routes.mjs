@@ -15,6 +15,16 @@ export function makePlan(devices,dims,margin=6,zones=[],deck=null){
  }
  function anchor(d,other,type,lane){
   if(!d||d.pending)return null
+  if(deck&&d.edge){
+   // Only route to the accessible edge, never through the moving module.
+   const ex=Math.min(300,Math.floor((deck.w/2-5)/step)*step)
+   const ey=Math.min(295,Math.floor((deck.h/2-5)/step)*step)
+   const side=Math.abs(d.x)-deck.w/2>=Math.abs(d.y)-deck.h/2
+   const limit=side?ey:ex
+   const centre=Math.max(-limit+10,Math.min(limit-10,Math.round((side?d.y:d.x)/step)*step))
+   const along=centre+(type==='power'?0:Math.sign(lane)*10)
+   return side?[Math.sign(d.x)*ex,along]:[along,Math.sign(d.y)*ey]
+  }
   if(!d.panel){
    if(d.parent){
     // Reserve the whole swerve corner. Bundle ends before entering the moving assembly.

@@ -124,7 +124,8 @@ export function analyze(s,plan,sizes){
   const a=byId[n.a],b=byId[n.b],profile=spec(n,a,b)
   const sig=signature(n,a,b),saved=s.wires?.[profile.key]
   const stale=!!saved&&saved.sig!==sig
-  const data=stale?revised(saved,n,a,b):saved||(n.mm?{mm:Math.ceil(n.mm+Math.abs(a.z-61)+Math.abs(b.z-61)),estimated:true}:{})
+  const partial=a.edge||b.edge
+  const data=stale?revised(saved,n,a,b):saved||(n.mm&&!partial?{mm:Math.ceil(n.mm+Math.abs(a.z-61)+Math.abs(b.z-61)),estimated:true}:{})
   const errors=validatePins({...profile,data})
   if(profile.awg&&!data.protection)errors.push('נדרש זיהוי הגנה בפועל')
   if(profile.amps&&+data.rating!==profile.amps)errors.push('דירוג בפועל חסר או שונה מפרופיל הייחוס')
@@ -135,6 +136,7 @@ export function analyze(s,plan,sizes){
   if(b.key==='bus')errors.push('יש לאמת עומס USB וסיומות ברשת המשנית')
   if(data.estimated)errors.push('אורך משוער · נדרשת מדידה חוזרת')
   if(stale)errors.push('הנתיב או ההקצאה השתנו · למדוד מחדש')
+  if(partial&&(!saved||stale||data.estimated))errors.push('עד שפת הלוח בלבד · נדרשת מדידת אורך מלא למנוע')
   if(!n.points)errors.push(n.reason)
   if(!profile.pair[0]||!profile.pair[1])errors.push('חסר מפרט מחבר')
   if(n.type==='power'&&(!Number.isInteger(b.ch)||b.ch<0||b.ch>19||s.devices.some(d=>d!==b&&d.ch===b.ch)))errors.push('ערוץ תפוס או מחוץ לפרופיל 0–19')
@@ -146,7 +148,7 @@ export function analyze(s,plan,sizes){
   if(!data.ends?.trim())errors.push('חסר זיהוי פיזי של המחברים')
   if(!data.mechanical)errors.push('לבדוק תנועה, עיגון וכיפוף')
   if(!data.electrical)errors.push('לבדוק זיהוי גידים, קצוות והגנה')
-  const length=pos(data.mm)&&nonneg(data.slack)?+data.mm + +data.slack:null
+  const length=(!partial||saved&&!stale&&!data.estimated)&&pos(data.mm)&&nonneg(data.slack)?+data.mm + +data.slack:null
   const resistance=profile.awg&&n.points&&(!data.xyz?.trim()||xyz)&&length&&(!data.gauge||+data.gauge===profile.awg)&&pos(env.temp)&&env.temp<=120?copper(profile.awg,length*profile.count,+env.temp):null
   if(profile.amps){
    if(!pos(data.current))errors.push('חסר זרם כניסה בתרחיש')

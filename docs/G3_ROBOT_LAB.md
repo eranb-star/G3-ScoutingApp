@@ -1,5 +1,11 @@
 # G3 engineering workspace · approved plan and prototype
 
+## MK4i perimeter routing follow-up
+
+[939b2ba production](https://vercel.com/eranbos-projects/g3-scouting-app-5qpe/9eJWTYYUqu6Xj5x3fB6HnS9raPnt) passed [CI 488](https://github.com/eranb-star/G3-ScoutingApp/actions/runs/52578199860). A live tab-only test from Home → Robot → Electronics loaded the private pack. Moving Limelight 4 updated six paths from 1801 to 1781 mm. Adding a module then revealed a routing stop for off-board motors. No team version was saved.
+
+The follow-up uses clear positions beside the deck for MK4i units. External motor branches end at the deck perimeter. Do not use planar lengths as cut lengths. An unmeasured external segment excludes the branch from resistance estimates. Confirm cable travel and measure full runs. Existing scenes keep their placements. Blocked routing now displays the reason instead of 0/0. Regression coverage includes two cameras, a module and both motors, movement and twelve actual paths.
+
 ## Inline electronics editor and G3 library
 
 Robot & engineering → Electronics → Add components & edit. Open G3 equipment, select or drag a part, then review Connections, channels and measurements. The same Studio scene powers the canvas, harness, diagrams, checks, history and Onshape import. The existing 2D planner stays separate. The new starter uses PDH, roboRIO 2 and VH-109 planning meshes. Existing scenes retain their own geometry.

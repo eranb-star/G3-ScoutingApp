@@ -152,15 +152,24 @@ export default function RobotStudioPage({inline}:{inline?:Inline}={}){
     if(deck?.shape?.kind==='panel'&&!deck.parent&&deck.rotation.every(r=>r===0)){
      const boxes=canvas.current?.boxes()?.filter(b=>b.id!==deck.id)??[]
      const top=deck.position[2]+deck.shape.length/2
+     const clear=(a:number,b:number)=>boxes.every(r=>r.max[0]+.03<a||r.min[0]>a+size.x+.03||r.max[1]+.03<b||r.min[1]>b+size.y+.03)
+     if(key==='g3-v1-module'){
+      // Swerve units sit alongside the electronics plate. Keep the four corners distinct.
+      const dx=(deck.shape.width+size.x)/2+.02,dy=Math.max(deck.shape.height/2-size.y/2-.01,size.y/2+.01)
+      const corner=[[dx,-dy],[dx,dy],[-dx,dy],[-dx,-dy]].find(([x,y])=>clear(deck.position[0]+x-size.x/2,deck.position[1]+y-size.y/2))
+      if(!corner)throw Error(pick('No free corner. Drag the module to its mount.','אין פינה פנויה. גררו את המודול לנקודת ההתקנה.'))
+      pos.splice(0,3,deck.position[0]+corner[0],deck.position[1]+corner[1],top)
+     }else{
      let found=false
-     for(let y=0;y+size.y<=deck.shape.height&&!found;y+=.015)
-      for(let x=0;x+size.x<=deck.shape.width;x+=.015){
+     for(let y=.02;y+size.y<=deck.shape.height&&!found;y+=.015)
+      for(let x=.02;x+size.x<=deck.shape.width;x+=.015){
        const a=deck.position[0]-deck.shape.width/2+x,b=deck.position[1]-deck.shape.height/2+y
-       if(boxes.every(r=>r.max[0]+.008<a||r.min[0]>a+size.x+.008||r.max[1]+.008<b||r.min[1]>b+size.y+.008)){
+       if(clear(a,b)){
         pos.splice(0,3,a+size.x/2,b+size.y/2,top);found=true;break
        }
       }
-     if(!found){pos.splice(0,3,deck.position[0]+deck.shape.width/2+size.x/2+.02,deck.position[1],top)}
+     if(!found)throw Error(pick('No space found. Move a part or drag to place.','לא נמצא שטח פנוי. הזיזו רכיב או גררו למיקום הרצוי.'))
+     }
     }
    }
    pos[2]-=bounds.min.z
