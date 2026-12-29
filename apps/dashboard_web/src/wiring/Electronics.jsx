@@ -1,16 +1,18 @@
 import React,{lazy,Suspense,useState,useEffect,useRef} from 'react'
 import {Link} from 'react-router-dom'
+import {useMemberAuth} from '../lib/memberAuth'
 import {supabase} from '../supabase'
 import {useLocalization} from '../lib/localization'
 import {readBuildPages} from '../lib/robotBuildWorkspace'
 import {activeOption,newScene,newPart} from '../lib/robotStudio'
-import {entrySource,studioCatalogue} from '../lib/robotStudioCatalogue'
+import {g3Parts} from '../lib/g3Parts'
 import {studioOpen,studioLoadAsset} from '../lib/robotStudioApi'
 import {disposeObject} from '../lib/robotStudioGeometry'
 import Canvas from '../components/RobotStudioCanvas'
 import {assign,buildHarness} from './assembly.mjs'
 import {kinds} from './routes.mjs'
 import './electronics.css'
+const Editor=lazy(()=>import('../pages/RobotStudioPage'))
 const Wiring=lazy(()=>import('../components/Wiring'))
 
 export function starter(name,project){
@@ -18,22 +20,21 @@ export function starter(name,project){
  const wiring=o.wiring={bindings:[],wires:{},conditions:{}}
  for(const [role,label,x,y,z,model] of [
   ['deck','G3 · 600 × 500 mm',0,0,-1.5],
-  ['pdh','PDH · reference envelope',-150,0,20],
-  ['radio','VH-109',145,-80,45,'darwin-radio'],
-  ['rio','roboRIO · simplified',120,110,45,'manta-roborio']
+  ['pdh','REV PDH',-150,0,20.15,'g3-v1-pdh'],
+  ['radio','VH-109',145,-80,15.05,'g3-v1-vh'],
+  ['rio','roboRIO 2',120,110,17.375,'g3-v1-rio']
  ]){
   const part=newPart('panel')
   part.name=label
   part.position=[x/1000,y/1000,z/1000]
   if(model){
-   const item=studioCatalogue.find(c=>c.id===model),source=entrySource(item)
+   if(!g3Parts.some(c=>c.id===model))throw Error('Missing G3 model')
    part.assetId=crypto.randomUUID()
    part.shape=null
-   scene.assets.push({id:part.assetId,name:label,kind:'catalogue',catalogueId:model,scale:1,sourceUrl:source.url,attribution:source.credit,coverage:'team-export'})
+   scene.assets.push({id:part.assetId,name:label,kind:'catalogue',catalogueId:model,scale:1,sourceUrl:'https://g3-6740.com/workspace?tab=wiring',attribution:'G3 · planning mesh v1',coverage:'team-export'})
   }else{
-   const deck=role==='deck'
-   Object.assign(part.shape,{width:deck?.6:.18,height:deck?.5:.09,length:deck?.003:.04})
-   part.color=deck?'#65798c':'#373450'
+   Object.assign(part.shape,{width:.6,height:.5,length:.003})
+   part.color='#65798c'
   }
   o.parts.push(part)
   wiring.bindings=assign(scene,wiring.bindings,part.id,role)
@@ -45,6 +46,11 @@ export default function Electronics(props){
  const {project,data}=props,{pick:p}=useLocalization()
  const [rows,list]=useState(null),[choice,select]=useState(''),[retry,refresh]=useState(0)
  const id=project.id,base='/robot-build/studio?electronics=1&year='+project.work_season+'&project='+encodeURIComponent(id)
+ const [mode,edit]=useState('')
+ const {profile}=useMemberAuth()
+ function hasDraft(kind){
+  try{return !!sessionStorage.getItem('g3-studio-inline:'+profile?.id+':'+project.id+':'+kind)}catch{return false}
+ }
  const [legacy,showLegacy]=useState(false)
  const old=data.changes.some(c=>c.project_id===id&&c.kind==='layout')
  useEffect(()=>{
@@ -58,19 +64,20 @@ export default function Electronics(props){
  const current=rows&&rows.find(r=>r.id===choice)
  return <div className="ew">
  {old&&<a href="#saved-panel" onClick={e=>{e.preventDefault();const el=document.getElementById('saved-panel');el.open=true;el.scrollIntoView()}}>{p('Your saved 2D board','לוח דו־ממדי שמור בפרויקט')} ↓</a>}
+ {mode?<Suspense fallback={<p role="status">…</p>}><Editor inline={{project:id,year:String(project.work_season),mode,design:mode==='edit'?choice:'',close:saved=>{edit('');if(saved){select(saved);refresh(n=>n+1)}}}}/></Suspense>:<>
  <div className="ew-bar"><strong>{project.name}</strong>
  {rows?.length>0&&<select aria-label={p('Project designs','תכנוני הפרויקט')} value={choice} onChange={e=>select(e.target.value)}>{rows.map(r=><option key={r.id} value={r.id}>{r.name} · v{r.revision}</option>)}</select>}
  <Link to={base}>{p('All accessible designs','כל התכנונים שבגישה שלי')}</Link></div>
  {rows===false?<p role="alert">{p('Could not check project designs.','לא ניתן לבדוק אילו תכנונים קיימים.')} <button onClick={()=>refresh(retry+1)}>{p('Retry','ניסיון נוסף')}</button></p>:!rows?<p role="status">…</p>:<>
  <div className="ew-bar">
- {current?<Link className="ew-primary" to={base+'&design='+choice}>{p('Open model & edit wiring','פתיחת המודל ועריכת חיווט')} ↗</Link>:<>
- <b>{p('G3 example · preview only','דוגמת G3 · תצוגה מקדימה')}</b>
- <Link className="ew-primary" to={base+'&start=kit'}>{p('Start with this kit','התחלה מהתבנית')}</Link></>}
- <Link to={base+'&start=cad'}>{p('New from Onshape','תכנון חדש מ־Onshape')}</Link>
- <Link to={base+'&start=blank'}>{p('Blank design','תכנון ריק')}</Link>
+ <button className="ew-primary" onClick={()=>edit(current?'edit':'kit')}>{!current&&hasDraft('kit')?p('Resume draft','המשך עריכת טיוטה'):p('＋ Add components & edit','＋ הוספת רכיבים ועריכה')}</button>
+ {current&&hasDraft('kit')&&<button onClick={()=>edit('kit')}>{p('Resume template draft','המשך טיוטה מהתבנית')}</button>}
+ <button onClick={()=>edit('cad')}>{hasDraft('cad')?p('Resume draft · ','המשך טיוטה · '):''}{p('New from Onshape','תכנון חדש מ־Onshape')}</button>
+ <button onClick={()=>edit('blank')}>{hasDraft('blank')?p('Resume draft · ','המשך טיוטה · '):''}{p('Blank design','תכנון ריק')}</button>
  </div>
- {!current&&<small>{p('No accessible Studio model linked to this project. Sample positions, PDH envelope and simplified controller. Save a version in Studio to keep your work.','אין מודל סטודיו מקושר שנגיש לך בפרויקט. המיקומים להדגמה, ה־PDH מיוצג במעטפת והבקר מפושט. לשמירת העבודה לחצו על שמירת גרסה בסטודיו.')}</small>}
+ {!current&&<small>{p('No accessible Studio model linked to this project. Sample positions only. Choose Add components to start.','אין מודל סטודיו מקושר שנגיש לך בפרויקט. המיקומים בתבנית G3 להדגמה בלבד. לחצו על הוספת רכיבים כדי להתחיל. הטיוטה נשמרת בלשונית הזו.')}</small>}
  <Preview key={(choice||'kit')+retry} id={choice} project={project} p={p}/>
+ </>}
  </>}
  <details id="saved-panel" className="ew-old" onToggle={e=>{if(e.currentTarget.open)showLegacy(true)}}><summary>{old?p('Open saved 2D board','פתיחת הלוח הדו־ממדי השמור'):p('2D board and previous drafts','לוח דו־ממדי וטיוטות קודמות')}</summary>
  <p>{p('This board is saved separately. Its dimensions and connections do not overwrite Studio.','הלוח נשמר בנפרד. המידות והחיבורים שבו אינם משנים את המודל בסטודיו.')}</p>
@@ -100,13 +107,16 @@ function Preview({id,project,p}){
   return ()=>{live=false;assets.forEach(obj=>disposeObject(obj))}
  },[id,project.id])
  useEffect(()=>{if(model&&view===0)api.current?.fit()},[model,view])
- if(model===false)return <p role="alert">{p('Model unavailable. Check CAD access in Studio.','טעינת המודל נכשלה. בדקו גישה למקור בסטודיו.')}</p>
+ if(model===false)return <p role="alert">{p("Model unavailable. Check your connection and project access.","המודל לא נטען. בדקו חיבור והרשאות לפרויקט.")}</p>
  if(!model)return <p role="status">{p('Loading geometry…','טוען את המודל…')}</p>
+ return <Views {...{model,view,change,part,pick,p,api}}/>
+}
+export function Views({model,view,change,part,pick,p,api,inline=false}){
  const {scene,assets,report,parts}=model,rows=report?.report?.rows||[]
  const issues=[...(report?.problems||[]),...rows.flatMap(r=>r.errors.map(e=>r.a.label+' → '+r.b.label+' · '+e))]
  return <><nav aria-label={p('Wiring views','תצוגות חיווט')}>{[p('3D model','מודל 3D'),p('Diagram','תרשים'),p('Wires','חיווט'),p('Checks','בדיקות')].map((label,i)=><button key={i} aria-pressed={i===view} onClick={()=>change(i)}>{label}</button>)}</nav>
  {!report&&<p>{p('In Studio select a plate, assign deck, then assign each component.','בסטודיו בחרו לוח ושייכו אותו ללוח אלקטרוניקה. אחר כך בחרו רכיב ותפקיד.')}</p>}
- {view===0&&<div className="ew-grid">
+ {!inline&&view===0&&<div className="ew-grid">
  <div className="ew-scene" dir="ltr"><Canvas ref={api} scene={scene} assets={assets} wiring={report?.lines} selected={part} onSelect={pick} onTransform={()=>{}} onDrop={()=>{}} mode="translate" space="world" snap={.005} present={true} motion={0} isolated={false}/>
  <button onClick={()=>api.current?.fit()}>{p('Fit','התאמה')}</button></div>
  <div className="ew-parts"><strong>{p('Parts','רכיבים')} · {parts.length}</strong>

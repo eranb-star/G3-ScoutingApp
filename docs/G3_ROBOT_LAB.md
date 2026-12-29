@@ -1,6 +1,20 @@
 # G3 engineering workspace · approved plan and prototype
 
-## Project electronics entry
+## Inline electronics editor and G3 library
+
+Robot & engineering → Electronics → Add components & edit. Open G3 equipment, select or drag a part, then review Connections, channels and measurements. The same Studio scene powers the canvas, harness, diagrams, checks, history and Onshape import. The existing 2D planner stays separate. The new starter uses PDH, roboRIO 2 and VH-109 planning meshes. Existing scenes retain their own geometry.
+
+Drafts save automatically within the signed-in tab. Reopen the same project and draft type to resume. Save version persists to Studio with existing ownership, editor lease and revision checks. After saving, shared auto-save and Onshape checks remain opt-in. Closing the browser tab or signing out can remove local drafts. A newer server version requires explicit recovery as a separate alternative. Recheck surveys after recovery or movement.
+
+The private v1 pack contains 18 selectable items plus the wheel mesh. It uses the locally prepared reduced meshes from prototype/mesh.py and prototype/catalog.py, excluding the frame and beam. Keep the binary out of Git and public assets. Storage policy g3_read_studio_parts_v1 permits active authenticated members to read only g3-studio-library/g3-parts-v1.bin. The loader checks the pinned SHA-256. Retain this version for existing scenes. Do not replace the pack in place.
+
+MK4i places a module with wheel and two parented Kraken models. Limelight 4 binds the first available front/back role. Channel and CAN assignments are proposals. The battery is a reference and the encoder is a housing. Check travel, mounting, connector positions, cable paths and loads before fabrication. There is no automatic CAD writeback.
+
+Isolated Chrome, 390 and 1366 px, prototype/test-electronics.mjs with G3_PACK and PLAYWRIGHT_MODULE. Verified all 18 bounds, four modules with eight unique motor channels and CAN IDs, two cameras, empty and saved project entry, four views, draft resume, version save and reopen, and newer-version recovery. Existing Studio domain, public catalogue, route and electrical tests passed.
+
+## Project electronics entry · previous release
+
+[Production edfc1fb](https://vercel.com/eranbos-projects/g3-scouting-app-5qpe/GjEBxQBiArpBhv6agSsBfwV5j7ut) verified on g3-6740.com through Home and Robot navigation. The signed-in admin session at desktop 1280x720 and simulated phone 390x844 reached Systems and Electronics for the 2027 competition robot. Verified the Systems form, project link, 3D, diagram, wiring, checks, existing 2D panel and unsaved Studio template round trip with four planned paths (1139 mm planar estimate). On mobile, switching to the prototype project retained that selection across Systems, Electronics and Studio. The Onshape picker loaded 15 Assembly/Part Studio options. Both projects showed the labelled G3 example for this account. No linked model was visible. No imports, saves or changes to team records. Physical devices and electrical installation remain unverified.
 
 Open Robot & engineering → Electronics or Systems. An explicit project wins. A single active robot or sole project is selected when unambiguous. Otherwise choose a project. Systems uses existing Build records, permissions and tasks. Name suggestions only fill the existing form.
 

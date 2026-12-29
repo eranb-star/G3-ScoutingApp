@@ -105,9 +105,10 @@ export const studioCatalogue:readonly CatalogueEntry[]=[
 {"id":"kitbot-component-205","node":205,"en":"Robot signal light · Allen Bradley","he":"Robot signal light · Allen Bradley","category":"Electronics","provider":"kitbot"},
 ];
 export const catalogueSource={url:provenance.source,version:provenance.revision,credit:'Mechanical Advantage 6328 · MIT · team CAD export'};
-export function entrySource(entry:CatalogueEntry){const compact=bananaComponents.find(x=>x.id===entry.provider);if(compact)return {url:compact.source,credit:'6328 Banana Split · team CAD · BSD-3-Clause',license:compact.license};return entry.provider==='manta'?{url:roborioSource.source,credit:'6328 Manta · simplified CAD · BSD-3-Clause',license:roborioSource.license}:entry.provider==='kitbot'?{url:'https://github.com/Mechanical-Advantage/AdvantageScopeAssets',credit:'2026 KitBot · AdvantageScope assets · BSD-3-Clause',license:'/twin/2026/LICENSE.txt'}:{...catalogueSource,license:'/twin/robots/6328-2026/LICENSE'};}
+export function entrySource(entry:CatalogueEntry){if(entry.category==='G3')return {url:'https://g3-6740.com/workspace?tab=wiring',credit:'G3 · CAD v1',license:''};const compact=bananaComponents.find(x=>x.id===entry.provider);if(compact)return {url:compact.source,credit:'6328 Banana Split · team CAD · BSD-3-Clause',license:compact.license};return entry.provider==='manta'?{url:roborioSource.source,credit:'6328 Manta · simplified CAD · BSD-3-Clause',license:roborioSource.license}:entry.provider==='kitbot'?{url:'https://github.com/Mechanical-Advantage/AdvantageScopeAssets',credit:'2026 KitBot · AdvantageScope assets · BSD-3-Clause',license:'/twin/2026/LICENSE.txt'}:{...catalogueSource,license:'/twin/robots/6328-2026/LICENSE'};}
 const models=new Map<string,Promise<Map<number,T.Object3D>>>();
 export async function loadCatalogue(key:string){
+ if(key.startsWith('g3-v1-'))return (await import('./g3Parts')).loadG3(key);
  const entry=studioCatalogue.find(x=>x.id===key);if(!entry)throw Error('Unknown catalogue component');
  const provider=entry.provider??'darwin';
  if(!models.has(provider))models.set(provider,(async()=>{

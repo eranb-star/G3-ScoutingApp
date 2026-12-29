@@ -47,7 +47,7 @@ export function useStudioWiring(scene,assets,scope,selected,pick,enabled,presets
  const role=session?.target===selected&&active?session.role:binding?.role||hint||(!draft?.bindings.some(x=>x.role==='deck')&&part?.shape?.kind==='panel'?'deck':'')
  const device=result?.s?.devices.find(d=>d.partId===selected)||result?.s?.devices[0]
  const back=()=>document.querySelector('.studio-stage')?.scrollIntoView({block:'center'})
- return {lines:result?.lines,panel:<section className="studio-wiring" dir="rtl">
+ return {report:result,lines:result?.lines,panel:<section className="studio-wiring" dir="rtl">
  <button aria-expanded={!!active} onClick={()=>set(active?null:{key,drawing:scope[1],draft:shared?{bindings:[],wires:{},conditions:{}}:load(key)})}>{active?'סגירת תכנון החיווט':'תכנון חיווט בתלת־ממד'}</button>
  {active&&<>
  {readonly?<p>צפייה בלבד · כדי לשנות נדרשת הרשאת עריכה ונעילה פנויה.</p>:<p>בחרו בלוח במודל, שייכו אותו ללוח אלקטרוניקה ואז בחרו רכיב ותפקיד. אחרי שחרור הגרירה המסלולים מתעדכנים. <button onClick={back}>למודל</button></p>}
