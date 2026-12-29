@@ -5,15 +5,15 @@ import {kinds,colors} from './routes.mjs'
 
 const fmt=x=>x==null?'—':x.toFixed(3)
 function csv(rows){
- const cells=[['DRAFT 2026','from','to','from port','to port','type','Cu AWG','protection','A rating','measured mm','reserve mm','conductors or cables','I A','drop V','W','V load','connector notes','open checks']]
- for(const r of rows)cells.push([r.key,r.a.label,r.b.label,...r.pair,r.type,r.awg,r.guard,r.amps,r.data.mm,r.data.slack,r.count,r.data.current,fmt(r.drop),fmt(r.watts),fmt(r.voltage),r.data.ends,r.errors.join(' · ')])
+ const cells=[['DRAFT 2026','from','to','from port','to port','type','Cu AWG','protection','A rating','measured mm','reserve mm','conductors or cables','I A','drop V','W','V load','connector notes','actual protection','actual A','actual AWG','peak A','peak V','rise K','pulse check','motion max mm','open checks']]
+ for(const r of rows)cells.push([r.key,r.a.label,r.b.label,...r.pair,r.type,r.awg,r.guard,r.amps,r.data.mm,r.data.slack,r.count,r.data.current,fmt(r.drop),fmt(r.watts),fmt(r.voltage),r.data.ends,r.data.protection,r.data.rating,r.data.gauge,r.pulse?.i,fmt(r.peakLoad),fmt(r.pulse?.rise),r.pulse?.trip,r.motion?.max,r.errors.join(' · ')])
  const body=cells.map(row=>row.map(x=>'"'+String(x??'').replace(/^\s*[=+@-]/,"'$&").replaceAll('"','""')+'"').join(',')).join('\r\n')
  const a=document.createElement('a')
  a.href=URL.createObjectURL(new Blob(['\ufeff',body],{type:'text/csv;charset=utf-8'}))
  a.download='G3-wiring-DRAFT.csv';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),2000)
 }
 export default function Workshop({s,plan,d,commit,missing,pick,go}){
- const {rows,total,common,warnings}=analyze(s,plan,sizes)
+ const {rows,total,common,warnings,peak,peakDrop}=analyze(s,plan,sizes)
  const [scope,set]=useState('all')
  const env=s.conditions||{}
  const list=rows.filter(r=>scope==='all'||scope==='mine'&&(r.a===d||r.b===d)||scope==='open'&&r.errors.length||scope===r.type)
@@ -25,11 +25,14 @@ export default function Workshop({s,plan,d,commit,missing,pick,go}){
  <details><summary>מה עוד חסר · {missing.length} רכיבים · {rows.filter(r=>r.errors.length).length} מקטעים</summary>
  {missing.map(a=><button key={a.id} onClick={()=>{pick(a.id);go(1)}}>{a.label} ←</button>)}
  {warnings.map(w=><p key={w}>{w}</p>)}
+ <p>פרופיל SB50 אדום בלבד · אין להסיק התאמת בית ורוד לפי צבע. יש לבדוק גרסת WAGO ומק״ט מחבר, מידת מגע וסוג גיד בקרימפר המתאים. החישוב מניח את חתך הייחוס ומושהה אם מוזן חתך שונה.</p>
  <p>יש לאמת את דגם מפסק ה־120A, הדקי המצבר, התאמת שני חצאי SB50 והמגעים לגידים, נגישות לניתוק, בידוד, הקלת משיכה ורדיוסי כיפוף בכל מהלך. בדקו רציפות, היעדר קצר וקוטביות בניתוק מתח לפי נוהל המנטור.</p>
  <p>CAN · סדר מוצע מהרובוריו עד PDH. בדקו שרשרת פיזית, סיומות בשני הקצוות והגדרת הסיומת ב־PDH. ערוצי ההזנה כאן מוגבלים ל־0–19. הרדיו והבקר מקבלים ערוצים נפרדים. ודאו ש־PoE כבוי בשתי יציאות המצלמות.</p>
  {Object.entries(refs).map(([k,url])=><a key={k} href={url} target="_blank" rel="noreferrer">{k} ↗ </a>)}</details>
  <details><summary>תרחיש עומס · {total==null?'חסרים זרמים':total.toFixed(1)+' A'}</summary>
- <div className="measure">{field(env,'volts','מתח בהדקי המצבר בעומס (V)',conditions)}{field(env,'temp','טמפרטורת הנחושת (°C, מעל 0 ועד 120)',conditions)}{field(env,'contact','התנגדות נוספת בקו הראשי (mΩ)',conditions)}</div>
+ <div className="measure">{field(env,'volts','מתח בהדקי המצבר בעומס (V)',conditions)}{field(env,'temp','טמפרטורת הנחושת (°C, מעל 0 ועד 120)',conditions)}{field(env,'peakV','מתח מצבר בשיא (V)',conditions)}{field(env,'seconds','משך שיא משותף (שניות)',conditions)}{field(env,'contact','התנגדות נוספת בקו הראשי (mΩ)',conditions)}</div>
+ <p>שיא בו־זמני · {peak??'—'} A · נפילה בקו הראשי {fmt(peakDrop)} V</p>
+ <p>הזינו בכל ענף זרם באותו חלון זמן. נבדק פולס מלבני יחיד ללא קירור עם התנגדות נחושת משתנה. אין חיזוי לחימום מגעים, פולסים חוזרים או ניתוק ראשי. חלונות הניתוק הם נקודות יצרן לדגם הייחוס בלבד.</p>
  <p>נפילה בקו הראשי · {fmt(common)} V</p>
  <p>מלאו בכל ענף זרם כניסה מה־PDH באותו רגע. חישוב DC לפי נחושת נומינלית, הלוך וחזור, כולל הרזרבה. לא כולל התנגדות מגעי הענפים, זרמי מעבר, שינוי עומס עם מתח, חימום בצמה או עקומת ניתוק. הסכום חלקי אם חסר צרכן.</p>
  {warnings.map(w=><p className="warning" key={w}>{w}</p>)}</details>
@@ -61,14 +64,23 @@ export default function Workshop({s,plan,d,commit,missing,pick,go}){
  <p dir="ltr">{r.awg&&<bdi>{r.count} × {r.awg} AWG · </bdi>} <bdi>{r.guard}</bdi>  {r.amps&&<bdi> · {r.amps} A</bdi>}</p>
  {r.stale&&<p className="warning">רישום קודם אינו תקף · {s.wires[r.key].mm} מ״מ · {s.wires[r.key].ends}</p>}
  <label>דגם מחבר וסימון פיזי בשני הקצוות<input value={r.data.ends||''} onChange={e=>save({ends:e.target.value})}/></label>
+ {r.awg&&<><label>הגנה מותקנת · לפי סימון פיזי<select value={r.data.protection||''} onChange={e=>save({protection:e.target.value})}><option value="">טרם אומתה</option><option value="rev">REV ATO 1860 / 1863</option><option value="glow">Littelfuse ATO Smart Glow</option><option value="main">Eaton CB185-120</option><option value="other">דגם אחר · נדרשת התאמה</option></select></label>
+ <div className="measure">{field(r.data,'rating','דירוג שהותקן (A)',save)}{field(r.data,'gauge','מוליך ראשי או ענף (AWG)',save)}</div></>}
  <div className="measure">{field(r.data,'mm','ממחבר למחבר (מ״מ)',save)}{field(r.data,'slack','רזרבה נוספת (מ״מ)',save)}
- {r.amps&&field(r.data,'current','זרם כניסה (A)',save)}{r.amps&&field(r.data,'minV','סף מתח לתכנון (V)',save)}</div>
+ {r.awg&&field(r.data,'insulation','טמפרטורה מרבית מותרת (°C)',save)}{r.amps&&field(r.data,'peak','זרם בשיא (A)',save)}{r.amps&&field(r.data,'current','זרם כניסה (A)',save)}{r.amps&&field(r.data,'minV','סף מתח לתכנון (V)',save)}</div>
+ {r.pulse&&<p>שיא · {fmt(100*r.pulse.ratio)}% · {fmt(r.pulse.energy)} J בהתנגדות התחלתית · עליית טמפרטורה משוערת {r.pulse.rise<150?fmt(r.pulse.rise)+'°C':'מחוץ לטווח החישוב'} · מתח לצרכן {fmt(r.peakLoad)} V<br/>{({rev:'REV ATO',glow:'Littelfuse ATO Smart Glow',main:'120A'})[r.pulse.family]} · {r.pulse.trip}</p>}
  {r.awg&&<p dir="ltr">ΔV {fmt(r.drop)} V · {fmt(r.watts)} W {r.amps&&' · Load '+fmt(r.voltage)+' V'}</p>}
  <details><summary>תוואי מדוד בתלת־ממד · אופציונלי</summary>
  <p>מרכזי רכיבים לצורך התמצאות בלבד · <bdi>{[r.a.x,r.a.y,r.a.z].join(' ')} → {[r.b.x,r.b.y,r.b.z].join(' ')}</bdi>. הזינו נקודת מחבר, עיגונים ומחבר יעד. כל שורה X Y Z במ״מ ביחס לראשית המודל, כמו בלוח. התוואי מחליף את ההצעה בתלת־ממד בלבד. בדקו התנגשויות ידנית.</p>
+ {r.motion&&<small>מדידה זו תלויה בטווח התנועה שהוזן</small>}
  {r.data.xyz?.trim()&&<small>{r.xyz?'התוואי עבר בדיקת מעטפות בסיסית':'התוואי נפסל · מוצג אומדן הלוח'}</small>}
  <textarea dir="ltr" value={r.data.xyz||''} onChange={e=>save({xyz:e.target.value})}/>
  <button onClick={()=>{pick(r.b.id);go(0)}}>מעבר למודל · הפעילו כבלים</button></details>
+ <details><summary>בדיקת תנועת הצמה</summary>
+ <p>הזינו תוואי XYZ במצב ההתחלתי. המקור נשאר קבוע. מהנקודה הנבחרת ועד היעד כל העיגונים נעים יחד. הבדיקה דוגמת אורך, מעטפות רכיבים ורדיוסי כיפוף. צורת הרפיון וגוף המנגנון דורשים בדיקה בנפרד.</p>
+ <select aria-label="תנועת צמה" value={r.data.mode||''} onChange={e=>save({mode:e.target.value})}><option value="">ללא בדיקת תנועה</option><option value="slide">הזזה בקו ישר</option><option value="turn">סיבוב סביב ציר Z</option></select>
+ {r.data.mode&&<div className="measure">{Object.entries({anchor:'נקודה נעה ראשונה (מ־2)',od:'קוטר הצמה במ״מ',radius:'רדיוס כיפוף מזערי במ״מ',...r.data.mode==='turn'?{cx:'מרכז X',cy:'מרכז Y',degrees:'זווית במעלות'}:{dx:'שינוי X במ״מ',dy:'שינוי Y במ״מ',dz:'שינוי Z במ״מ'}}).map(([k,v])=><label key={k}>{v}<input type="number" step="any" value={r.data[k]??''} onChange={e=>save({[k]:e.target.value})}/></label>)}</div>}
+ {r.motion&&<p>{r.motion.steps} מצבים · אורך מרבי {Math.ceil(r.motion.max)} מ״מ · יתרה {Math.floor(r.motion.slack)} מ״מ {r.motion.first!=null&&'· חסימה ב־'+Math.round(100*r.motion.first)+'%'} {r.motion.tight!=null&&'· כיפוף ב־'+Math.round(100*r.motion.tight)+'%'}</p>}</details>
  {['mechanical','electrical'].map(k=><label key={k}><input type="checkbox" checked={!!r.data[k]} onChange={e=>save({[k]:e.target.checked})}/>{k==='mechanical'?'נבדקו עיגון, כיפוף וטווח תנועה':'נבדקו הקצוות, הגידים וההגנה'}</label>)}
  {r.errors.map(w=><small key={w}>{w}</small>)}
  </details>})}</section>

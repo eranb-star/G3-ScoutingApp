@@ -4,9 +4,9 @@ import * as T from 'three'
 import {newScene,newPart} from '../src/lib/robotStudio'
 import {compareBuildRevisions} from '../src/lib/buildRevisionComparison'
 import {schedule,iso} from '../src/lib/seasonGraph'
-export const planned={encoder:'CANcoder',range:'CANrange',di:'CANdi',led:'CANdle',imu:'Pigeon 2',bus:'CANivore',limit:'Limit switch',beam:'Beam break'}
+export const planned={encoder:'CANcoder',range:'CANrange',di:'CANdi',led:'CANdle',imu:'Pigeon 2',bus:'CANivore',limit:'Limit switch · Zippy 817',beam:'Beam break · 2168'}
 export const names={...planned,module:'SDS MK4i',k8out:'Kraken X60',pdh:'REV PDH',vrm:'VRM',vh:'VH-109',rio:'roboRIO 2',sb8:'Anderson SB50',rsl:'RSL',ll4:'Limelight 4',breaker8:'Main Breaker',ORBIT_R7_PS12180FR:'PS-12180FR',frame:'G3 · Chassis'}
-const colors={module:0x617182,wheel:0x222532,frame:0x8797a8,k8out:0x363943,pdh:0x342c3c,vh:0xe8e6ea,rio:0x444c59,rsl:0xff8912,vrm:0x226d9e,breaker8:0x424450,sb8:0xc3243d,ll4:0x242731,ORBIT_R7_PS12180FR:0x26344a}
+const colors={encoder:0x303238,imu:0x252634,led:0x404048,bus:0x383949,range:0x464952,di:0x515768,beam:0x251f35,limit:0x252637,module:0x617182,wheel:0x222532,frame:0x8797a8,k8out:0x363943,pdh:0x342c3c,vh:0xe8e6ea,rio:0x444c59,rsl:0xff8912,vrm:0x226d9e,breaker8:0x424450,sb8:0xc3243d,ll4:0x242731,ORBIT_R7_PS12180FR:0x26344a}
 export const meshes={},sizes={}
 const buf=b=>Uint8Array.from(atob(b),c=>c.charCodeAt(0)).buffer
 for(const [id,[verts,tris,n]] of Object.entries(G3MESH)){
@@ -54,13 +54,27 @@ export const seed=()=>{
  return {devices,groups,rev:1,history:[],done:{},next:1}
 }
 export const motor=d=>d.key==='k8out'
-export const powered=d=>motor(d)||['ll4','vrm','rio','vh'].includes(d.key)
+export const powered=d=>!d.logical&&(motor(d)||['encoder','imu','led','range','di'].includes(d.key)||['ll4','vrm','rio','vh'].includes(d.key))
 export const wantsCAN=d=>motor(d)||d.key==='pdh'||['encoder','range','di','led','imu'].includes(d.key)
 export const free=(s,k)=>Array.from({length:k==='ch'?20:40},(_,i)=>i+(k==='ch'?0:1)).filter(i=>s.devices.every(d=>d[k]!==i))
 export function checks(s,d){
  const issues=[]
  if(d.ch!=null&&(!Number.isInteger(d.ch)||d.ch<0||d.ch>19||s.devices.some(o=>o.id!==d.id&&o.ch===d.ch)))issues.push('שגיאת הקצאת PDH')
  if(d.can!=null&&s.devices.some(o=>o.id!==d.id&&o.can===d.can))issues.push('מזהה CAN כפול')
+ if(!d.logical&&['beam','limit'].includes(d.key)&&!d.emitter&&(d.dio==null||s.devices.some(o=>o.id!==d.id&&o.dio===d.dio)))issues.push('נדרש ערוץ DIO פנוי')
+ if(d.key==='beam'&&!d.logical){
+  const mate=s.devices.find(o=>o.id===(d.emitter?d.id.slice(0,-2):d.id+'TX'))
+  if(!mate)issues.push('חסרה יחידת קרן תואמת')
+  else{
+   const angle=d.angle*Math.PI/180,dx=mate.x-d.x,dy=mate.y-d.y
+   if((mate.angle-d.angle+360)%360!==180||dx*Math.cos(angle)+dy*Math.sin(angle)<=0||Math.abs(dx*Math.sin(angle)-dy*Math.cos(angle))>1||Math.abs(d.z-mate.z)>1||Math.hypot(dx,dy)>500)issues.push('בדקו יישור ומרחק בין המשדר למקלט')
+   else if(s.devices.some(o=>{if(!o.panel||o.id===d.id||o.id===mate.id)return false
+    const [w,h]=dims(o)
+    return Math.abs(o.x-(mate.x+d.x)/2)<(Math.abs(dx)+w)/2&&Math.abs(o.y-(mate.y+d.y)/2)<(Math.abs(dy)+h)/2&&Math.abs(d.z-o.z)<=sizes[o.key][2]/2
+   }))issues.push('רכיב על הלוח חוסם את קו הקרן')
+  }
+ }
+ if(d.key==='bus'&&s.devices.filter(o=>o.key==='bus').length>1)issues.push('רק רשת משנית אחת נתמכת בדוגמה')
  if(d.logical)issues.push('לתכנון בלבד · חסרים מודל ונקודות חיבור מאומתות')
  if(powered(d)&&d.ch==null)issues.push('חסר ערוץ הזנה')
  if(wantsCAN(d)&&d.can==null)issues.push('חסר מזהה CAN')

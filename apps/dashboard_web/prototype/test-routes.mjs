@@ -5,6 +5,7 @@ import {makePlan} from './routes.mjs'
 const require=createRequire(import.meta.url)
 const es=require(require.resolve('esbuild',{paths:[require.resolve('vite')]}))
 globalThis.G3MESH=JSON.parse(readFileSync('../../../../../docs/staging/g3-lab.local/models.json'))
+Object.assign(globalThis.G3MESH,JSON.parse(readFileSync('../../../../../docs/staging/g3-lab.local/catalog.json')))
 const code=es.buildSync({entryPoints:['prototype/model.js'],bundle:true,platform:'node',write:false}).outputFiles[0].text
 const mod={exports:{}}
 Function('module','exports','require',code)(mod,mod.exports,require)
@@ -66,3 +67,39 @@ assert.ok(!survey(raw,{devices:[a,b,{...a,id:'c',x:50,panel:true}]},a,b,sizes))
 assert.ok(!survey(raw,{devices:[a,b],zones:[{x:50,y:0,w:5,h:5}]},a,b,sizes))
 assert.ok(!survey(raw,{devices:[a,b]},b,a,sizes))
 console.log('Survey endpoints, keepouts and enclosure checks passed')
+
+const {pulse,sweep,trip}=await import('./screen.mjs')
+assert.match(trip('rev',2,61),/גבול העליון/)
+assert.match(trip('glow',1.35,2),/ייתכן/)
+assert.match(trip('rev',1.8,3),/אין נקודת/)
+const hot=pulse({amps:40,awg:10,data:{peak:80},guard:'REV-11-1863',length:1000,count:2,resistance:copper(10,2000,20)},{temp:20,seconds:5})
+assert.ok(hot.rise>5&&hot.rise<7&&hot.energy>200)
+const row={a,b,length:100,xyz:[[10,0,70],[90,0,70]],data:{mode:'slide',anchor:2,od:4,radius:10,dx:40,dy:0,dz:0}}
+const move=sweep(row,{devices:[a,b]},sizes,survey)
+assert.equal(move.slack,-20)
+assert.equal(move.first,null)
+const turn=sweep({...row,data:{...row.data,mode:'turn',cx:0,cy:0,degrees:180}},{devices:[a,b],zones:[{x:5,y:45,w:8,h:8}]},sizes,survey)
+assert.ok(turn.first>0&&turn.first<1)
+const bent=sweep({...row,xyz:[[10,0,70],[15,0,70],[15,20,70],[90,0,70]],data:{...row.data,anchor:4}},{devices:[a,b]},sizes,survey)
+assert.equal(bent.tight,0)
+for(const key of ['encoder','imu','led','di','range','bus','beam','limit']){
+ const {meshes,powered,wantsCAN}=mod.exports
+ assert.ok(meshes[key].attributes.position.count>20)
+ const device={id:'new',key,panel:true,x:110,y:0,z:75,angle:0,dio:0}
+ if(powered(device))device.ch=9
+ if(wantsCAN(device))device.can=25
+ const parts=[...devices,device]
+ const paths=makePlan(parts,dims)
+ const matching=analyze({devices:parts},paths).rows.filter(r=>r.a.id==='new'||r.b.id==='new')
+ assert.ok(matching.length>0&&matching.every(r=>r.pair[0]&&r.pair[1]),key)
+}
+console.log('8 device meshes and endpoint profiles, pulses, bend, slide, intermediate rotation obstacle passed')
+
+const {checks}=mod.exports
+const rx={key:'beam',id:'rx',panel:true,dio:0,x:0,y:10,z:65,angle:0}
+const tx={...rx,dio:null,x:70,angle:180,emitter:true,id:'rxTX'}
+assert.deepEqual(checks({devices:[rx,tx]},rx),[])
+assert.ok(checks({devices:[rx,tx,{...tx,id:'block',x:35}]},rx).some(v=>v.includes('חוסם')))
+assert.ok(checks({devices:[rx,{...tx,y:20}]},rx).some(v=>v.includes('יישור')))
+assert.equal(analyze({...state,devices:[...devices,{key:'imu',id:'missing'}]},makePlan(devices,dims)).total,null)
+console.log('Beam alignment, occlusion and missing loads passed')

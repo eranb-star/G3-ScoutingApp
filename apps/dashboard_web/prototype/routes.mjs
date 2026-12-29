@@ -106,14 +106,18 @@ export function makePlan(devices,dims,margin=6,zones=[]){
  route('bat','sb','feed');route('sb','main','feed');route('main','pdh','feed');route('sb','pdh','negative')
  for(const d of devices.filter(d=>d.ch!=null).sort((a,b)=>a.ch-b.ch))route('pdh',d.id,'power')
  // Nearest-neighbour proposal with fixed ends, independent of CAN addresses.
- let prev=byId.rio
- const rest=devices.filter(d=>!d.logical&&d.can!=null&&d.id!=='pdh')
+ const bus=devices.find(d=>d.key==='bus'&&!d.logical)
+ for(const start of [byId.rio,...bus?[bus]:[]]){
+ let prev=start
+ const rest=devices.filter(d=>!d.logical&&d.can!=null&&d.id!=='pdh'&&(d.network||'rio')===start.id)
  while(rest.length){
   const dist=d=>Math.hypot(d.x-prev.x,d.y-prev.y)
   rest.sort((a,b)=>dist(a)-dist(b)||a.id.localeCompare(b.id))
   const next=rest.shift();route(prev.id,next.id,'can');prev=next
  }
- route(prev.id,'pdh','can')
+ if(start.id==='rio')route(prev.id,'pdh','can')
+ }
+ for(const d of devices)if(!d.logical&&(d.key==='bus'||d.key==='limit'&&d.dio!=null||d.key==='beam'&&(d.emitter||d.dio!=null)))route('rio',d.id,'signal')
  for(const [a,b] of [['rio','radio'],['radio','front'],['radio','back'],['rio','rsl']])route(a,b,'signal')
  return links
 }

@@ -1,6 +1,17 @@
 // Reference harness for the G3 sample only. Values are design choices, not sensed hardware.
+import {pulse,sweep} from './screen.mjs'
 export const refs={
+ 'REV ATO':'https://www.revrobotics.com/content/docs/REV-11-1860-1863-DS.pdf',
+ 'ATO Smart Glow':'https://www.littelfuse.com/assetdocs/littelfuse-smart-glow-ato-blade-datasheet?assetguid=f0588e47-da36-4c89-83b9-08ae86daf931',
+ 'Eaton CB185':'https://www.eaton.com/content/dam/eaton/products/electrical-circuit-protection/fuses/data-sheets/bus-ele-ds-2065-180-hi-amp.pdf',
+ 'SB50':'https://www.andersonpower.com/content/dam/app/ecommerce/product-pdfs/DS-SB50.pdf',
+ 'Zippy 817':'https://www.adafruit.com/product/817',
+ 'QT50CM':'https://cdn-shop.adafruit.com/product-files/2168/C2917.pdf',
+ 'CTRE CAD':'https://github.com/CrossTheRoadElec/Device-CADs',
  'FIRST 2026 · R609–622':'https://firstfrc.blob.core.windows.net/frc2026/Manual/2026GameManual.pdf#page=98',
+ 'roboRIO 2':'https://www.ni.com/docs/en-US/bundle/roborio-20-umanual/page/pinouts.html',
+ 'AndyMark am-3583':'https://andymark.com/products/robot-signal-light',
+ 'REV terminals':'https://docs.revrobotics.com/ion-control/pdh/overview',
  'REV PDH':'https://docs.revrobotics.com/ion-control/pdh/specs',
  'Kraken X60':'https://docs.wcproducts.com/welcome/electronics/kraken-x60/kraken-x60-%2B-talonfx/overview-and-features/wiring-and-modularity',
  'VH-109':'https://frc-radio.vivid-hosting.net/tech-specs/ports',
@@ -9,36 +20,45 @@ export const refs={
  'WPILib':'https://docs.wpilib.org/en/stable/docs/zero-to-robot/step-1/basic-robot-wiring.html'
 }
 const profiles={
- k8out:['Talon FX · #6-32 · עיניות הזנה',10,40,'מפסק מאושר R619'],
+ encoder:['CANcoder · VIN/GND · לאמת גרסת חוטים',18,5,'נתיך ATC/ATO מוצע'],
+ imu:['Pigeon 2 · זוג הזנה 22 AWG מקורי',18,5,'נתיך ATC/ATO מוצע'],
+ range:['CANrange · Weidmüller V+/V−',18,5,'נתיך ATC/ATO מוצע'],
+ di:['CANdi · Weidmüller V+/V−',18,5,'נתיך ATC/ATO מוצע'],
+ led:['CANdle · VIN ± 18 AWG · עומס פס בנפרד',18,10,'נתיך ATC/ATO מוצע'],
+ k8out:['Talon FX · #6-32 · עיניות הזנה',10,40,'REV-11-1863 · R619'],
  rio:['roboRIO 2 · POWER +/−',18,10,'נתיך ATC/ATO ייעודי · קבוע'],
  vh:['VH-109 · Weidmüller DC 12V · STA',18,10,'נתיך ATC/ATO ייעודי · קבוע'],
- ll4:['LL4 · Weidmüller +/−',18,10,'מפסק מאושר R619'],
+ ll4:['LL4 · Weidmüller +/−',18,10,'REV-11-1860 · R619'],
  vrm:['VRM · VIN +/−',18,10,'נתיך ATC/ATO · ללא רדיו']
 }
-const canPort=d=>({rio:'roboRIO · CAN H/L',pdh:'PDH · CAN H/L · WAGO',k8out:'Talon FX · #4-40 · H/L'})[d.key]
+const canPort=d=>({encoder:'CANcoder · CANH/L · לפי גרסה',imu:'Pigeon 2 · H/L',bus:'CANivore · Weidmüller H/L',range:'CANrange · Weidmüller H/L',di:'CANdi · Weidmüller H/L IN/OUT',led:'CANdle · 22 AWG H/L',rio:'roboRIO · CAN H/L',pdh:'PDH · CAN H/L · WAGO 2601 (latching)',k8out:'Talon FX · #4-40 · H/L'})[d.key]
 const feeds={
- bat:['PS-12180FR · ± · לאמת הדק ועינית','SB50 · צד מצבר ±'],
+ bat:['PS-12180FR · ± · לאמת הדק ועינית','SB50 · צד מצבר ± · אדום 992G1 · 5900 ל־6 AWG, לאמת בית ומפתח'],
  sb:['SB50 · צד רובוט +','120A · BAT'],
- main:['120A · AUX','REV-11-1850 · MAIN +']
+ main:['120A · AUX','REV-11-1850 · WAGO 2616 MAIN +']
 }
 const signal={
  radio:['roboRIO · Ethernet','VH-109 · RIO'],
  front:['VH-109 · AUX1','LL4 · RJ45'],
  back:['VH-109 · AUX2','LL4 · RJ45'],
- rsl:['roboRIO · RSL','AndyMark RSL · לאמת דגם וגשר']
+ rsl:['roboRIO · RSL','AndyMark am-3583 · לאמת דגם וגשר']
 }
 export function spec(n,a,b){
  const key=n.type+'-'+n.a+'-'+n.b
  let pair,awg,amps,guard='',count=1
  if(n.type==='power'){
   const [port,g,f,h]=profiles[b.key]||[]
-  pair=['PDH · CH '+b.ch+' · WAGO ±',port];awg=g;amps=f;guard=h;count=2
+  pair=['PDH · CH '+b.ch+' · WAGO 2606 ±',port];awg=g;amps=f;guard=h;count=2
  }else if(n.type==='can'){
   pair=[canPort(a),canPort(b)];guard='זוג שזור · CAN H/L · 22 AWG בדוגמה'
  }else if(n.type==='signal'){
-  pair=signal[n.b];guard=n.b==='rsl'?'לבדוק מול הוראות הנורית':'Cat6 · RJ45 · ללא PoE'
+  if(b.key==='bus'){pair=['roboRIO · USB Host','CANivore · USB-C'];guard='USB data · רשת נפרדת, לבדוק תקציב USB וסיומות'}
+  else if(b.key==='beam'||b.key==='limit'){
+   pair=[b.emitter?'אספקת חיישן נדרשת · מקור טרם אומת':'RIO · DIO '+b.dio,b.key==='limit'?'Zippy · COM / NO או NC לפי תכנון':b.emitter?'2168 · TX V+/GND':'2168 · RX OUT/GND/V+']
+   guard='אימות רמות לוגיות, הזנה ומיפוי פינים לפני חיבור'
+  }else{pair=signal[n.b];guard=n.b==='rsl'?'לבדוק מול הוראות הנורית':'Cat6 · RJ45 · ללא PoE'}
  }else{
-  pair=n.type==='negative'?['SB50 · צד רובוט −','REV-11-1850 · MAIN −']:feeds[n.a]
+  pair=n.type==='negative'?['SB50 · צד רובוט −','REV-11-1850 · WAGO 2616 MAIN −']:feeds[n.a]
   awg=6;count=n.a==='bat'?2:1;guard='ראשי · R609 · מפסק 120A בצד החיובי'
  }
  return {key,pair:pair||[],awg,amps,guard,count}
@@ -61,7 +81,7 @@ function hits(p,q,center,half){
  }
  return true
 }
-export function survey(raw,s,a,b,sizes){
+export function survey(raw,s,a,b,sizes,rad=3){
  const pts=path3D(raw)
  if(!pts||!sizes)return
  const extent=d=>{
@@ -74,17 +94,17 @@ export function survey(raw,s,a,b,sizes){
   const h=extent(d)
   if(!h||!hits(p,p,[d.x,d.y,d.z],h.map(x=>x+8)))return
  }
- if(pts.some(([x,y,z])=>Math.abs(x)>345||Math.abs(y)>345||z<58))return
+ if(pts.some(([x,y,z])=>Math.abs(x)>345||Math.abs(y)>345||z<58+rad))return
  const obstacles=s.devices.filter(d=>d.panel&&d.id!==a.id&&d.id!==b.id)
  for(let i=1;i<pts.length;i++){
   const cross=(c,h)=>hits(pts[i-1],pts[i],c,h)
-  if((s.zones||[]).some(z=>cross([z.x,z.y,1000],[z.w/2+6,z.h/2+6,1000])))return
-  if(obstacles.some(d=>cross([d.x,d.y,d.z],extent(d).map(x=>x+3))))return
+  if((s.zones||[]).some(z=>cross([z.x,z.y,1000],[z.w/2+rad+3,z.h/2+rad+3,1000])))return
+  if(obstacles.some(d=>cross([d.x,d.y,d.z],extent(d).map(x=>x+rad))))return
  }
  return pts
 }
 const distance=pts=>pts.slice(1).reduce((mm,p,i)=>mm+Math.hypot(...p.map((v,j)=>v-pts[i][j])),0)
-export const signature=(n,a,b)=>JSON.stringify([n.points,...[a,b].map(d=>[d.key,d.x,d.y,d.z,d.angle,d.ch,d.can])])
+export const signature=(n,a,b)=>JSON.stringify([n.points,...[a,b].map(d=>[d.key,d.x,d.y,d.z,d.angle,d.ch,d.can,d.dio,d.network])])
 export function copper(awg,mm,temp){
  const diameter=.127*92**((36-awg)/39)
  return .01724*(mm/1000)/(Math.PI*diameter**2/4)*(1+.00393*(temp-20))
@@ -100,6 +120,13 @@ export function analyze(s,plan,sizes){
   const stale=!!saved&&saved.sig!==sig
   const data=stale?{}:saved||{}
   const errors=[]
+  if(profile.awg&&!data.protection)errors.push('נדרש זיהוי הגנה בפועל')
+  if(profile.amps&&+data.rating!==profile.amps)errors.push('דירוג בפועל חסר או שונה מפרופיל הייחוס')
+  if(profile.awg&&(!pos(data.gauge)||Number(data.gauge)!==profile.awg))errors.push('עובי גיד לא אומת מול פרופיל הייחוס')
+  if(profile.awg&&(!pos(data.rating)||!profile.amps&&+data.rating!==120))errors.push('לא אומת דירוג הגנה')
+  if(profile.awg&&data.protection&&data.protection!==(profile.amps?profile.guard.startsWith('REV-')?'rev':'glow':'main'))errors.push('עקומת הייחוס אינה מתאימה לדגם הנבחר')
+  if(b.key==='beam')errors.push('אימות מקור מתח, משיכה, כיוון וטווח הקרן')
+  if(b.key==='bus')errors.push('יש לאמת עומס USB וסיומות ברשת המשנית')
   if(stale)errors.push('הנתיב או ההקצאה השתנו · למדוד מחדש')
   if(!n.points)errors.push(n.reason)
   if(!profile.pair[0]||!profile.pair[1])errors.push('חסר מפרט מחבר')
@@ -113,7 +140,7 @@ export function analyze(s,plan,sizes){
   if(!data.mechanical)errors.push('לבדוק תנועה, עיגון וכיפוף')
   if(!data.electrical)errors.push('לבדוק זיהוי גידים, קצוות והגנה')
   const length=pos(data.mm)&&nonneg(data.slack)?+data.mm + +data.slack:null
-  const resistance=profile.awg&&length&&pos(env.temp)&&env.temp<=120?copper(profile.awg,length*profile.count,+env.temp):null
+  const resistance=profile.awg&&length&&(!data.gauge||+data.gauge===profile.awg)&&pos(env.temp)&&env.temp<=120?copper(profile.awg,length*profile.count,+env.temp):null
   if(profile.amps){
    if(!pos(data.current))errors.push('חסר זרם כניסה בתרחיש')
    else if(+data.current>profile.amps)errors.push('זרם התרחיש מעל הגנה מוצעת')
@@ -122,7 +149,8 @@ export function analyze(s,plan,sizes){
   return {...n,...profile,a,b,xyz,sig,stale,data,errors,length,resistance}
  })
  const branches=rows.filter(r=>r.amps),feeds=rows.filter(r=>r.awg&&!r.amps)
- const total=branches.length&&branches.every(r=>pos(r.data.current))?branches.reduce((i,r)=>i+Number(r.data.current),0):null
+ const complete=!s.devices.some(d=>profiles[d.key]&&(d.ch==null||!branches.some(r=>r.b.id===d.id)))
+ const total=complete&&branches.length&&branches.every(r=>pos(r.data.current))?branches.reduce((i,r)=>i+Number(r.data.current),0):null
  const common=total&&feeds.length===4&&feeds.every(r=>r.resistance)&&nonneg(env.contact)?total*(feeds.reduce((v,r)=>v+r.resistance,0)+env.contact/1000):null
  for(const r of rows){
   const current=r.amps?+r.data.current:total
@@ -134,9 +162,33 @@ export function analyze(s,plan,sizes){
    }
   }
  }
+ const peak=complete&&branches.length&&branches.every(r=>pos(r.data.peak))?branches.reduce((sum,r)=>sum+Number(r.data.peak),0):null
+ const peakDrop=peak&&feeds.length===4&&feeds.every(r=>r.resistance)&&nonneg(env.contact)?peak*(feeds.reduce((v,r)=>v+r.resistance,0)+env.contact/1000):null
+ for(const r of rows){
+  r.motion=sweep(r,s,sizes,survey)
+  if(r.data.mode&&!r.motion)r.errors.push('חסרים תוואי או נתוני תנועה תקינים')
+  if(r.motion?.first!=null)r.errors.push('התנגשות או יציאה ממעטפת התכנון')
+  if(r.motion?.tight!=null)r.errors.push('אין מקום לרדיוס הכיפוף המבוקש')
+  if(r.motion?.slack<0)r.errors.push('הצמה קצרה לאורך המהלך')
+  if(!r.awg)continue
+  r.pulse=pulse(r,env,peak)
+  if(!r.pulse){r.errors.push('חסרים נתוני שיא או אורך ונתוני נחושת');continue}
+  if(r.pulse.ratio>1)r.errors.push('שיא מעל הדירוג · לבדוק זמן ניתוק')
+  if(r.amps&&+r.data.current>+r.data.peak)r.errors.push('זרם השיא נמוך מזרם העבודה · בדקו את התרחיש')
+  if(r.amps&&peakDrop!=null&&pos(env.peakV)){
+   r.peakLoad=env.peakV-peakDrop-r.pulse.drop
+   if(r.peakLoad<+r.data.minV)r.errors.push('מתח שיא מתחת לסף')
+  }
+  if(!pos(r.data.insulation))r.errors.push('נדרשת מגבלת טמפרטורה של המכלול')
+  else if(r.pulse.rise+Number(env.temp)>=Number(r.data.insulation))r.errors.push('חריגה תרמית באומדן ללא קירור')
+ }
  const warnings=[]
+ if(s.devices.some(d=>d.logical||d.pending))warnings.push('רכיבים במצב תכנון אינם מאומתים')
+ if(s.devices.some(d=>profiles[d.key]&&d.ch==null))warnings.push('צרכנים ללא הזנה · הזרם הכולל חלקי')
+ if(!peak||!pos(env.peakV)||!pos(env.seconds))warnings.push('תרחיש השיא אינו מלא')
+ if(peak>120)warnings.push('שיא מעל דירוג מפסק ראשי · יש לבדוק עקומת דגם בפועל')
  if(!pos(env.volts)||common==null||!branches.length)warnings.push('חסרים נתוני עומס, מתח, טמפרטורה או מדידות הקו הראשי')
  if(total>120)warnings.push('סכום הזרמים בתרחיש מעל 120A · לבדוק פרופיל זמן וזרם')
  if(rows.some(r=>r.errors.length))warnings.push('נשארו מקטעים לבדיקה')
- return {rows,total,common,warnings}
+ return {rows,total,common,warnings,peak,peakDrop}
 }

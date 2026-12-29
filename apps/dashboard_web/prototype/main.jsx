@@ -115,7 +115,9 @@ function App(){
   commit({...s,devices:rows,pit:{...pit,[key]:null},done:{...s.done,[key]:Object.fromEntries(Object.entries(prev).filter(([k])=>+k<from))}},note)
  }
  const channels=free(s,'ch'),ids=free(s,'can')
- const suggestion=()=>({...(powered(d)&&d.ch==null?{ch:channels[0]}:{}),...(wantsCAN(d)&&d.can==null?{can:ids[0]}:{})})
+ const digital=['beam','limit'].includes(d.key)&&!d.emitter&&!d.logical
+ const ports=Array.from({length:10},(_,i)=>i).filter(i=>items.every(o=>o.id===id||o.dio!==i))
+ const suggestion=()=>({...(digital&&d.dio==null?{dio:ports[0]}:{}),...(powered(d)&&d.ch==null?{ch:channels[0]}:{}),...(wantsCAN(d)&&d.can==null?{can:ids[0]}:{})})
  const need=Object.keys(suggestion()).length>0
  const connect=()=>{if(!need)return;if(Object.values(suggestion()).some(x=>x==null))return say('אין מקום פנוי. יש לעבור על ההקצאות');update(id,suggestion(),'החיבורים עודכנו גם במפת התוכנה ובמשימות');dialog('');go(1)}
  const nav=()=>{if(history.length){const [t,i]=history.at(-1);open(t);pick(items.some(x=>x.id===i)?i:items[0].id);back(history.slice(0,-1))}else{open(0);pick('DFL')}}
@@ -135,9 +137,17 @@ function App(){
   }
   if(items.some(a=>a.label.toLowerCase()===label.toLowerCase()))return
   if(existing)return
+  if(model==='bus'&&items.some(a=>a.key==='bus'))return say('כבר קיימת רשת CANivore בדוגמה')
   const logical=!meshes[model],key='part'+s.next,part={logical,id:key,key:model,x:0,y:0,z:200+10*s.next,angle:0,group,label,extra:true,pending:!logical,panel:!logical&&!['k8out','ll4'].includes(model)}
   if(part.panel){part.z=60+Math.ceil(dims3(model)/2);outer:for(let y=-270;y<300;y+=12)for(let x=-290;x<300;x+=12){part.x=x;part.y=y;if(checks(s,part).every(t=>!t.includes('התנגשות')&&!t.includes('חריגה')&&!t.includes('סוורב')))break outer}}
-  commit({...s,devices:[...items,part],next:s.next+1},'נוסף מופע אחד לכל התצוגות');choose(key);dialog('');expand([...new Set([...all,group])]);go(logical?1:part.panel?2:0)
+  const additions=[part]
+  if(model==='beam'){
+   const tx={...part,id:key+'TX',label:label+' · TX',angle:180,emitter:true}
+   part.label+=' · RX'
+   tx.x+=45
+   additions.push(tx)
+  }
+  commit({...s,devices:[...items,...additions],next:s.next+1},model==='beam'?'נוספו משדר ומקלט · בדקו קו ראייה':'נוסף מופע אחד לכל התצוגות');choose(key);dialog('');expand([...new Set([...all,group])]);go(logical?1:part.panel?2:0)
  }
  const tree=<><div className="line"><h3>מערכות הרובוט</h3><button aria-label="הוספת מערכת" onClick={()=>dialog('group')}>＋</button></div>
  <input type="search" placeholder="חיפוש רכיב או מערכת" value={term} onChange={e=>search(e.target.value)}/>
@@ -153,6 +163,12 @@ function App(){
  <div className="line"><span>מערכת</span><b>{d.group}</b></div>
  {d.parent&&<div className="line"><span>מכלול</span><button onClick={()=>{pick(d.parent);go(0)}}>MK4i · {d.parent} ‹</button></div>}
  {powered(d)&&<div className="line"><span>הזנה</span><bdi>{d.ch==null?'טרם חובר':'PDH · CH '+d.ch}</bdi></div>}
+ {digital&&<label>DIO<select value={d.dio??''} onChange={e=>update(id,{dio:e.target.value===''?null:+e.target.value})}><option value="">ללא</option>{ports.map(k=><option key={k}>{k}</option>)}</select></label>}
+ {d.logical&&d.key==='beam'&&<p>רשומה ישנה · הוסיפו זוג קרן חדש למדידה</p>}
+ {d.key==='beam'&&<p>2168 · מעטפת משוערת. לאמת מרחק, קו ראייה, מתח ומשיכה.</p>}
+ {d.key==='encoder'&&<p>CAD בית CANcoder · לא כולל לוח פנימי או חיווט.</p>}
+ {d.logical&&d.key!=='beam'&&meshes[d.key]&&<button onClick={()=>update(id,{logical:false,panel:true,pending:true,z:60+Math.ceil(dims3(d.key)/2)})}>המרת הרשומה למודל לבדיקה</button>}
+ {wantsCAN(d)&&d.id!=='pdh'&&items.some(o=>o.key==='bus'&&!o.logical)&&<label>רשת CAN<select value={d.network||'rio'} onChange={e=>update(id,{network:e.target.value})}><option value="rio">roboRIO</option>{items.filter(a=>a.key==='bus'&&!a.logical).slice(0,1).map(a=><option key={a.id} value={a.id}>{a.label}</option>)}</select></label>}
  {wantsCAN(d)&&<div className="line"><span>מזהה CAN</span><bdi>{d.can??'טרם הוגדר'}</bdi></div>}
  {plan.some(n=>!n.points&&[n.a,n.b].includes(d.id))&&<button className="warning" onClick={()=>{setFilter('selected');go(2)}}>נתיב חסום · בדיקת הלוח</button>}
  {issues(d).length>0&&<div className="warning">{issues(d).map(x=><div key={x}>{x}</div>)}</div>}
@@ -178,15 +194,16 @@ function App(){
  {tab===0&&<Viewer routing={routing} update={update} s={s} d={d} pick={pick} go={go}/>}
  {tab===1&&<><button className="primary" onClick={()=>go(6)}>תיק חיווט לסדנה · מדידות וחישובים ←</button><h2>מפת החיבורים</h2><p>בחרו רכיב כדי לראות את החיבורים שלו. בכל רשימה מופיעים רק ערוצים פנויים והערך הנוכחי.</p>
  {d.logical&&<p>הגדרה לתכנון בלבד · לא משולב בצמה</p>}{!d.logical&&(powered(d)||wantsCAN(d))?<div className="path"><button onClick={()=>pick('pdh')}><Pic k="pdh"/>PDH</button>{powered(d)?<button className="port" onClick={()=>dialog(d.ch==null?'proposal':'ports')}>{d.ch!=null?'CH '+d.ch:'+ הזנה'}</button>:<span>·</span>}<button onClick={()=>go(0)}><Pic k={d.key}/>{d.label}</button>{wantsCAN(d)?<><button className="port" onClick={()=>dialog(d.can==null?'proposal':'ports')}>CAN {d.can??'+'}</button><button onClick={()=>go(3)}>שרשרת CAN</button></>:null}</div>:null}
+ {['limit','beam','bus'].includes(d.key)&&<p>{d.key==='bus'?'USB-C · רשת CAN משנית':d.emitter?'משדר · נדרש מקור מתח מאומת':'roboRIO · DIO '+(d.dio??'—')}</p>}
  {fixed.filter(([a,b])=>a===id||b===id).map(([a,b,k])=><div className="row" key={a+b}><button onClick={()=>pick(a)}>{items.find(x=>x.id===a).label}</button><small>{k}</small><button onClick={()=>pick(b)}>{items.find(x=>x.id===b).label}</button></div>)}
- {!powered(d)&&!wantsCAN(d)&&!fixed.some(([a,b])=>a===id||b===id)&&<p className="note">לפריט הזה אין חיבור ישיר בדוגמה. בחרו רכיב חשמלי מהרשימה.</p>}
+ {!powered(d)&&!wantsCAN(d)&&!['limit','beam','bus'].includes(d.key)&&!fixed.some(([a,b])=>a===id||b===id)&&<p className="note">לפריט הזה אין חיבור ישיר בדוגמה. בחרו רכיב חשמלי מהרשימה.</p>}
  <div className="bar"><button aria-pressed={layer==='ch'} onClick={()=>mode('ch')}>ערוצי PDH</button><button aria-pressed={layer==='data'} onClick={()=>mode('data')}>קשרים נוספים</button></div>
  {layer==='ch'?items.filter(powered).map(a=><div key={a.id} className={'row '+(a.id===id?'active':'')}><button onClick={()=>pick(a.id)}><Pic k={a.key}/>{a.label}</button>{mapped(a,'ch')}</div>):fixed.filter(([a,b])=>a!==id&&b!==id).map(([a,b,k])=><div className="row" key={a+b}><button onClick={()=>pick(a)}>{items.find(x=>x.id===a).label}</button><small>{k}</small><button onClick={()=>pick(b)}>{items.find(x=>x.id===b).label}</button></div>)}</>}
  {tab===6&&<><button onClick={()=>go(1)}>חזרה לחיווט</button><Workshop {...{s,plan,d,commit,missing,pick,go}}/></>}
  {tab===2&&<Board routing={routing} commit={commit} {...{s,d,pick,update}}/>}
  {tab===3&&<><h2>רשת CAN · roboRIO</h2><p>מספור לדוגמה ברשת אחת. שינוי כאן מעדכן גם את מפת התוכנה. מזהים תפוסים מוסתרים.</p>
  <div className="bar"><button className="primary" onClick={()=>dialog('code')}>תצוגת תוכנה</button></div>
- <p dir="ltr">{['rio',...plan.filter(r=>r.type==='can').map(r=>r.b)].join(' → ')}</p>
+ {items.filter(o=>o.id==='rio'||o.key==='bus'&&!o.logical).map(o=><p dir="ltr" key={o.id}>{[o.id,...plan.filter(r=>r.type==='can'&&(items.find(t=>t.id===r.b).network||'rio')===o.id).map(r=>r.b)].join(' → ')}</p>)}
  {items.filter(wantsCAN).map(a=><div key={a.id} className={'row '+(a.id===id?'active':'')}><button onClick={()=>pick(a.id)}><Pic k={a.key}/>{a.label}</button><bdi>{a.id}</bdi>{mapped(a,'can')}</div>)}</>}
  {timeline&&<><h2>תוכנית עבודה · {d.label}</h2><button className="link" onClick={()=>dialog('pit')}>רשימת הפיט</button><p>שבוע הקיקאוף · ינואר 2027 · סמנו שלבים שהושלמו בתרגיל. משימה תלויה נפתחת אחרי השלמת קודמותיה.</p>
  {jobs.map((r,i)=><section key={r.id}><div className="row"><div><b>{r.title}</b><p>{r.assignee_id} · {r.date||'ממתין לתכנון'}</p></div>
@@ -214,11 +231,11 @@ function App(){
  {modal==='tree'&&tree}
  {modal==='guide'&&<><ol><li>בחרו את מנוע ההנעה FL. הוא מסומן בוורוד.</li><li>אשרו הצעת חיבורים. עברו לרשת CAN ופתחו את תצוגת התוכנה.</li><li>הזיזו את הרדיו בלוח הפיזי וחזרו למודל.</li><li>סמנו משימות ובדקו מה משתנה לאחר אישור גרסת CAD חדשה.</li></ol><button className="primary" onClick={()=>{pick('DFL',true);go(0)}}>בחירת מנוע FL</button></>}
  {modal==='ports'&&<><p>בחירת ערוץ מעדכנת את כל התצוגות</p>{powered(d)&&<label>PDH {mapped(d,'ch')}</label>} {wantsCAN(d)&&<label>CAN {mapped(d,'can')}</label>}<button className="primary" onClick={()=>dialog('')}>סיום</button></>}
- {modal==='proposal'&&<><h3>{d.label} · {names[d.key]}</h3><p>ההצעה משתמשת בכתובות פנויות בתרגיל בלבד. יש לבדוק התאמה חשמלית בפועל.</p>{Object.entries(suggestion()).map(([k,v])=><div className="row" key={k}>{k==='ch'?'ערוץ PDH':'מזהה CAN'}<b>{v??'אין מקום'}</b></div>)}<button className="primary" onClick={connect}>אישור ועדכון בכל התצוגות</button></>}
+ {modal==='proposal'&&<><h3>{d.label} · {names[d.key]}</h3><p>ההצעה משתמשת בכתובות פנויות בתרגיל בלבד. יש לבדוק התאמה חשמלית בפועל.</p>{Object.entries(suggestion()).map(([k,v])=><div className="row" key={k}>{k==='ch'?'ערוץ PDH':k==='dio'?'DIO':'מזהה CAN'}<b>{v??'אין מקום'}</b></div>)}<button className="primary" onClick={connect}>אישור ועדכון בכל התצוגות</button></>}
  {modal==='reset'&&<><p>להחזיר את תרחיש G3 למצב ההתחלתי? השינויים המקומיים בדוגמה יימחקו.</p><button onClick={()=>{set(seed());choose('DFL');remember([]);dialog('');open(0);back([]);search('');setFilter('all');expand([groups[0]])}}>איפוס והתחלה מחדש</button></>}
  {modal==='cad'&&<><p>החלפת גרסה בתרגיל תפתח מחדש את הבדיקות שהושפעו. לא ייווצר מנוע נוסף.</p><button className="primary" onClick={()=>{
  const prior=s.done.DFL||{};commit({...s,rev:s.rev+1,pit:{...pit,DFL:null},history:[{rev:s.rev,count:Object.keys(prior).length,prior,label:driver.label},...s.history],done:{...s.done,DFL:prior[3]?{3:true}:{}}},'הגרסה עודכנה');choose('DFL');dialog('');go(4)}}>אישור ומעבר למשימות</button></>}
- {modal==='code'&&<><p>המחשה בלבד · לא נכתב קוד לרובוט</p><pre dir="ltr">{JSON.stringify(Object.fromEntries(items.filter(wantsCAN).map(a=>[a.id,{CAN:a.can??null,PDH:a.ch??null}])),null,2)}</pre></>}
+ {modal==='code'&&<><p>המחשה בלבד · לא נכתב קוד לרובוט</p><pre dir="ltr">{JSON.stringify(Object.fromEntries(items.filter(wantsCAN).map(a=>[a.id,{CAN:a.can??null,PDH:a.ch??null,network:a.network||'rio'}])),null,2)}</pre></>}
  {['add','group'].includes(modal)&&<form key={modal} onSubmit={create}>{modal==='add'&&<><label>שיוך למערכת<select value={group} onChange={e=>selectGroup(e.target.value)}>{s.groups.map(g=><option key={g}>{g}</option>)}</select></label>
  <input type="search" aria-label="חיפוש בקטלוג" placeholder="חיפוש בכל הקטלוג · CAN, מנוע, מצלמה…" value={lookup} onChange={e=>{lookupChange(e.target.value);which('')}}/>
  <small>{lookup?'תוצאות חיפוש':'מומלצים למערכת בראש הרשימה · כל הקטלוג'} · {catalog.length}</small>
