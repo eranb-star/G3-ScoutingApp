@@ -146,11 +146,13 @@ export function renderData(s,id,wires,plan,filter){
     path.add(new T.LineCurve3(at,u));path.add(new T.QuadraticBezierCurve3(u,a,v));at=v
    }
    path.add(new T.LineCurve3(at,ps.at(-1)))
-   const color=netColors[net.type],radius=net.type==='feed'?.0024:.00165
-   layers.add(new T.Mesh(new T.TubeGeometry(path,Math.max(8,Math.ceil(net.mm/3)),radius,6,false),new T.MeshStandardMaterial({color,emissive:color,emissiveIntensity:.35})))
-   for(const v of [ps[0],ps.at(-1)]){const end=new T.Mesh(new T.SphereGeometry(.003,8,6),new T.MeshBasicMaterial({color}));end.position.copy(v);layers.add(end)}
+   const color=net.tint||netColors[net.type],radius=net.uid?.00255:net.type==='feed'?.0024:.00165
+   const branch=net.uid?new T.Group():layers
+   branch.add(new T.Mesh(new T.TubeGeometry(path,Math.max(8,Math.ceil(net.mm/3)),radius,6,false),new T.MeshStandardMaterial({color,emissive:color,emissiveIntensity:.35})))
+   for(const v of [ps[0],ps.at(-1)]){const end=new T.Mesh(new T.SphereGeometry(.003,8,6),new T.MeshBasicMaterial({color}));end.position.copy(v);branch.add(end)}
+   if(net.uid)push({id:net.uid,label:net.tag,x:0,y:0,z:0,angle:0},branch)
   }
-  push({id:'nets',label:'nets',x:0,y:0,z:0,angle:0},layers)
+  if(layers.children.length)push({id:'nets',label:'nets',x:0,y:0,z:0,angle:0},layers)
  }
  return {scene,assets}
 }

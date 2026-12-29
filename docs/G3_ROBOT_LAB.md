@@ -1,5 +1,11 @@
 # G3 engineering workspace · approved plan and prototype
 
+## Isolated wiring prototype · awaiting user review
+
+[Approved design](G3_WIRING_DESIGN.md). Run from apps/dashboard_web with the existing private G3 lab assets. Use node prototype/build-desk.mjs then node prototype/test-auto.mjs and node prototype/test-routes.mjs. Set PLAYWRIGHT_MODULE to the local playwright package for node prototype/test-desk.mjs. Open docs/staging/g3-lab.local/G3-Wiring.html in the main workspace. Keep this bundled file private.
+
+Chrome 390px touch emulation, 320px and 1366px passed. 40 proposed segments initially, 42 with one Kraken. Camera replacement reuses AUX1 and keeps AUX2. Third camera reports a missing Ethernet port. Tested power exhaustion, movement, filters, undo, redo, reload and no HTTP requests. Example equipment and reduced library geometry, estimated board paths and assumed allocations. Fixed drivetrain. No physical termination, current protection or installation approval. No shared edits or deployment.
+
 ## One Electronics canvas · 5015e9f
 
 [CI passed](https://github.com/eranb-star/G3-ScoutingApp/actions/runs/52587709727) in 4m06s. [Production 5015e9f](https://vercel.com/eranbos-projects/g3-scouting-app-5qpe/2ES6EfFJ4XQ8LKXErgt3s26dpmFU) Ready on [g3-6740.com](https://g3-6740.com). Live Home → Robot → Electronics, one new unshared design in BIOCORE 2027 prototypes (אלקטרוניקה · 12/29/2026, 8:45:11 PM). Desktop 1366×844 added Limelight 4 and MK4i, nudged X and Y, inspected wiring and saved v1 (10 routes, 3535 mm). Fresh 390×844 browser matched v1, added a second camera and MK4i, moved both and saved v2 (12 parts, 16 routes, 5788 mm). Fresh desktop matched all cable and diagram rows. Editing released after each save. Model remained present on /workspace. Existing Concept Test v23 inspected read-only, 11 parts and five assignments but no deck. Confirm Belly pan orientation before mapping it. No existing designs edited. Browser emulation only. Planning estimates, not wiring approval. Physical device and workshop checks remain.

@@ -1,0 +1,160 @@
+import React,{useState,useEffect,useMemo,useRef} from 'react'
+import {createRoot} from 'react-dom/client'
+import Studio from '../src/components/RobotStudioCanvas'
+import {renderData,names,groups,corners} from './model'
+import {photos} from './photos'
+import {start,planLab,layers,paint,editable,insert,issue} from './auto'
+import './desk.css'
+
+const cache='g3.lab.auto.1'
+const library={k8out:'מנוע',ll4:'מצלמה',range:'חיישן מרחק',encoder:'מקודד',di:'קלט דיגיטלי',imu:'חיישן תנועה',led:'בקר תאורה',bus:'רשת CAN נוספת',limit:'מפסק גבול'}
+const pages={parts:'רכיבים',add:'＋ הוספה',wires:'חיווט',checks:'בדיקות'}
+const read=()=>{try{const s=JSON.parse(localStorage.getItem(cache));if(s?.devices?.length&&s.devices.every(d=>Object.hasOwn(names,d.key)))return s}catch{}return start()}
+const name=d=>d.key==='module'?'MK4i · '+d.label:d.parent&&d.key==='k8out'?'Kraken · '+d.label:d.label
+function App(){
+ const [s,set]=useState(read),[past,back]=useState([]),[future,forward]=useState([])
+ const [tab,page]=useState('parts'),[id,select]=useState(''),[net,highlight]=useState(''),[layer,filter]=useState('all')
+ const [search,query]=useState(''),[msg,say]=useState(''),[saved,status]=useState(false),[top,view]=useState(false)
+ const [only,isolate]=useState(false),[moving,move]=useState(false)
+ const api=useRef(),rail=useRef(),timer=useRef()
+ const {rows,faults,by}=useMemo(()=>planLab(s),[s])
+ const part=by[id],wire=rows.find(r=>r.uid===net)
+ const members=s.devices.filter(x=>x.parent===id)
+ const attached=r=>[r.a,r.b].some(k=>k===id||by[k]?.parent===id)
+ const shown=rows.filter(r=>wire?r.uid===wire.uid:(layer==='all'||layer===r.layer)&&(!only||!part||attached(r)))
+ const data=useMemo(()=>renderData(s,id,true,shown,'all'),[s,id,net,layer,only])
+ const home=(above=false)=>{
+  const small=innerWidth<760
+  api.current?.restore({camera:above?[0,-.0001,small?1.25:1.24]:(small?[.75,-1.01,1.1]:[.63,-.83,.99]),target:[0,0,.075]},false)
+  view(above)
+ }
+ useEffect(()=>{home();return()=>clearTimeout(timer.current)},[])
+ useEffect(()=>{try{localStorage.setItem(cache,JSON.stringify(s));status(true)}catch{status(false)}},[s])
+ useEffect(()=>{if(rail.current)rail.current.scrollTop=0},[tab,id,net])
+ const note=t=>{say(t);clearTimeout(timer.current);timer.current=setTimeout(()=>say(''),3600)}
+ const clear=()=>{select('');move(false);highlight('');isolate(false);filter('all');query('')}
+ function navigate(k){clear();page(k)}
+ function pick(k){
+  if(k.includes('|')){highlight(k);page('wires');move(false);return}
+  if(!by[k])return
+  clear();select(k);page('parts');isolate(true)
+ }
+ function commit(next){back([...past.slice(-29),s]);forward([]);set(next)}
+ function restore(redo){
+  const [a,b,sa,sb]=redo?[future,past,forward,back]:[past,future,back,forward]
+  if(!a.length)return
+  set(a.at(-1));sa(a.slice(0,-1));sb([...b,s]);navigate('parts')
+ }
+ function update(patch){
+  if(!editable(part))return
+  const d={...part,...patch}
+  const next={...s,devices:s.devices.map(o=>o.id===id?d:o)}
+  const err=issue(next,d)
+  if(err.length){note(err[0]+' · המיקום הקודם נשמר');set({...s});return}
+  commit(next)
+ }
+ function add(k,pos){
+  if(!Object.hasOwn(library,k))return
+  const next=insert(s,k,pos)
+  if(!next){note('לא נמצא מקום פנוי. הזיזו רכיב או פנו מקום.');return}
+  const d=next.devices.at(-1)
+  commit(next);navigate('parts');select(d.id);isolate(true)
+  note(pos?'הרכיב הונח במקום פנוי סמוך':'הרכיב נוסף · החיבורים חושבו מחדש')
+ }
+ const chooseLayer=k=>{filter(k);highlight('');isolate(false);move(false);if(tab!=='add')page('wires')}
+ const lines=shown.filter(n=>n.points)
+ const total=lines.reduce((a,n)=>a+n.mm,0)
+ const cable=r=><button className="cable" key={r.uid} aria-pressed={net===r.uid} onClick={()=>pick(r.uid)}>
+ <i style={{background:r.tint}}/><span><bdi>{name(by[r.a])}</bdi> ↔ <bdi>{name(by[r.b])}</bdi><small>{r.reason||layers[r.layer]+' · '+r.tag}</small></span>
+ <b dir="ltr">{r.points?r.mm+' mm':'!'}</b></button>
+ const row=d=><button key={d.id} className="component" onClick={()=>pick(d.id)}>
+ <img alt="" src={photos[d.key]}/><span><bdi>{name(d)}</bdi><small>{d.key==='module'?'שני מנועים ומקודד':names[d.key]}</small></span>
+ <b>{faults.some(f=>f.id===d.id)?'⚠':'‹'}</b></button>
+ return <main>
+ <header><strong dir="ltr">G3 <em>6740</em></strong><h1>אלקטרוניקה <small>אבטיפוס מבודד</small></h1>
+ <span className="save" role="status">{saved?'✓ נשמר בדפדפן הזה':'שמירה מקומית לא זמינה'}</span>
+ <button onClick={()=>restore(false)} disabled={!past.length} title="ביטול" aria-label="ביטול">↶</button>
+ <button onClick={()=>restore(true)} disabled={!future.length} title="ביצוע חוזר" aria-label="ביצוע חוזר">↷</button>
+ <button onClick={()=>{if(confirm('לאפס את הדוגמה? אפשר לבטל את האיפוס בחץ החזרה.')){commit(start());navigate('parts');home()}}}>איפוס</button>
+ </header>
+ <div className="work">
+ <div className="stage">
+ <div className="layers">{Object.entries(layers).map(([k,t])=><button key={k} aria-pressed={!wire&&!only&&layer===k} onClick={()=>chooseLayer(k)}>{paint[k]&&<i style={{background:paint[k]}}/>}{t}</button>)}</div>
+ <div className="robot" dir="ltr">
+ <Studio ref={api} {...data} selected={moving?id:''} onSelect={pick}
+ onTransform={(k,p)=>{if(moving&&k===id)update({x:Math.round(p[0]*1000),y:Math.round(p[1]*1000)})}}
+ onDrop={(key,pos)=>add(key,pos.map(x=>x*1000))} mode="translate" space="world" snap={.005} present={!moving&&tab!=='add'} motion={0} isolated={false}/>
+ <div className="views"><button aria-pressed={!top} onClick={()=>home()}>3D</button><button aria-pressed={top} onClick={()=>home(true)}>מבט על</button></div>
+ {msg&&<div className="toast" dir="rtl" role="status">{msg}</div>}
+ </div>
+ <div className="metric">
+ <span>{wire?'מקטע נבחר':only&&part?'חיבורי הרכיב':layer==='none'?'החיווט מוסתר':'חיווט מוצע'} <b dir="ltr">{lines.length} / {shown.length}</b></span>
+ <span>אומדן על הלוח <b dir="ltr">{total} mm</b></span>
+ {(wire||only||layer!=='all')&&<button onClick={()=>{highlight('');isolate(false);filter('all')}}>הצגת הכול</button>}
+ </div>
+ </div>
+ <aside>
+ <nav>{Object.entries(pages).map(([k,t])=><button key={k} className={k} aria-pressed={tab===k} onClick={()=>navigate(k)}>{t}{k==='checks'&&faults.length>0?' '+faults.length:''}</button>)}</nav>
+ <div className="rail" ref={rail}>
+ {tab==='parts'&&!part&&<>
+ <h2>הרובוט של G3</h2>
+ <p>לחצו על רכיב ברובוט או ברשימה כדי לראות לאן הוא מחובר. להוספת רכיב לחצו על <b>＋ הוספה</b>.</p>
+ {faults.length>0&&<button className="warning" onClick={()=>navigate('checks')}>{faults.length} בעיות בתכנון · לבדיקה</button>}
+ <input aria-label="חיפוש ברובוט" placeholder="חיפוש ברובוט…" value={search} onChange={e=>query(e.target.value)}/>
+ {groups.map(g=>{const items=s.devices.filter(d=>d.group===g&&(!d.parent||search)&&[name(d),names[d.key],d.id].join(' ').toLowerCase().includes(search.toLowerCase()))
+ return !!items.length&&<section key={g}><h3>{g}</h3>{items.map(row)}</section>})}
+ </>}
+ {tab==='parts'&&part&&<>
+ <button className="back" onClick={()=>navigate('parts')}>→ כל הרכיבים</button>
+ <h2><bdi>{name(part)}</bdi></h2>
+ {faults.filter(f=>f.id===id).map((f,i)=><p className="warning" key={i}>{f.reason}</p>)}
+ {editable(part)&&<>
+ <div className="move"><button aria-pressed={moving} onClick={()=>{move(!moving);home(true)}}>{moving?'סיום הזזה':'הזזה במודל'}</button>
+ <button onClick={()=>update({angle:(part.angle+90)%360})}>סיבוב 90°</button></div>
+ <div className="arrows" dir="ltr">{[['←',-10,0],['↑',0,10],['↓',0,-10],['→',10,0]].map(([t,x,y])=><button key={t} aria-label={t} onClick={()=>{home(true);update({x:part.x+x,y:part.y+y})}}>{t}</button>)}</div>
+ <small>כל לחיצה מזיזה 10 מ״מ במבט על. {moving?'אפשר גם לגרור את הצירים.':''} <bdi dir="ltr">X {part.x} · Y {part.y}</bdi></small>
+ </>}
+ {members.map(row)}
+ {part.parent&&<p>מותקן במודול <bdi>{name(by[part.parent])}</bdi>. מיקום המכלול קבוע בדוגמה.</p>}
+ {id==='frame'&&<p>הלוח התחתון משמש אוטומטית לתכנון הכבלים. בחרו רכיב או כבל על המודל.</p>}
+ {part.can!=null&&<b className="tag" dir="ltr">CAN ID {part.can}</b>}
+ {part.ch!=null&&<b className="tag" dir="ltr">PDH CH {part.ch}</b>}
+ {part.key==='ll4'&&<p>המצלמה דורשת חשמל נפרד ויציאת רשת ללא PoE.</p>}
+ {part.key==='bus'&&<p>חיבור ה־USB מוצג. הגדרת רשת CAN שנייה אינה זמינה בדוגמה.</p>}
+ {rows.some(attached)&&<><h3>חיבורים מוצעים</h3>{rows.filter(attached).map(cable)}</>}
+ {(id.startsWith('new')||part.key==='ll4')&&<button className="remove" onClick={()=>{commit({...s,devices:s.devices.filter(d=>d.id!==id)});navigate('parts')}}>הסרה מהדוגמה</button>}
+ </>}
+ {tab==='add'&&<>
+ <h2>מה מוסיפים?</h2>
+ <p>לחיצה מניחה רכיב במקום פנוי ומחשבת את החיווט. במחשב אפשר גם לגרור למודל.</p>
+ <input aria-label="חיפוש בספרייה" placeholder="חיפוש לפי שם או תפקיד…" value={search} onChange={e=>query(e.target.value)}/>
+ <div className="catalog">{Object.entries(library).filter(([k,t])=>(names[k]+t).toLowerCase().includes(search.toLowerCase())).map(([k,t])=><button draggable key={k} onDragStart={e=>e.dataTransfer.setData('application/g3-studio-shape',k)} onClick={()=>add(k)}><img src={photos[k]} draggable={false} alt=""/><bdi>{names[k]}</bdi><small>{t}</small></button>)}</div>
+ <h3>כבר מותקנים בתבנית</h3>{s.devices.filter(d=>!d.parent&&!library[d.key]).map(row)}
+ </>}
+ {tab==='wires'&&<>
+ {wire?<><button className="back" onClick={()=>navigate('wires')}>→ כל החיבורים</button>
+ <h2>{layers[wire.layer]} · <bdi>{wire.tag}</bdi></h2>
+ {row(by[wire.a])}{row(by[wire.b])}
+ <p className={wire.reason?'warning':''}>{wire.reason||'אורך המסלול על הלוח בלבד · '+wire.mm+' מ״מ. מדדו את ההמשך למחברים ואת מרווח התנועה לפני חיתוך.'}</p>
+ <p>{wire.layer==='lan'?'בדקו פיזית את הזנת הרדיו והגדרות PoE לפני חיבור.':wire.layer==='can'?'קו אחד מסמן זוג CAN. יש לבדוק רציפות וסיומות בשני הקצוות.':'יש לאמת מחברים, קוטביות והגנה מול הציוד.'}</p></>:<>
+ <h2>{layer==='all'?'חיווט אוטומטי':layers[layer]}</h2>
+ <p>המסלולים מתעדכנים אחרי כל הזזה. לחצו על מקטע כדי לראות אותו בנפרד.</p>
+ {layer==='lan'&&<p className="warning">תצורת דוגמה בלבד. יציאות AUX למצלמות דורשות PoE כבוי. יש לאמת את הזנת הרדיו וחיבור ה־RIO.</p>}
+ {layer==='none'&&<button onClick={()=>chooseLayer('all')}>הצגת כל החיווט</button>}
+ {shown.map(cable)}
+ </>}
+ </>}
+ {tab==='checks'&&<>
+ <h2>{faults.length?'מה דורש טיפול?':'לא נמצאו מסלולים חסרים בדוגמה'}</h2>
+ {faults.map((f,i)=><button key={i} className="warning" onClick={()=>pick(f.id)}><bdi>{name(by[f.id])}</bdi> · {f.reason} ← הצגת הרכיב</button>)}
+ <h3>לפני עבודה בסדנה</h3>
+ <p>זוהי הצעת תכנון. הקווים מסמנים מסלולים על הלוח. במודולים החיצוניים הם מסתיימים בשפת הלוח.</p>
+ <ul><li>חשמל · בדקו ערוצים, הגנות, עומסים וקוטביות. בתבנית 20 ערוצים ממוספרים.</li><li>CAN · ודאו כתובות וסיומות. הסדר מחושב לפי קרבה.</li><li>רשת · ודאו הזנת רדיו, יציאות פנויות ו־PoE כבוי למצלמות.</li><li>בדקו עיגון צמות וטווח תנועה. אין להשתמש באורכים לחיתוך.</li></ul>
+ </>}
+ </div>
+ </aside>
+ </div>
+ <footer>להתנסות בלבד · מסלולים עד שפת הלוח · לא מאושר לחיתוך או לחיבור מתח</footer>
+ </main>
+}
+createRoot(document.getElementById('root')).render(<App/>)
