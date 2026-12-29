@@ -12,10 +12,8 @@ const repeat=['k8out','encoder','di','range','led','limit','block']
 export const suggest={'darwin-kraken-x60':'k8out','darwin-radio':'radio','darwin-breaker':'main'}
 const round=n=>Math.round(n*1000)/1000
 const mm=v=>v.toArray().map(n=>round(n*1000))
-export function origin(scene,p){
- const a=scene.assets.find(x=>x.id===p.assetId)
- return JSON.stringify([p.id,p.assetId,a?.kind,a?.sourceId,a?.snapshotId,a?.nodePath,a?.catalogueId,a?.scale,a?.coverage])
-}
+import {origin} from './revision'
+export {origin}
 export function assign(scene,bindings,id,role){
  const part=activeOption(scene).parts.find(p=>p.id===id)
  if(!part||!Object.hasOwn(roles,role))throw Error('בחרו חלק ותפקיד')
@@ -86,7 +84,7 @@ export function buildHarness(scene,assets,draft){
   const yaw=Math.atan2(m.elements[1],m.elements[0])*180/Math.PI
   const cardinal=Math.abs(m.elements[10]-1)<1e-6&&Math.abs(yaw/90-Math.round(yaw/90))<1e-5
   const id=repeat.includes(role)?'studio-'+p.id:role
-  devices.push({...bind,identity:JSON.stringify([deck.identity,bind.identity]),id,partId:p.id,key:keys[role]||role,label:p.name,x,y,z,pose:m.elements.map(v=>Math.round(v*1e7)/1e7),bounds:size,angle:cardinal?Math.round(yaw/90)*90:0,panel:true,boxAligned:!cardinal})
+  devices.push({...bind,identity:JSON.stringify([deck.identity,bind.identity]),approved:[deck,bind].map(r=>[r.identity,...(Array.isArray(r.reviewedSources)?r.reviewedSources:[])]),id,partId:p.id,key:keys[role]||role,label:p.name,x,y,z,pose:m.elements.map(v=>Math.round(v*1e7)/1e7),bounds:size,angle:cardinal?Math.round(yaw/90)*90:0,panel:true,boxAligned:!cardinal})
  }
  if(problems.length)return empty
  for(const d of devices){

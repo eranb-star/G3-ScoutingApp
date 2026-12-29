@@ -10,12 +10,20 @@ function shift(point,old,d){
  return [d.x+x*c-y*s,d.y+x*s+y*c,d.z+point[2]-old[3]].map(v=>Math.round(v*1000)/1000)
 }
 const length=p=>p.slice(1).reduce((n,q,i)=>n+Math.hypot(...q.map((v,k)=>v-p[i][k])),0)
+function compatible(old,d){
+ if(old===d.identity)return true
+ if(!d.approved)return false
+ try{
+  const pair=JSON.parse(old)
+  return Array.isArray(pair)&&pair.length===2&&pair.every((item,i)=>d.approved[i].includes(item))
+ }catch{return false}
+}
 export function revised(saved,n,a,b){
  if(!saved)return {}
  const {mechanical,electrical,pinReview,...rest}=saved
  let old
  try{old=JSON.parse(saved.sig)}catch{return {}}
- if(!Array.isArray(old)||![a,b].every((d,i)=>old[i+1]?.[0]===d.key&&old[i+1][9]===d.identity))return {}
+ if(!Array.isArray(old)||![a,b].every((d,i)=>old[i+1]?.[0]===d.key&&compatible(old[i+1][9],d)))return {}
  if([a,b].some((d,i)=>[d.ch,d.can,d.dio,d.network].some((v,j)=>(v??null)!==(old[i+1][5+j]??null))))return {}
  const fallback={...rest,mm:'',xyz:'',estimated:true}
  if(!old[0]?.length||!n.points?.length)return fallback

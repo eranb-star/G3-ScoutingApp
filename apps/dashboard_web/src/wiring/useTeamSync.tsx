@@ -7,6 +7,7 @@ type Params={id:string;revision:number;scene:StudioScene|null;dirty:boolean;pend
 export function useTeamSync(p:Params){
  const {id,revision,scene,dirty,pending,blocked,enabled,editor,pick}=p
  const [automatic,toggle]=useState(false),[warning,warn]=useState(''),[cad,setCad]=useState('')
+ const [probe,probeAgain]=useState(0)
  const [conflict,setConflict]=useState(false)
  const [failure,fail]=useState('')
  const latest=useRef(p)
@@ -59,7 +60,8 @@ export function useTeamSync(p:Params){
   const updates=new Map<string,string>()
   let index=0
   async function check(){
-   if(!alive||busy||document.hidden||!navigator.onLine)return
+   if(!alive||busy)return
+   if(document.hidden||!navigator.onLine){setCad(pick('Onshape check deferred','בדיקת Onshape נדחתה'));return}
    busy=true
    const sourceId=ids[index++%ids.length]
    try{
@@ -72,14 +74,15 @@ export function useTeamSync(p:Params){
    }catch{if(alive)setCad(pick('Onshape check incomplete. Imported revision retained.','בדיקת Onshape לא הושלמה. הגרסה המיובאת נשמרה.'))}
    finally{busy=false}
   }
+  setCad(pick('Checking Onshape…','בודק מול Onshape…'))
   const initial=setTimeout(check,800)
   const timer=setInterval(check,Math.max(60000,300000/ids.length))
   return ()=>{alive=false;clearTimeout(initial);clearInterval(timer)}
- },[active,editor,automatic,sources])
+ },[active,editor,automatic,sources,probe])
  if(!active)return null
  return <div className="studio-team-sync" role="status">
  {editor&&<label><input type="checkbox" checked={automatic} disabled={conflict||(!automatic&&dirty)} onChange={e=>{fail('');toggle(e.target.checked)}}/>{pick('Auto-save design and wiring · check Onshape','שמירה אוטומטית של התכנון והחיווט · בדיקת Onshape')}</label>}
  <span>{conflict?pick('Newer version available. Your draft was preserved.','יש גרסה חדשה יותר. הטיוטה שלך נשמרה מקומית.'):warning|| (dirty?automatic&&!pending?pick('Waiting to save','ממתין לשמירה'):pick('Unsaved changes · save to share','שינויים מקומיים · שמרו כדי לשתף'):pick('Following saved changes','מעקב אחרי גרסאות משותפות')+' · v'+revision)}</span>
  {failure&&dirty&&<span role='alert'>{failure}</span>}
- {cad&&<span>{cad}</span>}</div>
+ {cad&&<><span>{cad}</span><button type='button' disabled={cad.endsWith('…')} onClick={()=>probeAgain(v=>v+1)}>{pick('Check Onshape now','בדיקה עכשיו מול Onshape')}</button></>}</div>
 }

@@ -1,5 +1,13 @@
 # G3 engineering workspace · approved plan and prototype
 
+## Revision and lease follow-up · pending live verification
+
+Save pending changes before pressing שחרור העריכה לצוות. The releasing tab pauses its claim until חזרה לעריכה. An eligible foreground editor retries a busy lease every two seconds. Normal exit awaits the release RPC inside the cleanup task, and pagehide also attempts a keepalive release. Disconnections and crashes can still require server expiry. Viewers do not participate in the claim loop.
+
+With automatic saving enabled, בדיקה עכשיו מול Onshape checks the next source without replacing geometry. Review the selected whole imported instance and confirm the newer snapshot. Replacement is restricted to the same source, scale and part instance. The previous binding must still match. The last 16 approved source identities support recalculation from the original survey. Assignment, channels, wiring inputs, inventory and connector records remain. Recheck mass, mounting, connector positions, physical routing and electrical sign-off. Subcomponents selected by node path require separate review.
+
+Local tests cover simulated revision notification, cross-source rejection, retained inputs, changed resistance and losses, normal exit and explicit handover using the real SQL in isolated PostgreSQL. A writable Onshape copy and production verification are separate gates.
+
 ## Shared Studio wiring · production e2cc302
 
 [CI 485](https://github.com/eranb-star/G3-ScoutingApp/actions/runs/52554343233) passed. [Vercel production](https://vercel.com/eranbos-projects/g3-scouting-app-5qpe/6jKF3rcMbe8BqDiqoeaPEXaZT38s) Ready on g3-6740.com. Live [isolated QA design](https://g3-6740.com/robot-build/studio?design=ad64149d-2405-4a1b-87ce-ed1da5aa4668) retained privately at v13. QA Mentor was granted temporary viewer access only. The grant was removed and the QA session ended.
