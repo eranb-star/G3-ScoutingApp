@@ -1,5 +1,15 @@
 # G3 engineering workspace · approved plan and prototype
 
+## Harness survey revision · local only
+
+Supersedes the single-pulse, Z-only and missing main-curve limitations below. The wiring sheet captures face markings per net and per end, requires manual orientation review, flags repeated identifiers within a device, and clears review after end edits. Labels are functional signals, not inferred cavity numbers. Use unique connector and cavity labels. The AndyMark light must be identified independently of the 855PB jumper rule in FIRST 2026 R709. The printed and CSV schedules include the mapping. Use prototype/equipment.html to collect missing data.
+
+The CB185-120 selection uses a broad visual reading from [Bussmann BIF 2065 Rev A](https://4donline.ihs.com/images/VipMasterIC/IC/COOI/COOIS08973/COOIS08973-1.pdf?hkey=CECEF36DEECDED6468708AAF2E19C0C6) for the family. Check exact revision and ambient derating against the installed device. The time axis is nonuniform. Use adjacent bounds between samples and suppress estimates outside 150–600%. These readings are approximate for a single pulse. They cannot certify ride-through, coordination or opening time.
+
+Repeated cycles alternate a peak and a working-current interval. The adiabatic estimate compares isolated conductors with a perfectly mixed shared bundle per metre using initial resistance and linear copper temperature dependence. Enter matching AWG for all named members and include only the common run. Contact resistance contributes to voltage loss, not local terminal temperature. No heat transfer, ambient cooling, breaker memory, arcing, short-circuit or contact temperature prediction. Missing loads invalidate totals.
+
+The harness viewer samples translations and rotations around X, Y and Z. Three projections show the moving suffix and destination bounding box. Contact with another panel box is a conservative warning. No full moving assembly, free-loop dynamics or torsion model. Browser tests include pin edit invalidation, a repeated identifier, motion scrubbing, side projection and CSV. Unit fixtures include pulse trains, bundle screening, breaker band boundaries, rotated endpoints and moving enclosure overlap. No robot connection, CAD publication or electrical sign-off.
+
 ## Current revision · catalogue, motion and electrical screening
 
 Supersedes the planning-only and DC-only scope below. The local prototype includes 20 geometry entries, with no production release. Existing planning records remain unchanged until converted. Add a new TX/RX pair for legacy beam placeholders. The connected print fixture still represents the baseline 30 segments. Additional devices and measurements belong to the browser profile.

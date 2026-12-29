@@ -1,8 +1,12 @@
 // Reference harness for the G3 sample only. Values are design choices, not sensed hardware.
+import {cycle} from './duty.mjs'
+import {terminals,validatePins} from './terminals.mjs'
 import {pulse,sweep} from './screen.mjs'
 export const refs={
  'REV ATO':'https://www.revrobotics.com/content/docs/REV-11-1860-1863-DS.pdf',
  'ATO Smart Glow':'https://www.littelfuse.com/assetdocs/littelfuse-smart-glow-ato-blade-datasheet?assetguid=f0588e47-da36-4c89-83b9-08ae86daf931',
+ 'Bussmann BIF 2065 · Rev A':'https://4donline.ihs.com/images/VipMasterIC/IC/COOI/COOIS08973/COOIS08973-1.pdf?hkey=CECEF36DEECDED6468708AAF2E19C0C6',
+ 'FIRST R709':'https://firstfrc.blob.core.windows.net/frc2026/Manual/2026GameManual.pdf#page=106',
  'Eaton CB185':'https://www.eaton.com/content/dam/eaton/products/electrical-circuit-protection/fuses/data-sheets/bus-ele-ds-2065-180-hi-amp.pdf',
  'SB50':'https://www.andersonpower.com/content/dam/app/ecommerce/product-pdfs/DS-SB50.pdf',
  'Zippy 817':'https://www.adafruit.com/product/817',
@@ -41,7 +45,7 @@ const signal={
  radio:['roboRIO · Ethernet','VH-109 · RIO'],
  front:['VH-109 · AUX1','LL4 · RJ45'],
  back:['VH-109 · AUX2','LL4 · RJ45'],
- rsl:['roboRIO · RSL','AndyMark am-3583 · לאמת דגם וגשר']
+ rsl:['roboRIO · RSL','AndyMark am-3583 · לאמת סימונים מול הדגם']
 }
 export function spec(n,a,b){
  const key=n.type+'-'+n.a+'-'+n.b
@@ -61,7 +65,7 @@ export function spec(n,a,b){
   pair=n.type==='negative'?['SB50 · צד רובוט −','REV-11-1850 · WAGO 2616 MAIN −']:feeds[n.a]
   awg=6;count=n.a==='bat'?2:1;guard='ראשי · R609 · מפסק 120A בצד החיובי'
  }
- return {key,pair:pair||[],awg,amps,guard,count}
+ return {key,pins:terminals(n,a,b),pair:pair||[],awg,amps,guard,count}
 }
 export function path3D(raw){
  if(!raw?.trim())return
@@ -91,7 +95,7 @@ export function survey(raw,s,a,b,sizes,rad=3){
   return (d.angle%180?[y,x,z]:size).map(v=>v/2)
  }
  for(const [d,p] of [[a,pts[0]],[b,pts.at(-1)]]){
-  const h=extent(d)
+  const h=d.sweepBox||extent(d)
   if(!h||!hits(p,p,[d.x,d.y,d.z],h.map(x=>x+8)))return
  }
  if(pts.some(([x,y,z])=>Math.abs(x)>345||Math.abs(y)>345||z<58+rad))return
@@ -119,7 +123,7 @@ export function analyze(s,plan,sizes){
   const sig=signature(n,a,b),saved=s.wires?.[profile.key]
   const stale=!!saved&&saved.sig!==sig
   const data=stale?{}:saved||{}
-  const errors=[]
+  const errors=validatePins({...profile,data})
   if(profile.awg&&!data.protection)errors.push('נדרש זיהוי הגנה בפועל')
   if(profile.amps&&+data.rating!==profile.amps)errors.push('דירוג בפועל חסר או שונה מפרופיל הייחוס')
   if(profile.awg&&(!pos(data.gauge)||Number(data.gauge)!==profile.awg))errors.push('עובי גיד לא אומת מול פרופיל הייחוס')
@@ -148,6 +152,20 @@ export function analyze(s,plan,sizes){
   }
   return {...n,...profile,a,b,xyz,sig,stale,data,errors,length,resistance}
  })
+ const used=new Map()
+ for(const row of rows)for(const pair of row.data.pins||[]){
+  for(const [side,d] of [row.a,row.b].entries()){
+   const name=pair?.[side]?.trim().toUpperCase()
+   if(!name)continue
+   const key=d.id+'|'+name
+   const other=used.get(key)
+   if(other&&other!==row){
+    const error='סימון הדק חוזר במקטע נוסף · '+key
+    other.errors.push(error);row.errors.push(error)
+   }
+   used.set(key,row)
+  }
+ }
  const branches=rows.filter(r=>r.amps),feeds=rows.filter(r=>r.awg&&!r.amps)
  const complete=!s.devices.some(d=>profiles[d.key]&&(d.ch==null||!branches.some(r=>r.b.id===d.id)))
  const total=complete&&branches.length&&branches.every(r=>pos(r.data.current))?branches.reduce((i,r)=>i+Number(r.data.current),0):null
@@ -155,7 +173,9 @@ export function analyze(s,plan,sizes){
  for(const r of rows){
   const current=r.amps?+r.data.current:total
   if(current&&r.resistance){
-   r.drop=r.resistance*current;r.watts=r.drop*current
+   const extra=r.amps&&nonneg(r.data.contacts)?r.data.contacts/1000:0
+   r.drop=(r.resistance+extra)*current;r.watts=r.drop*current
+   if(r.amps&&!nonneg(r.data.contacts))r.errors.push('חסרה התנגדות מגעי ענף · הנפילה לנחושת בלבד')
    if(r.amps&&common!=null&&pos(env.volts)){
     r.voltage=env.volts-common-r.drop
     if(r.voltage<+r.data.minV)r.errors.push('מתח מחושב מתחת לסף')
@@ -167,6 +187,7 @@ export function analyze(s,plan,sizes){
  for(const r of rows){
   r.motion=sweep(r,s,sizes,survey)
   if(r.data.mode&&!r.motion)r.errors.push('חסרים תוואי או נתוני תנועה תקינים')
+  if(r.motion?.body)r.errors.push('חפיפת מעטפת יעד עם '+r.motion.body.id+' ב־'+Math.round(100*r.motion.body.t)+'%')
   if(r.motion?.first!=null)r.errors.push('התנגשות או יציאה ממעטפת התכנון')
   if(r.motion?.tight!=null)r.errors.push('אין מקום לרדיוס הכיפוף המבוקש')
   if(r.motion?.slack<0)r.errors.push('הצמה קצרה לאורך המהלך')
@@ -176,13 +197,15 @@ export function analyze(s,plan,sizes){
   if(r.pulse.ratio>1)r.errors.push('שיא מעל הדירוג · לבדוק זמן ניתוק')
   if(r.amps&&+r.data.current>+r.data.peak)r.errors.push('זרם השיא נמוך מזרם העבודה · בדקו את התרחיש')
   if(r.amps&&peakDrop!=null&&pos(env.peakV)){
-   r.peakLoad=env.peakV-peakDrop-r.pulse.drop
+   r.peakLoad=env.peakV-peakDrop-r.pulse.drop-(nonneg(r.data.contacts)?r.data.contacts/1000*r.pulse.i:0)
    if(r.peakLoad<+r.data.minV)r.errors.push('מתח שיא מתחת לסף')
   }
   if(!pos(r.data.insulation))r.errors.push('נדרשת מגבלת טמפרטורה של המכלול')
   else if(r.pulse.rise+Number(env.temp)>=Number(r.data.insulation))r.errors.push('חריגה תרמית באומדן ללא קירור')
  }
+ const groups=cycle(rows,env,total,peak)
  const warnings=[]
+ if(!groups.length||groups.some(g=>g.missing))warnings.push('חסרים נתוני מחזורים, עומסים או חתכי גידים מאומתים')
  if(s.devices.some(d=>d.logical||d.pending))warnings.push('רכיבים במצב תכנון אינם מאומתים')
  if(s.devices.some(d=>profiles[d.key]&&d.ch==null))warnings.push('צרכנים ללא הזנה · הזרם הכולל חלקי')
  if(!peak||!pos(env.peakV)||!pos(env.seconds))warnings.push('תרחיש השיא אינו מלא')
@@ -190,5 +213,5 @@ export function analyze(s,plan,sizes){
  if(!pos(env.volts)||common==null||!branches.length)warnings.push('חסרים נתוני עומס, מתח, טמפרטורה או מדידות הקו הראשי')
  if(total>120)warnings.push('סכום הזרמים בתרחיש מעל 120A · לבדוק פרופיל זמן וזרם')
  if(rows.some(r=>r.errors.length))warnings.push('נשארו מקטעים לבדיקה')
- return {rows,total,common,warnings,peak,peakDrop}
+ return {rows,total,common,warnings,peak,peakDrop,groups}
 }

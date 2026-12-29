@@ -1,9 +1,15 @@
+import {mainWindow} from './duty.mjs'
 // Manufacturer point checks only. Never interpolate or infer a safe pulse.
 const curves={
  rev:[[1.35,30,1800],[2,5,60]],
  glow:[[1.35,.75,600],[2,.15,5],[3.5,.08,.5],[6,null,.1]]
 }
 export function trip(family,ratio,duration){
+ if(family==='main'){
+  const range=mainWindow(120*ratio)
+  if(!range)return 'מחוץ לטווח הקריאה 150%–600% · זמן ניתוק לא ידוע'
+  return 'תחום משוער מסדרת 180 · '+range.join('–')+' שנ׳ · '+(duration>=range[1]?'משך מעבר לתחום':duration>=range[0]?'ייתכן ניתוק':'מתחת לתחום הקריאה · לא מבטיח החזקה')
+ }
  const hit=curves[family]?.find(([x])=>Math.abs(x-ratio)<1e-8)
  if(!hit)return 'אין נקודת יצרן מדויקת ביחס הזה · אין תחזית ניתוק'
  const [,lo,hi]=hit
@@ -30,24 +36,52 @@ export function sweep(row,s,sizes,validate){
  const {xyz,data:d,a,b,length}=row
  if(!xyz||!length||!d.mode)return
  const pivot=Number(d.anchor)-1
- const rotate=d.mode==='turn'
- const inputs=rotate?[d.cx,d.cy,d.degrees]:[d.dx,d.dy,d.dz]
+ const rotate=d.mode.startsWith('turn')
+ const [h,v]=d.mode==='turnX'?[1,2]:d.mode==='turnY'?[2,0]:[0,1]
+ const center=[d.cx,d.cy,d.cz]
+ const loc=[b.x,b.y,b.z]
+ const inputs=rotate?[center[h],center[v],d.degrees]:[d.dx,d.dy,d.dz]
  if(!Number.isInteger(pivot)||pivot<1||pivot>=xyz.length||inputs.some(x=>x==null||x===''||!Number.isFinite(+x))||!(d.radius>0&&d.od>0))return
  const [x,y,z]=inputs.map(Number)
  const axis=rotate?Math.abs(z)*Math.PI/180:0
- const reach=rotate?Math.max(...xyz.slice(pivot).map(p=>Math.hypot(p[0]-x,p[1]-y)),Math.hypot(b.x-x,b.y-y)):0
+ const reach=rotate?Math.max(...xyz.slice(pivot).map(p=>Math.hypot(p[h]-x,p[v]-y)),Math.hypot(loc[h]-x,loc[v]-y)):0
  const travel=rotate?reach*axis:Math.hypot(x,y,z)
  const steps=Math.max(1,Math.ceil(travel/2),Math.ceil(axis*180/Math.PI))
  if(steps>3000||travel===0)return
- let max=0,min=Infinity,first=null,tight=null
+ const frames=[]
+ let max=0,min=Infinity,first=null,tight=null,body=null,taut=null
+ const half=o=>{
+  const [x,y,z]=sizes[o.key]
+  return (o.angle%180?[y,x,z]:[x,y,z]).map(n=>n/2)
+ }
+ const fixed=s.devices.filter(o=>o.panel&&o.id!==b.id).map(o=>({id:o.id,pos:[o.x,o.y,o.z],box:half(o)}))
+ const base=half(b)
  for(let j=0;j<=steps;j++){
   const t=j/steps,angle=z*t*Math.PI/180,c=Math.cos(angle),sn=Math.sin(angle)
-  const move=p=>rotate?[x+(p[0]-x)*c-(p[1]-y)*sn,y+(p[0]-x)*sn+(p[1]-y)*c,p[2]]:p.map((v,k)=>v+t*inputs[k])
+  const move=p=>{
+   if(!rotate)return p.map((v,k)=>v+t*inputs[k])
+   const q=[...p]
+   q[h]=x+(p[h]-x)*c-(p[v]-y)*sn
+   q[v]=y+(p[h]-x)*sn+(p[v]-y)*c
+   return q
+  }
   const p=xyz.map((v,k)=>k>=pivot?move(v):v)
   const [bx,by,bz]=move([b.x,b.y,b.z])
-  const end={...b,x:bx,y:by,z:bz}
+  const box=[...base]
+  if(rotate){
+   box[h]=base[h]*Math.abs(c)+base[v]*Math.abs(sn)
+   box[v]=base[h]*Math.abs(sn)+base[v]*Math.abs(c)
+  }
+  const end={...b,x:bx,y:by,z:bz,sweepBox:box}
+  const centerAt=[bx,by,bz]
+  if(!body){
+   const hit=fixed.find(o=>o.pos.every((val,i)=>Math.abs(val-centerAt[i])<=box[i]+o.box[i]))
+   if(hit)body={t,id:hit.id}
+  }
   const segments=p.slice(1).map((v,k)=>diff(v,p[k]))
   const mm=segments.reduce((q,v)=>q+len(v),0)
+  if(mm>length&&taut==null)taut=t
+  if(j%Math.ceil(steps/100)===0||j===steps)frames.push({t,p,mm,centerAt,box})
   max=Math.max(max,mm);min=Math.min(min,mm)
   if(first==null&&!validate(p.map(v=>v.join(' ')).join('\n'),s,a,end,sizes,+d.od/2))first=t
   let previous=0
@@ -58,5 +92,5 @@ export function sweep(row,s,sizes,validate){
    previous=tan
   }
  }
- return {steps:steps+1,min,max,slack:length-max,first,tight}
+ return {steps:steps+1,min,max,slack:length-max,first,tight,body,taut,frames}
 }

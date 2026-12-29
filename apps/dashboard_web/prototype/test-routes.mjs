@@ -103,3 +103,26 @@ assert.ok(checks({devices:[rx,tx,{...tx,id:'block',x:35}]},rx).some(v=>v.include
 assert.ok(checks({devices:[rx,{...tx,y:20}]},rx).some(v=>v.includes('יישור')))
 assert.equal(analyze({...state,devices:[...devices,{key:'imu',id:'missing'}]},makePlan(devices,dims)).total,null)
 console.log('Beam alignment, occlusion and missing loads passed')
+
+const {mainWindow,cycle}=await import('./duty.mjs')
+const {validatePins}=await import('./terminals.mjs')
+assert.deepEqual(mainWindow(240),[9,40])
+assert.deepEqual(mainWindow(270),[6,40])
+assert.equal(mainWindow(121),undefined)
+assert.equal(mainWindow(721),undefined)
+assert.match(trip('main',2,20),/ייתכן/)
+const Cu={key:'test',awg:10,count:2,amps:40,length:1000,resistance:copper(10,2000,20),errors:[],data:{current:10,peak:80,gauge:10,bundle:'B',insulation:105}}
+const duty={temp:20,repeats:1,seconds:5,between:0}
+assert.ok(Math.abs(cycle([Cu],duty)[0].max-20-hot.rise)<1e-6)
+const other={...Cu,data:{...Cu.data,peak:20}}
+const group=cycle([Cu,other],{...duty,repeats:2,between:2})[0]
+assert.ok(group.max>20+hot.rise&&group.max<group.worst)
+assert.equal(cycle([Cu],{...duty,repeats:0}).length,0)
+assert.ok(validatePins({pins:[1,2],data:{pins:[['a','c'],['A','d']],pinReview:true}}).length)
+for(const mode of ['turnX','turnY']){
+ const result=sweep({...row,data:{...row.data,mode,cx:0,cy:10,cz:100,degrees:45}},{devices:[a,b]},sizes,survey)
+ assert.ok(result.frames.length>1)
+}
+const collision=sweep(row,{devices:[a,b,{...b,x:130,id:'fixture',panel:true}]},sizes,survey)
+assert.equal(collision.body.id,'fixture')
+console.log('BIF band, pulse train, thermal grouping, duplicate pins, X/Y rotation, moving enclosure passed')
