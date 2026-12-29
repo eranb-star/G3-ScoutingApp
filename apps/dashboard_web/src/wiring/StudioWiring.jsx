@@ -3,23 +3,36 @@ import {assign,buildHarness,roles,suggest} from './assembly.mjs'
 import Workshop from './Workshop.jsx'
 import './studioWiring.css'
 
+class WireGuard extends React.Component{
+ state={failed:false}
+ static getDerivedStateFromError(){return {failed:true}}
+ render(){return this.state.failed?<p role="alert">לא ניתן להציג את המדידות בגרסה זו</p>:this.props.children}
+}
+function safe(d){
+ return Array.isArray(d?.bindings)&&d.bindings.length<=500&&d.bindings.every(b=>typeof b?.id==='string'&&typeof b.role==='string'&&Object.hasOwn(roles,b.role)&&typeof b.identity==='string'&&['ch','dio','can'].every(k=>b[k]==null||Number.isInteger(b[k])))&&d.wires&&typeof d.wires==='object'&&d.conditions&&typeof d.conditions==='object'
+}
 function load(key){
  try{const d=JSON.parse(sessionStorage.getItem(key));if(Array.isArray(d?.bindings))return d}catch{}
  return {bindings:[],wires:{},conditions:{}}
 }
-export function useStudioWiring(scene,assets,scope,selected,pick,enabled,presets){
+export function useStudioWiring(scene,assets,scope,selected,pick,enabled,presets,shared){
  const key='g3.wiring.v1:'+JSON.stringify([...scope,scene?.projectId,scene?.activeOption])
  const [session,set]=useState(null)
  const active=enabled&&scene&&session?.key===key&&session?.drawing===scope[1]
- const draft=active?session.draft:null
+ const option=scene?.options.find(o=>o.id===scene.activeOption)
+ const readonly=shared&&!shared.write
+ const draft=active?(shared?option.wiring||session.draft:session.draft):null
  const result=useMemo(()=>{
-  if(!draft)return
+  if(!draft||!safe(draft))return
   try{return buildHarness(scene,assets,draft)}
   catch(e){return {problems:['החישוב נעצר · '+e.message],lines:[]}}
  },[draft,scene,assets])
  if(!enabled||!scene)return {}
+ if(active&&!safe(draft))return {panel:<p role='alert'>טיוטת חיווט לא תקינה · בדקו את היסטוריית התכנון</p>}
  function update(patch){
-  const next={...draft,...patch}
+  if(readonly)return
+ const next={...draft,...patch}
+ if(shared){shared.write(next);set({...session,error:''});return}
   let error=''
   try{sessionStorage.setItem(key,JSON.stringify(next))}catch{error='שמירת הלשונית נכשלה. השינויים זמניים.'}
   set({...session,draft:next,error})
@@ -32,11 +45,11 @@ export function useStudioWiring(scene,assets,scope,selected,pick,enabled,presets
  const device=result?.s?.devices.find(d=>d.partId===selected)||result?.s?.devices[0]
  const back=()=>document.querySelector('.studio-stage')?.scrollIntoView({block:'center'})
  return {lines:result?.lines,panel:<section className="studio-wiring" dir="rtl">
- <button aria-expanded={!!active} onClick={()=>set(active?null:{key,drawing:scope[1],draft:load(key)})}>{active?'סגירת תכנון החיווט':'תכנון חיווט בתלת־ממד'}</button>
+ <button aria-expanded={!!active} onClick={()=>set(active?null:{key,drawing:scope[1],draft:shared?{bindings:[],wires:{},conditions:{}}:load(key)})}>{active?'סגירת תכנון החיווט':'תכנון חיווט בתלת־ממד'}</button>
  {active&&<>
- <p>בחרו בלוח במודל, שייכו אותו ללוח אלקטרוניקה ואז בחרו רכיב ותפקיד. אחרי שחרור הגרירה המסלולים מתעדכנים. <button onClick={back}>למודל</button></p>
- <small>טיוטה בלשונית זו בלבד · לפי גרסת Onshape שנטענה בסטודיו. מישור החיווט הוא פני הלוח המקומיים. נקודות החיבור והערוצים הם הצעה לבדיקה.</small>
- {part&&<div><strong>{part.name}</strong> <select aria-label="תפקיד בחיווט" value={role} onChange={e=>set({...session,target:selected,role:e.target.value})}>
+ {readonly?<p>צפייה בלבד · כדי לשנות נדרשת הרשאת עריכה ונעילה פנויה.</p>:<p>בחרו בלוח במודל, שייכו אותו ללוח אלקטרוניקה ואז בחרו רכיב ותפקיד. אחרי שחרור הגרירה המסלולים מתעדכנים. <button onClick={back}>למודל</button></p>}
+ <small>{shared?'החיווט נשמר עם גרסת התכנון ונגיש למורשים':'טיוטה בלשונית זו בלבד'} · לפי גרסת Onshape שנטענה בסטודיו. מישור החיווט הוא פני הלוח המקומיים. נקודות החיבור והערוצים הם הצעה לבדיקה.</small>
+ {!readonly&&part&&<div><strong>{part.name}</strong> <select aria-label="תפקיד בחיווט" value={role} onChange={e=>set({...session,target:selected,role:e.target.value})}>
  <option value="">בחירת תפקיד</option>{Object.entries(roles).map(([v,t])=><option key={v} value={v}>{t}</option>)}</select>
  <button disabled={!role} onClick={()=>{try{update({bindings:assign(scene,draft.bindings,selected,role)})}catch(e){set({...session,error:e.message})}}}>{binding?'עדכון שיוך':'שיוך לחיווט'}</button></div>}
  {presets&&!draft.bindings.length&&<button onClick={()=>update({bindings:presets.reduce((list,[id,role])=>assign(scene,list,id,role),[])})}>שיוך כל רכיבי הדוגמה</button>}
@@ -45,11 +58,11 @@ export function useStudioWiring(scene,assets,scope,selected,pick,enabled,presets
  {result.report&&<b>{result.lines.length} מתוך {result.plan.length} מסלולים · אורך מישורי משוער {result.plan.reduce((n,r)=>n+(r.mm||0),0)} מ״מ · {result.report.rows.filter(r=>r.errors.length).length} לבדיקה</b>}</div>
  <details><summary>שיוכים וערוצים מוצעים ({draft.bindings.length})</summary>
  {draft.bindings.map(b=><div key={b.id}><button onClick={()=>{pick(b.id);back()}}>{parts.find(p=>p.id===b.id)?.name||'חסר'} · {roles[b.role]}</button>
- {['ch','can','dio'].filter(k=>b[k]!=null).map(k=><label key={k}>{k==='ch'?'PDH':k.toUpperCase()}<select value={b[k]} onChange={e=>update({bindings:draft.bindings.map(x=>x===b?{...x,[k]:+e.target.value}:x)})}>
+ {['ch','can','dio'].filter(k=>b[k]!=null).map(k=><label key={k}>{k==='ch'?'PDH':k.toUpperCase()}<select disabled={readonly} value={b[k]} onChange={e=>update({bindings:draft.bindings.map(x=>x===b?{...x,[k]:+e.target.value}:x)})}>
  {Array.from({length:k==='ch'?20:k==='can'?40:10},(_,i)=>i+(k==='can'?1:0)).map(n=><option key={n} disabled={draft.bindings.some(x=>x!==b&&x[k]===n)}>{n}</option>)}</select></label>)}
- <button onClick={()=>update({bindings:draft.bindings.filter(x=>x!==b)})}>הסרת שיוך בלבד</button></div>)}</details>
+ <button disabled={readonly} onClick={()=>update({bindings:draft.bindings.filter(x=>x!==b)})}>הסרת שיוך בלבד</button></div>)}</details>
  {!!device&&!!result.plan.length&&<details><summary>מקטעים, מדידות, עומסים ובדיקות</summary>
- <Workshop key={key} sizes={{}} s={result.s} plan={result.plan} d={device} commit={next=>update({wires:next.wires,conditions:next.conditions})} missing={[]} pick={id=>pick(result.s.devices.find(x=>x.id===id)?.partId)} go={back}/></details>}
+ <WireGuard key={key}><fieldset disabled={readonly} style={{border:0,padding:0,minWidth:0}}><Workshop key={key} sizes={{}} s={result.s} plan={result.plan} d={device} commit={next=>update({wires:next.wires,conditions:next.conditions})} missing={[]} pick={id=>pick(result.s.devices.find(x=>x.id===id)?.partId)} go={back}/></fieldset></WireGuard></details>}
  </>}
  </section>}
 }

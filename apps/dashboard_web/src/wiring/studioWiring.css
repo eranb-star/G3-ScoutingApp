@@ -1,3 +1,6 @@
+.studio-team-sync{display:flex;flex-wrap:wrap;align-items:center;gap:.7rem;padding:.65rem;font-size:.95rem;overflow-wrap:anywhere}
+.studio-team-sync label{display:flex;gap:.4rem;align-items:center;min-height:44px}
+.studio-team-sync input[type=checkbox]{width:20px;height:20px}
 .studio-wiring{padding:.65rem;overflow-wrap:anywhere;background:var(--surface,#fff);color:#251631}
 .studio-wiring :is(summary,button,select){cursor:pointer;min-height:44px;padding:.5rem;margin:.2rem;max-width:100%;font-weight:650}
 .studio-wiring summary{color:#920054}

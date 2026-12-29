@@ -7,7 +7,8 @@ export type StudioAsset = {id:string;name:string;kind:'upload'|'onshape'|'catalo
 export type StudioPart = {id:string;lineageId?:string;name:string;group?:boolean;nonvisual?:boolean;connectors?:{id:string;name:string;position:Vec3;rotation:Vec3}[];parent:string|null;position:Vec3;rotation:Vec3;shape:Shape|null;assetId:string|null;color:string;opacity:number;hidden:boolean;locked:boolean;reference:boolean;material:string;density:number|null;massKg:number|null;massSource:string;inventoryId:string|null;attachment:'unresolved'|'concept';note:string};
 export type StudioJoint = {id:string;name:string;partId:string;reviewRequired?:boolean;driverId?:string;ratio?:number;kind:'rotate'|'slide';axis:'x'|'y'|'z';min:number;max:number;origin:Vec3};
 export type StudioView = {id:string;optionId?:string;name:string;camera:Vec3;target:Vec3;hidden:string[];annotation?:string;section?:{axis:'x'|'y'|'z';offset:number};explode?:number;motion?:number;jointPositions?:Record<string,number>};
-export type StudioOption = {id:string;name:string;parts:StudioPart[];joints:StudioJoint[]};
+export type StudioWiring={bindings:Record<string,unknown>[];wires:Record<string,unknown>;conditions:Record<string,unknown>};
+export type StudioOption = {wiring?:StudioWiring;id:string;name:string;parts:StudioPart[];joints:StudioJoint[]};
 export type StudioScene = {schema:1;name:string;projectId:string|null;activeOption:string;options:StudioOption[];assets:StudioAsset[];views:StudioView[];acknowledgements?:{key:string;signature:string;reason:string;at:string}[]};
 export const shapeDefaults:Shape = {kind:'panel',width:.4,height:.25,length:.006,wall:.002,inner:.01,top:.2,offset:0};
 export function newScene(name='Untitled concept',projectId:string|null=null):StudioScene {const id=crypto.randomUUID();return {schema:1,name,projectId,activeOption:id,options:[{id,name:'A',parts:[],joints:[]}],assets:[],views:[]};}

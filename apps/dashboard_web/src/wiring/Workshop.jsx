@@ -27,7 +27,7 @@ function Travel({motion,mode}){
  {danger&&<small>זוהתה אזהרה עד לנקודה זו</small>}</div>
 }
 function csv(rows){
- const cells=[['DRAFT 2026','from','to','from port','to port','type','Cu AWG','protection','A rating','measured mm','reserve mm','conductors or cables','I A','drop V','W','V load','connector notes','actual protection','actual A','actual AWG','peak A','peak V','rise K','pulse check','motion max mm','branch contacts mOhm','bundle','peak temperature C','terminal map (source to destination)','open checks']]
+ const cells=[['DRAFT 2026','from','to','from port','to port','type','Cu AWG','protection','A rating','length mm (see estimate status)','reserve mm','conductors or cables','I A','drop V','W','V load','connector notes','actual protection','actual A','actual AWG','peak A','peak V','rise K','pulse check','motion max mm','branch contacts mOhm','bundle','peak temperature C','terminal map (source to destination)','open checks']]
  for(const r of rows)cells.push([r.key,r.a.label,r.b.label,...r.pair,r.type,r.awg,r.guard,r.amps,r.data.mm,r.data.slack,r.count,r.data.current,fmt(r.drop),fmt(r.watts),fmt(r.voltage),r.data.ends,r.data.protection,r.data.rating,r.data.gauge,r.pulse?.i,fmt(r.peakLoad),fmt(r.pulse?.rise),r.pulse?.trip,r.motion?.max,r.data.contacts,r.data.bundle,fmt(r.thermal),r.pins.map(([l,h],i)=>l+' ['+(r.data.pins?.[i]?.[0]||'?')+'] → '+h+' ['+(r.data.pins?.[i]?.[1]||'?')+']').join(' | '),r.errors.join(' · ')])
  const body=cells.map(row=>row.map(x=>'"'+String(x??'').replace(/^\s*[=+@-]/,"'$&").replaceAll('"','""')+'"').join(',')).join('\r\n')
  const a=document.createElement('a')

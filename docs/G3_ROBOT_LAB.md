@@ -1,5 +1,13 @@
 # G3 engineering workspace · approved plan and prototype
 
+## Shared Studio wiring · release candidate
+
+Supersedes the tab-only limitation in Studio. Both standalone demos remain local. In the web Studio, save once, share through the existing Share panel, and enable automatic saving on a clean saved design for this editing session. It saves the entire design after 2.6 seconds of idle time. Apply pending inspector edits first. Wiring data is optional per alternative in the same version as the transforms. Existing role checks, CAD access, single writer lease, request identity, optimistic revision and recovery drafts apply. Viewers can open the overlay. Foreground design tabs check revision every 8 seconds and upon reconnect or becoming visible. An incoming revision cannot replace dirty local work. Explicitly reconcile a conflict before continuing. Historical views never follow the head.
+
+Automatic saving also checks linked Onshape sources through the authorized snapshot action, one source per interval, approximately every five minutes per source with a minimum of one minute between different sources. It displays detected changes. Use the selected part's revision review to approve a replacement, then verify the wiring assignment. CAD geometry remains pinned until approved. No writeback to Onshape. Imported geometry remains subject to original access rights. Sharing Studio does not automatically grant source access.
+
+QA uses an isolated live design with an imported griper plate STEP document. Run prototype/test-team-wiring.mjs with PLAYWRIGHT_MODULE and PGLITE_MODULE to exercise the shared hooks across two Chrome contexts using the repository SQL with synthetic users. No production roles or table definitions were changed.
+
 ## Studio wiring integration · local preview
 
 In an editable Studio design, open תכנון חיווט בתלת־ממד. Choose a flat board with its top along local +Z and bind it as the deck. Select individual parts and bind their electrical roles once. Review proposed PDH channels, CAN IDs and DIO in שיוכים וערוצים מוצעים. A monolithic import must first be split into selectable parts with Studio's existing tools. The additional standalone G3-Studio-Wiring.html uses local demo meshes and offers one-click binding. Its placements reset on reload.

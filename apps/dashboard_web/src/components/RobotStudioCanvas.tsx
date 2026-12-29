@@ -42,7 +42,7 @@ export default forwardRef<StudioCanvasApi,Props>(function RobotStudioCanvas(prop
    group.traverse(o=>{if(o instanceof T.Mesh){const mats=Array.isArray(o.material)?o.material:[o.material];for(const m of mats)if(m instanceof T.MeshStandardMaterial)m.emissive.set(p.id===props.selected?0x200013:0);}});r.objects.set(p.id,group);
   }
   for(const p of option.parts){const group=r.objects.get(p.id)!;(p.parent?r.objects.get(p.parent)??r.root:r.root).add(group);}
-  if(!props.isolated&&!props.present)for(const w of props.wiring??[]){
+  if(!props.isolated)for(const w of props.wiring??[]){
    if(w.points.length<2)continue;
    const line=new T.Line(new T.BufferGeometry().setFromPoints(w.points.map(p=>new T.Vector3(...p))),new T.LineBasicMaterial({color:w.color}));
    line.raycast=()=>{};r.root.add(line);
