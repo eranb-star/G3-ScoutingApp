@@ -84,10 +84,10 @@ export function Board({live}){
  <div className="head"><div><h1>{search?'תוצאות חיפוש':item?.name||'מפת הרובוט'}</h1><p>{item?.desc||'בחרו מערכת כדי לראות ממה היא בנויה, איך היא מחוברת ומי עובד עליה.'}</p></div>
  {devices.length>0&&<button className="primary" onClick={()=>show(item?.d?id:'','')}>רובוט וחיווט ב־3D ↗</button>}</div>
  <div className="tools"><input type="search" value={search} onChange={e=>query(e.target.value)} placeholder="חיפוש בכל הרובוט לפי שם, דגם או צוות" aria-label="חיפוש בכל הרובוט"/>{search?<button onClick={()=>query('')}>ניקוי חיפוש</button>:live?live.add:<button onClick={()=>add({parent:item?.type==='רכיב'?item.parent:id})}>＋ הוספה ללוח</button>}</div>
- {!search&&id==='all'&&kids("all").length<=12&&<div className="overview">{kids("all").map((group,i)=><button key={group.id} onClick={()=>go(group.id)}>{i<4&&s.devices.length?<img alt="" src={photos[["module","pdh","rio","ll4"][i]]}/>:<span className="sym">◇</span>}<strong>{group.name}</strong><small>{stat(group.id)} רכיבים</small></button>)}</div>}
+ {!search&&id==='all'&&kids("all").every(x=>x.type==='מערכת')&&kids("all").length<=12&&<div className="overview">{kids("all").map((group,i)=><button key={group.id} onClick={()=>go(group.id)}>{i<4&&s.devices.length?<img alt="" src={photos[["module","pdh","rio","ll4"][i]]}/>:<span className="sym">◇</span>}<strong>{group.name}</strong><small>{stat(group.id)} רכיבים</small></button>)}</div>}
  {search?<section>{selected.length?selected.map(card):'לא נמצאו התאמות'}</section>:<>
  {corner&&db.review[corner]&&<button className="wait" onClick={()=>mode('cad')}>השרטוט השתנה · בדקו את ההשפעה על המודול ←</button>}
- <div className="tabs">{[['info',id==='all'?'כל המבנה':item.type==='רכיב'?'פרטי רכיב':'מבנה'],...(item?.type==='רכיב'?[]:[['list','טבלת רכיבים']]),['wires','חיווט · '+links.length],['tasks','משימות · '+tasks.length],['cad','Onshape']].map(([k,label])=><button key={k} aria-pressed={tab===k} onClick={()=>mode(k)}>{label}</button>)}</div>
+ <div className="tabs">{[['info',id==='all'?'כל המבנה':item.type==='רכיב'?'פרטי רכיב':'מבנה'],...(item?.type==='רכיב'?[]:[['list','טבלת רכיבים']]),['wires','חיווט · '+(live?.legacy?(live.legacy.problem?'לבדיקה':live.legacyRows(inside).length):links.length)],['tasks','משימות · '+tasks.length],['cad','Onshape']].map(([k,label])=><button key={k} aria-pressed={tab===k} onClick={()=>mode(k)}>{label}</button>)}</div>
  {live&&live.info(id,tab,inside)}
  {tab==='list'&&matrix}
  {tab==='info'&&id==='all'&&<section><h2>{counts('מערכת')} מערכות · {counts('תת־מערכת')} תתי־מערכות · {counts('רכיב')} רכיבים</h2>
@@ -99,11 +99,12 @@ export function Board({live}){
  {corner&&<section><h2>מה צריך לעבוד יחד?</h2><p>התוכנה שולחת זווית ומהירות. חיישן הזווית מדווח על הכיוון בפועל, מנוע ההיגוי מתקן אותו ומנוע הנסיעה מסובב את הגלגל.</p><button onClick={()=>mode('tasks')}>למשימות הצוותים ←</button></section>}
  {!live&&item.team&&!item.d&&<button onClick={()=>add(item)}>עריכת פרטים</button>}
  </>}
- {tab==='wires'&&<section><h2>מאיפה ולאן?</h2><p>בחרו חיבור כדי לבודד אותו על הרובוט. האורכים משוערים. יש לאמת מחברים ומסלולים בסדנה.</p>
+ {tab==='wires'&&live?.legacy&&live.legacyView(inside)}
+ {tab==='wires'&&!live?.legacy&&<section><h2>מאיפה ולאן?</h2><p>בחרו חיבור כדי לבודד אותו על הרובוט. האורכים משוערים. יש לאמת מחברים ומסלולים בסדנה.</p>
  {issues.map((f,i)=><p key={i}>{full(f.id)} · {f.reason}</p>)}
  {!links.length&&<p>אין חיבור מתוכנן לרכיב זה.</p>}
  {links.map(r=><button className="wireline" key={r.uid} onClick={()=>show('',r.uid)}><b className={r.layer}>{layers[r.layer]}</b><span>{full(r.a)} ↔ {full(r.b)}<small dir="ltr">{r.tag}</small></span><bdi>{r.points?r.mm+' mm':'לבדיקה'} ‹</bdi></button>)}</section>}
- {tab==='tasks'&&(live?live.tasks(tasks):<section><h2>מי עושה מה?</h2>
+ {tab==='tasks'&&(live?live.tasks(tasks,id):<section><h2>מי עושה מה?</h2>
  {!tasks.length?<p>בהדגמה יש משימות לארבעת מודולי ההנעה בלבד.</p>:<>
  <p>סמנו ביצוע לפי הסדר. סימון כאן מדמה התקדמות בלבד. משימות שכבר בוצעו נשמרות גם אם נפתחת תלות מחדש.</p>
  <select aria-label="סינון לפי צוות" value={filter} onChange={e=>filterBy(e.target.value)}><option value="">כל הצוותים</option>{[...new Set(tasks.map(t=>t.who))].map(x=><option key={x}>{x}</option>)}</select>

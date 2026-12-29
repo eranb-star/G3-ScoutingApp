@@ -6,6 +6,10 @@ import {readBuildPages} from '../lib/robotBuildWorkspace'
 import {activeOption,validateScene} from '../lib/robotStudio'
 import {getG3Pack} from '../lib/g3Parts'
 import {compatible} from '../wiring/harnessScene'
+import {studioLoadAsset} from '../lib/robotStudioApi'
+import {disposeObject} from '../lib/robotStudioGeometry'
+import {buildHarness} from '../wiring/assembly.mjs'
+import {kinds} from '../wiring/routes.mjs'
 import HarnessDesk from '../wiring/HarnessDesk'
 import {Board} from '../../prototype/SystemMap'
 import {initializeMeshes} from '../../prototype/model'
@@ -16,7 +20,20 @@ import desk from '../../prototype/desk.css?inline'
 const page=q=>readBuildPages((a,b)=>q().range(a,b))
 const blank={state:{devices:[]},ids:{}}
 const initial={catalog:[],cad:[],routes:[],design:null}
-async function load(project,choice,jobs){
+async function existingRoutes(scene,option){
+ if(!option.wiring)return null
+ const assets=new Map()
+ try{
+ for(const asset of scene.assets){
+ if(option.parts.some(p=>p.assetId===asset.id))assets.set(asset.id,await studioLoadAsset(asset))
+ }
+ const report=buildHarness(scene,assets,option.wiring)
+ if(!report.report)return {problem:report.problems.join(' · ')}
+ return {rows:report.report.rows.map(r=>({a:r.a.partId,b:r.b.partId,label:r.a.label+' ↔ '+r.b.label,type:kinds[r.type],length:r.points?r.mm:null})),warnings:report.problems}
+ }catch{return {problem:'לא ניתן לחשב את החיווט כעת. בדקו את התכנון באלקטרוניקה.'}}
+ finally{for(const object of assets.values())disposeObject(object)}
+}
+async function load(project,choice,jobs,previous){
  const [catalog,cad]=await Promise.all([
  page(()=>supabase.from('robot_studio_scenes').select('id,name,revision').eq('document->>projectId',project).order('updated_at',{ascending:false}).order('id')),
  page(()=>supabase.from('robot_studio_cad_library').select('source_id,snapshot_id,name,approved_at').is('revoked_at',null).order('approved_at',{ascending:false}).order('snapshot_id')).catch(()=>null)])
@@ -31,7 +48,8 @@ async function load(project,choice,jobs){
  if(access.error||access.data!==true)throw Error('access')
  validateScene(design.document)
  const option=activeOption(design.document)
- if(!compatible(option))return {catalog,cad,routes,design,option,h:{state:blank.state,ids:Object.fromEntries(option.parts.map(p=>['studio:'+p.id,p.id]))}}
+ if(!compatible(option))return {catalog,cad,routes,design,option,
+ legacy:previous?.design?.id===id&&previous.design.revision===design.revision&&previous.legacy?.rows?previous.legacy:await existingRoutes(design.document,option),h:{state:blank.state,ids:Object.fromEntries(option.parts.map(p=>['studio:'+p.id,p.id]))}}
  const h=option.g3Harness
  if(!Array.isArray(h.state?.devices)||new Set(h.state.devices.map(d=>h.ids[d.id])).size!==h.state.devices.length||h.state.devices.some(d=>!option.parts.some(p=>p.id===h.ids[d.id])))throw Error('mapping')
  initializeMeshes(await getG3Pack());thumbnails()
@@ -46,13 +64,14 @@ export default function ConnectedSystems(props){
  const ids=data.jobs.filter(t=>t.project_id===project.id).map(t=>t.id).join(',')
  useEffect(()=>{attach(host.current.shadowRoot||host.current.attachShadow({mode:'open'}))},[])
  useEffect(()=>{
- let active=true,pending=false
+ let active=true,pending=false,previous=null
  set(null)
  const refresh=async()=>{
  if(pending||!active||document.hidden)return
  pending=true
  try{
- const value=await load(project.id,choice,ids?ids.split(','):[])
+ const value=await load(project.id,choice,ids?ids.split(','):[],previous)
+ previous=value
  if(active)set(old=>old&&JSON.stringify(old)===JSON.stringify(value)?old:value)
  }catch{if(active)set({...initial,failed:true})}finally{pending=false}
  }
@@ -75,7 +94,7 @@ export default function ConnectedSystems(props){
  </>,root)}</div>
 }
 
-function Panel({catalog,design,cad,routes,h=blank,option,missing,failed,pick,refresh,project,items,tree,maps,rows,data,edit,saveNode,openManager,canManage,dirty}){
+function Panel({catalog,design,cad,legacy,routes,h=blank,option,missing,failed,pick,refresh,project,items,tree,maps,rows,data,edit,saveNode,openManager,canManage,dirty}){
  const [message,say]=useState(''),[busy,spin]=useState(false)
  const base='&year='+project.work_season+'&project='+project.id
  const wiring='/workspace?tab=wiring'+base+(design?'&design='+design.id:'')
@@ -105,7 +124,9 @@ function Panel({catalog,design,cad,routes,h=blank,option,missing,failed,pick,ref
  const deps=(set,title)=>!!set.size&&<div>{title} {[...set].map(key=>{
  const job=rows.find(j=>j.id===key)
  return job?<Link key={key} to={gantt(job)}>{job.done?'✓ ':''}{job.title} · {team(job)}</Link>:<small key={key}>משימה שאינה זמינה לצפייה</small>})}</div>
- const tasks=list=><section><h2>עבודת הצוותים</h2>
+ const unlinked=rows.filter(t=>t.project_id===project.id&&!maps.some(m=>m.task_id===t.id))
+ const tasks=(list,id)=><section><h2>עבודת הצוותים</h2>
+ {id==='all'&&unlinked.length>0&&<details><summary>משימות הפרויקט שעדיין לא שויכו למערכת · {unlinked.length}</summary>{unlinked.map(t=><div key={t.id}><Link to={gantt(t)}>{t.title} · {team(t)} ←</Link></div>)}</details>}
  {!list.length&&<p>אין משימות מקושרות שזמינות לצפייה. בחרו מכלול ושייכו אותו למערכת בבניית הרובוט.</p>}
  {list.map(t=><div key={t.id} className="job"><small>{team(t)} · {data.members.find(x=>x.id===t.assignee_id)?.display_name||'ללא אחראי'} · {t.due_at?new Date(t.due_at).toLocaleDateString('he-IL',{timeZone:'Asia/Jerusalem'}):'ללא תאריך'}</small>
  <strong>{t.title}</strong><b className={t.blocked||t.cycle?'wait':''}>{t.done?'הושלמה':t.cycle?'תלות מעגלית':t.blocked?'חסומה':t.late?'צפוי איחור':'פתוחה'}</b>
@@ -181,8 +202,21 @@ function Panel({catalog,design,cad,routes,h=blank,option,missing,failed,pick,ref
  <button onClick={refresh}>רענון</button></div>
  <div className="tools"><Link to={wiring}>פתיחת התכנון באלקטרוניקה</Link>
  <Link to={'/workspace?tab=gantt'+base}>גאנט הפרויקט</Link></div>
- {!h.state.devices.length&&<p role="status">{failed?'טעינת החיבורים נכשלה. אפשר לנסות שוב או להשתמש במבנה הקיים.':missing?'התכנון המשויך אינו זמין. בחרו תכנון אחר.':design?'לתכנון זה אין מפת חיווט אוטומטית. פתחו אותו בסטודיו.':'אפשר לתכנן מערכות כבר עכשיו. לשילוב חיווט שמרו תכנון G3 באלקטרוניקה.'}</p>}</>
- return <Board live={{h,custom,review:{},info,banner,tasks,jobsFor,cad:cadPanel,add:canManage?<button onClick={openManager}>＋ מערכת או משימות</button>:null,
+ {!h.state.devices.length&&<p role="status">{failed?'טעינת החיבורים נכשלה. אפשר לנסות שוב או להשתמש במבנה הקיים.':missing?'התכנון המשויך אינו זמין. בחרו תכנון אחר.':legacy?'תכנון סטודיו · החיווט מחושב לפי השיוכים השמורים.':design?'לתכנון זה אין מפת חיווט אוטומטית. פתחו אותו בסטודיו.':'אפשר לתכנן מערכות כבר עכשיו. לשילוב חיווט שמרו תכנון G3 באלקטרוניקה.'}</p>}</>
+ const legacyRows=inside=>{
+ const ids=new Set(inside.map(n=>h.ids[n.id]))
+ return legacy?.rows?.filter(r=>ids.has(r.a)||ids.has(r.b))||[]
+ }
+ const legacyView=inside=>{
+ const links=legacyRows(inside)
+ return <section><h2>חיווט הסטודיו</h2>
+ {legacy.problem?<p role="alert">{legacy.problem}</p>:<>
+ <p>אומדן · {links.filter(r=>r.length!=null).length}/{links.length} מסלולים · {links.reduce((a,r)=>a+(r.length||0),0)} מ״מ</p>
+ {links.map((r,i)=><div key={i} className="wireline"><b>{r.type}</b><span>{r.label}</span><bdi>{r.length==null?'לבדיקה':r.length+' mm'}</bdi></div>)}
+ {legacy.warnings?.map((x,i)=><small key={i}>{x}</small>)}</>}
+ <Link to={wiring}>למודל ולבדיקות באלקטרוניקה ←</Link></section>
+ }
+ return <Board live={{legacy,legacyRows,legacyView,h,custom,review:{},info,banner,tasks,jobsFor,cad:cadPanel,add:canManage?<button onClick={openManager}>＋ מערכת או משימות</button>:null,
  viewer:(v,back)=><><div className="returnbar"><button onClick={back}>→ חזרה ללוח המערכות</button><Link to={wiring}>עריכה באלקטרוניקה</Link></div>
  <HarnessDesk option={option} initialPart={v.part} initialWire={v.wire} editable={false}/></>}}/>
 }
