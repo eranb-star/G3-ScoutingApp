@@ -18,7 +18,10 @@ function App(){
  const [search,query]=useState(''),[msg,say]=useState(''),[saved,status]=useState(false),[top,view]=useState(false)
  const [only,isolate]=useState(false),[moving,move]=useState(false)
  const api=useRef(),rail=useRef(),timer=useRef()
- const {rows,faults,by}=useMemo(()=>planLab(s),[s])
+ const {rows,faults,by,pairs}=useMemo(()=>planLab(s),[s])
+ const joints=pairs.filter(p=>p.shared),conflicts=pairs.filter(p=>p.free==null||p.free<0)
+ const tight=pairs.filter(p=>p.free!=null&&p.free>=0&&p.free<1).sort((a,b)=>a.free-b.free)
+ const pair=wireKey=>pairs.find(p=>p.a===wireKey&&p.b===net||p.a===net&&p.b===wireKey)
  const part=by[id],wire=rows.find(r=>r.uid===net)
  const members=s.devices.filter(x=>x.parent===id)
  const attached=r=>[r.a,r.b].some(k=>k===id||by[k]?.parent===id)
@@ -40,7 +43,7 @@ function App(){
  useEffect(()=>{try{localStorage.setItem(cache,JSON.stringify(s));status(true)}catch{status(false)}},[s])
  useEffect(()=>{if(rail.current)rail.current.scrollTop=0},[tab,id,net])
  const note=t=>{say(t);clearTimeout(timer.current);timer.current=setTimeout(()=>say(''),3600)}
- const clear=()=>{compare(null);aim(null);select('');move(false);highlight('');isolate(false);filter('all');query('')}
+ const clear=()=>{say('');compare(null);aim(null);select('');move(false);highlight('');isolate(false);filter('all');query('')}
  function navigate(k){clear();page(k)}
  function pick(k){
   compare(null)
@@ -151,6 +154,7 @@ function App(){
  <h2>{layers[wire.layer]} · <bdi>{wire.tag}</bdi></h2>
  {row(by[wire.a])}{row(by[wire.b])}
  {wire.reason&&<p className="warning">{wire.reason}</p>}
+ {peer&&pair(peer)&&<p className="warning">{pair(peer).shared?'נקודת CAN משותפת · מחוץ ל־12 מ״מ מכל צד':'השוואת מסלולים'} · {pair(peer).free==null?'אין מספיק אורך לבדיקה':(pair(peer).free<0?'חפיפה ':'מרווח ')+Math.abs(pair(peer).free).toFixed(2)+' מ״מ'}</p>}
  {wire.nearby&&<details className="survey" key={wire.uid+'compare'}><summary>בדיקת קרבה ל־{wire.nearby.length} כבלים במודל</summary>
  <p>לחצו על כבל נוסף להצגת שניהם. לחיצה חוזרת מסתירה אותו.</p>
  {rows.filter(r=>wire.nearby.includes(r.uid)).map(r=><button className="cable" key={r.uid} aria-pressed={peer===r.uid} onClick={()=>compare(peer===r.uid?null:r.uid)}><i style={{background:r.tint}}/><span>{name(by[r.a])} ↔ {name(by[r.b])}</span><bdi>{r.tag}</bdi></button>)}
@@ -169,7 +173,16 @@ function App(){
  {faults.map((f,i)=><button key={i} className="warning" onClick={()=>pick(f.id)}><bdi>{name(by[f.id])}</bdi> · {f.reason} ← הצגת הרכיב</button>)}
  <button onClick={()=>report(rows,s,by)}>הורדת דוח בדיקה לסדנה · CSV</button>
  <h3>בדיקת קצוות ומסלולים</h3>
- <p className="warning">{rows.filter(r=>r.nearby).length} מקטעים קרובים לצמה אחרת. בחרו מקטע בחיווט להשוואה. כל גובה מוצע דורש עיגון.</p>
+ <p>נבדקו {pairs.length} זוגות של מקטעים עם מסלול. חפיפות לאורך המסלול · {conflicts.length}</p>
+ <p className="warning">{joints.length} חיבורי CAN משותפים במודל. בכל חיבור יש לבדוק את הפיצול ב־12 המ״מ הראשונים מכל צד. החישוב מחוץ לאזור הזה משתמש בקוטר הצמה שהוגדר.</p>
+ {conflicts.map(p=><button key={p.a+'_'+p.b} className="warning" onClick={()=>{pick(p.a);compare(p.b)}}>בדיקת חפיפה · {by[rows.find(r=>r.uid===p.a).b].label} ↔ {by[rows.find(r=>r.uid===p.b).b].label}</button>)}
+ {tight.length>0&&<details className="survey"><summary>מרווח קטן מ־1 מ״מ · {tight.length} זוגות</summary>
+ <p>סף תצוגה לביקורת בלבד. בדקו קוטר צמה, עיגון ותנועה. לחצו להצגת הזוג על הרובוט.</p>
+ {tight.map(p=>{const x=rows.find(r=>r.uid===p.a),y=rows.find(r=>r.uid===p.b)
+ return <button className="cable" key={p.a+'_'+p.b} onClick={()=>{pick(p.a);compare(p.b)}}><span>{x.tag} · {name(by[x.b])}<br/>{y.tag} · {name(by[y.b])}</span><b dir="ltr">{p.free.toFixed(2)} mm</b></button>})}</details>}
+ <details className="survey"><summary>הצגת חיבורי CAN משותפים</summary>
+ {joints.map(p=>{const x=rows.find(r=>r.uid===p.a),y=rows.find(r=>r.uid===p.b)
+ return <button className="cable" key={p.a} onClick={()=>{pick(p.a);compare(p.b)}}>{name(by[x.b===y.a?x.b:y.b])} · השוואת שני הכבלים</button>})}</details>
  <p>{rows.filter(r=>r.ends.every(e=>e.source==='מדידה')).length} מתוך {rows.length} מקטעים עם שתי מדידות מחבר. בחרו כבל כדי לסמן מחבר או להזין מדידה.</p>
  {rows.filter(r=>r.stale||r.notes.some(n=>n.startsWith('בדיקת מרווח')||n.startsWith('חסר מרווח'))).map(cable)}
  <h3>לפני עבודה בסדנה</h3>

@@ -118,7 +118,7 @@ export function makePlan(devices,dims,margin=6,zones=[],deck=null,connector=null
   if(points&&to.terminal)points.push(to.terminal)
   links.push({a,b,type,points,mm:points?Math.round(points.slice(1).reduce((n,[x,y],i)=>n+Math.hypot(x-points[i][0],y-points[i][1]),0)):0,reason:points?'':!from||!to?'חסרה נקודת גישה פנויה או מיקום מאושר':'אין מעבר פנוי על הלוח'})
  }
- route('bat','sb','feed');route('sb','main','feed');route('main','pdh','feed');route('sb','pdh','negative')
+ route('bat','sb','feed');if(connector)route('bat','sb','return');route('sb','main','feed');route('main','pdh','feed');route('sb','pdh','negative')
  for(const d of devices.filter(d=>d.ch!=null).sort((a,b)=>a.ch-b.ch))route('pdh',d.id,'power')
  // Nearest-neighbour proposal with fixed ends, independent of CAN addresses.
  const bus=devices.find(d=>d.key==='bus'&&!d.logical)

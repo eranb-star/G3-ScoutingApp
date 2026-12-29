@@ -10,6 +10,7 @@ export function start(){
  for(const d of s.devices){
   if(['rio','radio','vrm'].includes(d.id))d.ch={rio:20,radio:21,vrm:22}[d.id]
   if(d.id==='DFL')Object.assign(d,{can:12,ch:2})
+  if(d.id==='sb')Object.assign(d,{mated:true,label:'SB50 × 2'})
   if(d.id==='bat')d.label='PS-12180FR'
   if(d.id==='radio')d.label='VH-109'
   if(d.id==='rio')d.label='roboRIO 2'
@@ -74,7 +75,7 @@ export function planLab(s){
   if(['bus','limit'].includes(d.key))requireLink('rio',d.id,'signal','חסר חיבור לבקר')
  }
  const bat=rows.find(r=>r.a==='bat')
- if(bat)rows.push({...bat,type:'return'})
+ if(bat&&!rows.some(r=>r.type==='return'))rows.push({...bat,type:'return'})
  for(const r of rows){
   const d=by[r.b],slot=slots.indexOf(slots.find(k=>assigned[k]===r.b))
   r.layer=r.type==='can'?'can':r.type!=='signal'?'power':d?.key==='ll4'||r.b==='radio'?'lan':'aux'
@@ -84,6 +85,6 @@ export function planLab(s){
   detail(s,r,by[r.a],d,slots[slot])
   if(!r.points)faults.push({id:r.b,reason:r.reason})
  }
- crossings(rows,s,by)
- return {rows,faults,by}
+ const pairs=crossings(rows,s,by)
+ return {rows,faults,by,pairs}
 }

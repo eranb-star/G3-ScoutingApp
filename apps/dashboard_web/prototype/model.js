@@ -2,6 +2,7 @@ import {revised} from '../src/wiring/rebase.mjs'
 import {survey,signature} from '../src/wiring/workshop.mjs'
 import {visible,colors as netColors} from '../src/wiring/routes.mjs'
 import * as T from 'three'
+import {mergeGeometries} from 'three/examples/jsm/utils/BufferGeometryUtils.js'
 import {newScene,newPart} from '../src/lib/robotStudio'
 import {compareBuildRevisions} from '../src/lib/buildRevisionComparison'
 import {schedule,iso} from '../src/lib/seasonGraph'
@@ -94,7 +95,7 @@ export function checks(s,d,maxCh=19){
  if(d.pending)issues.push('מיקום התקנה טרם אושר')
  return issues
 }
-export function dims(d){const [w,h]=sizes[d.key];return d.angle%180?[h,w]:[w,h]}
+export function dims(d){const [w,h]=d.mated?[36.6,81.3]:sizes[d.key];return d.angle%180?[h,w]:[w,h]}
 export function tasks(s,d){
  const t=['סקירת התכנון','הצבה והרכבה','אימות חיבורים','בדיקת הגדרות תוכנה','בדיקת אינטגרציה']
  const teams=['שרטוט','מכניקה','אלקטרוניקה','תוכנה','הנדסת מערכת']
@@ -118,6 +119,11 @@ export function renderData(s,id,wires,plan,filter){
   if(!meshes[d.key])continue
   const obj=new T.Group()
   obj.add(mesh(d.key,d.id===id))
+  if(d.key==='sb8'&&d.mated){
+   const mate=mesh(d.key,d.id===id)
+   obj.children[0].position.y=.01665
+   mate.rotation.x=Math.PI;mate.position.y=-.01665;obj.add(mate)
+  }
   if(d.key==='module')obj.add(mesh('wheel',false))
   if(d.id==='frame'){
    const plate=new T.Shape()
@@ -148,8 +154,23 @@ export function renderData(s,id,wires,plan,filter){
    path.add(new T.LineCurve3(at,ps.at(-1)))
    const color=net.tint||netColors[net.type],radius=net.radius?net.radius/1000:net.uid?.00255:net.type==='feed'?.0024:.00165
    const branch=net.uid?new T.Group():layers
-   branch.add(new T.Mesh(new T.TubeGeometry(path,Math.max(8,Math.ceil(net.mm/3)),radius,6,false),new T.MeshStandardMaterial({color,emissive:color,emissiveIntensity:.35})))
-   for(const v of [ps[0],ps.at(-1)]){const end=new T.Mesh(new T.SphereGeometry(.003,8,6),new T.MeshBasicMaterial({color}));end.position.copy(v);branch.add(end)}
+   if(net.xyz){
+    // Show exactly the collision envelope used by the cable audit.
+    const pieces=[],up=new T.Vector3(0,1,0)
+    for(const [i,p] of ps.entries()){
+     pieces.push(new T.SphereGeometry(radius,10,7).translate(p.x,p.y,p.z))
+     if(i===0)continue
+     const v=p.clone().sub(ps[i-1]),mid=p.clone().lerp(ps[i-1],.5)
+     if(v.lengthSq()<1e-14)continue
+     const cylinder=new T.CylinderGeometry(radius,radius,v.length(),10,1,true)
+     cylinder.applyQuaternion(new T.Quaternion().setFromUnitVectors(up,v.normalize()))
+     pieces.push(cylinder.translate(mid.x,mid.y,mid.z))
+    }
+    const merged=mergeGeometries(pieces)
+    branch.add(new T.Mesh(merged,new T.MeshStandardMaterial({color,emissive:color,emissiveIntensity:.35})))
+    pieces.forEach(g=>g.dispose())
+   }else branch.add(new T.Mesh(new T.TubeGeometry(path,Math.max(8,Math.ceil(net.mm/3)),radius,6,false),new T.MeshStandardMaterial({color,emissive:color,emissiveIntensity:.35})))
+   if(!net.xyz)for(const v of [ps[0],ps.at(-1)]){const end=new T.Mesh(new T.SphereGeometry(.003,8,6),new T.MeshBasicMaterial({color}));end.position.copy(v);branch.add(end)}
    if(net.uid)push({id:net.uid,label:net.tag,x:0,y:0,z:0,angle:0},branch)
   }
   if(layers.children.length)push({id:'nets',label:'nets',x:0,y:0,z:0,angle:0},layers)

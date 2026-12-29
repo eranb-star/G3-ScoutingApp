@@ -1,5 +1,9 @@
 # G3 engineering workspace · approved plan and prototype
 
+## Cable pair audit · isolated review
+
+[Design and source register](G3_WIRING_DESIGN.md). Run node prototype/test-clearance.mjs after building the desk. Independent check of 820 pairs against the db3695f seed, with 68 routed apart and 13 common CAN ends still flagged within the first 12 mm. Fifteen pairs under 1 mm outside the joint area, minimum 0.347 mm. These are model clearances only. New sample uses two SB50 halves. Older layouts and measured points are retained. No deployment or remote changes.
+
 ## Connector survey preview · local only
 
 Same private G3-Wiring.html and build commands below. Chrome at 320, 390 touch emulation and 1366. New sample allocates 20–22 separately and leaves 23 unused. Existing browser drafts retain assignments. Battery pair split. 41/41 proposed runs, 72/82 ends projected onto reduced meshes near candidate faces, 10 geometric estimates. Zero documented port surveys supplied. Conservative envelope proximity for 81 pairs across 41 runs needs inspection, including shared breakouts. No cut or energization release. See [survey scope](G3_WIRING_DESIGN.md). Surface picking and connector-aware routing are opt-in hooks. No deployment, shared writes or Onshape changes.

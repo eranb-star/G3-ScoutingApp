@@ -37,6 +37,7 @@ export function Survey({wire:r,s,by,commit,aim,target}){
  {r.ends.map((end,i)=><div className="socket" key={end.key}>
  <strong><bdi>{by[end.id].label}</bdi> · {end.source}</strong>
  <div><bdi>{r.pair[i]}</bdi></div>
+ {end.basis&&<small>{end.basis}</small>}
  <small dir="ltr">{end.world.join(' / ')} mm · XYZ</small>
  <button aria-pressed={target?.key===end.key} onClick={()=>aim(target?.key===end.key?null:end)}>{target?.key===end.key?'ביטול סימון':'סימון המחבר במודל'}</button>
  <details><summary>מידות ביחס למרכז הרכיב</summary>

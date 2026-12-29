@@ -1,3 +1,4 @@
+import {separate,audit} from './separate'
 import {spec} from '../src/wiring/workshop.mjs'
 import {Box3,Vector3,Line3,Mesh,MeshBasicMaterial,DoubleSide,Raycaster,Ray} from 'three'
 import {dims,sizes,meshes} from './model'
@@ -5,14 +6,14 @@ import {dims,sizes,meshes} from './model'
 // Local millimetres after the mesh rotations in model.js. Surface candidates
 // from orthogonal CAD projections, never survey data or a verified pinout.
 const faces={
- rio:{power:[-42,64,15],can:[22,64,15],radio:[1,69,12],rsl:[-65,28,6],bus:[-24,68,12],signal:[67,-10,6]},
- vh:{power:[-34,-26,-4],radio:[-14,-26,-4],front:[5,-26,-4],back:[24,-26,-4]},
- ll4:{signal:[-21,15,-7],power:[-6,15,-7]},
- k8out:{power:[-10,-26,-37],can:[10,-26,-37]},
- pdh:{feed:[112,34,9],negative:[112,20,9],can:[88,-55,0]},
+ rio:{power:[-43.5,59,6],can:[-64,52,6],radio:[21.6,59,9],rsl:[-50.8,-63.5,5],bus:[1.5,59,10],signal:[-65,-18,6]},
+ vh:{power:[58.6,13.8,-4.45],radio:[56.4,1.7,-2.45],front:[-58.6,-7.9,-2.45],back:[56.4,-14.1,-2.45]},
+ ll4:{signal:[21.5,.5,24],power:[40,-2,-11]},
+ k8out:{power:[0,-12.24,-47.85],can:[0,-17.54,-41.5]},
+ pdh:{feed:[113,19,9],negative:[113,34,9],can:[109,-22,0]},
  sb8:{bat:[0,24,0],feed:[-9,-24,0],negative:[9,-24,0]},
  breaker8:{sb:[-28,14,-4],pdh:[28,-14,-4]},
- ORBIT_R7_PS12180FR:{feed:[-48,-68,42],return:[48,-68,42]},
+ ORBIT_R7_PS12180FR:{feed:[67,-75,-23],return:[-67,-75,-23]},
  vrm:{power:[0,-25,0]},rsl:{signal:[0,0,-42]},
  imu:{power:[-5,23,0],can:[5,23,0]},encoder:{power:[-3,-13,0],can:[3,-13,0]}
 }
@@ -45,14 +46,17 @@ export function port(s,d,o,type,lane,slot=o.id){
  if(d.id==='sb'&&o.id==='bat')guess=[type==='return'?9:-9,24,0]
  if(d.id==='pdh'&&type==='power'&&o.ch!=null){
   const n=o.ch
-  guess=n<20?[-94+17*(n<10?n:19-n),n<10?56:-56,3]:[67+(n-20)*10,-55,0]
+  guess=n<20?[-94+15.4*(n<10?9-n:n-10),n<10?56:-56,3]:[60+(n-20)*7,-55,0]
  }
- const size=sizes[d.key],stored=s.ports?.[key]
- const candidate=!stored&&guess&&surface(d,guess)
+ if(d.mated)guess=[type==='return'||type==='negative'?9.55:-9.55,o.id==='bat'?40.65:-40.65,0]
+ const size=d.mated?[36.6,81.3,16]:sizes[d.key],stored=s.ports?.[key]
+ const ref=!stored&&guess&&(d.mated||['rio','k8out','vh','ll4','ORBIT_R7_PS12180FR','pdh'].includes(d.key))
+ const candidate=!stored&&!ref&&guess&&surface(d,guess)
  const local=stored?.local||candidate||guess||[(type==='can'?1:-1)*size[0]*.16,-size[1]/2,0]
  const [x,y,z]=local,r=d.angle*Math.PI/180,c=Math.cos(r),t=Math.sin(r)
  const world=[d.x+x*c-y*t,d.y+x*t+y*c,d.z+z].map(round)
- return {key,id:d.id,local,world,size,source:stored?.source||(candidate?'אומדן על פני המודל':'הערכה')}
+ const basis={sb8:d.mated?'Anderson SB50 · זוג מחובר 81.3 מ״מ. בדקו מפתח וקוטביות':'בית יחיד · יש למדוד את הזוג המחובר',rsl:'AndyMark am-3583 · נדרש מרווח מתחת לתושבת להדקים',imu:'CTRE Pigeon 2 · יציאת צמה משוערת, שני זוגות CAN',encoder:'CTRE CANcoder · יש לאמת גרסת חוטים מול המוצר',k8out:'WCP-0940 · מרכז בין צירי הברגים. אין להסיק קוטביות',vh:'VH-109 STEP · בדקו את סימון AUX1 מול DS',rio:'NI · איור 18, גובה משוער',ll4:'Limelight 4 · שרטוט מעטפת ויציאות',pdh:'REV-11-1850 · מספור לפי מבט על, גובה משוער',ORBIT_R7_PS12180FR:'PS-12180 FR · מיקום משוער בתושבת. יש לאמת סימני פלוס ומינוס'}[d.key]
+ return {key,id:d.id,local,world,size,basis,source:stored?.source||(ref?'אומדן לפי שרטוט':candidate?'אומדן על פני המודל':'הערכה')}
 }
 const dist=(a,b)=>Math.hypot(...a.map((x,i)=>x-b[i]))
 const length=p=>p.slice(1).reduce((v,b,i)=>v+dist(p[i],b),0)
@@ -85,9 +89,21 @@ export function detail(s,r,a,b,slot){
  const flat=(board.length?board:r.points).filter(([x,y],i,p)=>!i||i===p.length-1||(x-p[i-1][0])*(p[i+1][1]-y)!==(y-p[i-1][1])*(p[i+1][0]-x)).map(([x,y])=>[x,y,z])
  // Keep vertical drops clear of top-mounted terminals and battery cover.
  function escape(d,p,q){
+  if(d.key==='k8out'){
+   const t=d.angle*Math.PI/180,off=r.type==='can'?(d===a?17:5):-12
+   return [[d.x+off*Math.cos(t)+40*Math.sin(t),d.y-40*Math.cos(t)+off*Math.sin(t),p[2]]]
+  }
+  if(d.key==='imu')return [[p[0]+(r.type==='can'?(d===a?-4:5):0),d.y+32,p[2]+4]]
+  if(d.key==='ll4'){
+   const phi=d.angle*Math.PI/180
+   const v=r.layer==='lan'?[0,0,16]:[15*Math.cos(phi),15*Math.sin(phi),0]
+   const tip=p.map((n,i)=>n+v[i])
+   return [tip,[tip[0],q[1],tip[2]]]
+  }
   if(!d.panel)return []
+  if(d.id==='bat')return [[p[0],q[1],p[2]]]
   const h=d.z+sizes[d.key][2]/2
-  if(p[2]>=h-7||d.id==='bat'||d.id==='main'){
+  if(p[2]>=h-7||d.id==='main'){
    const lift=Math.max(h+r.radius+6,p[2]+6)
    return [[p[0],p[1],lift],[q[0],q[1],lift]]
   }
@@ -97,6 +113,11 @@ export function detail(s,r,a,b,slot){
  const pts=[first,...route,last].filter((p,i,l)=>!i||dist(p,l[i-1])>.001)
  if(pts.length<2){r.reason='הקצוות חופפים';r.points=null;return}
  r.xyz=pts
+ finish(s,r,a,b)
+}
+function finish(s,r,a,b){
+ const pts=r.xyz,profile=s.paths?.[r.uid]||{},manual=profile.via?.length
+ r.notes=[]
  r.mm=Math.round(length(pts))
  const current=JSON.stringify([r.tag,r.ends.map(e=>[e.key,e.id]),[a,b].map(d=>[d.x,d.y,d.z,d.angle,d.key]),pts,profile.diameter,profile.bend])
  r.signature=current
@@ -153,9 +174,17 @@ export function crossings(rows,s,by){
  Object.assign(r,best.r)
  paths.push({...best,r})
  }
- for(const [i,x] of paths.entries())for(const y of paths.slice(i+1)){
- if(!x.legs.some(l=>y.legs.some(k=>near(l,k,(x.r.radius+y.r.radius)**2))))continue
- for(const [p,q] of [[x,y],[y,x]])(p.r.nearby??=[]).push(q.r.uid)
+ separate(rows,s,s.devices.filter(d=>!['module','frame'].includes(d.key)).map(d=>({c:[d.x,d.y,d.z],h:[...dims(d),sizes[d.key][2]].map(v=>v/2)})))
+ for(const r of rows)if(r.xyz)finish(s,r,by[r.a],by[r.b])
+ const pairs=audit(rows)
+ const map=new Map(rows.map(r=>[r.uid,r]))
+ for(const p of pairs)if(p.clearance<0){
+ for(const [k,v] of [[p.a,p.b],[p.b,p.a]])(map.get(k).nearby??=[]).push(v)
  }
- for(const {r} of paths)if(r.nearby)r.notes.push('קרבה או חפיפה עם '+r.nearby.length+' מקטעים. בדקו הפרדה ומקום בצמה')
+ for(const r of rows)if(r.nearby){
+ const related=pairs.filter(p=>p.a===r.uid||p.b===r.uid)
+ if(related.some(p=>p.shared))r.notes.push('נקודת CAN משותפת במודל. אימות פיצול הצמה נדרש ב־12 המ״מ הראשונים')
+ if(related.some(p=>p.free==null||p.free<0))r.notes.push('חפיפה או חוסר מרווח לבדיקה לאורך המסלול')
+ }
+ return pairs
 }

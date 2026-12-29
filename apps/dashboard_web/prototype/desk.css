@@ -1,7 +1,7 @@
 *{box-sizing:border-box}body{margin:0;background:#eef1f5;color:#172233;font:16px Arial,sans-serif}
 main{height:100vh;height:100dvh;display:flex;flex-direction:column;padding:0 16px;max-width:2100px;margin:auto}
 button,input{font:inherit;color:inherit;border:1px solid #dce2eb;background:white;border-radius:10px;min-height:44px;padding:7px 12px}
-button{font-weight:bold;cursor:pointer;transition:background .14s}
+button{font-weight:bold;cursor:pointer}
 button:hover{background:#f8e8f1}button:disabled{opacity:.38;cursor:auto}button:focus-visible,input:focus-visible{outline:3px solid #0793ea;outline-offset:-3px}
 button[aria-pressed=true],nav .add{color:white;background:#b8006a;border-color:#b8006a}
 header,.layers,.metric,nav,.component,.cable,.views,.move,.arrows{display:flex;align-items:center;gap:6px}
