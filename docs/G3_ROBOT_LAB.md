@@ -1,6 +1,29 @@
 # G3 engineering workspace · approved plan and prototype
 
-## Revision and lease follow-up · pending live verification
+## Project electronics entry
+
+Open Robot & engineering → Electronics or Systems. An explicit project wins. A single active robot or sole project is selected when unambiguous. Otherwise choose a project. Systems uses existing Build records, permissions and tasks. Name suggestions only fill the existing form.
+
+Electronics opens the latest accessible Studio design linked to the project. Switch designs in the selector. Model, connection pairs, planar lengths and checks use the active option and shared routing engine. Open Studio to move parts, edit assignments, measure and save versions. The Electronics return link retains project and season. Independent designs remain available through All designs. Existing 2D boards and drafts remain separate and accessible through the expandable 2D panel. No migration or automatic copy.
+
+With no accessible linked scene, an unsaved example shows the board, reference PDH envelope, simplified controller and radio. Start with that kit, a new Onshape import or an empty draft. New designs use normal Studio sharing. Geometry and routes are planning estimates only.
+
+Local verification used prototype/test-electronics.mjs with isolated data, actual catalogue files, Chrome at 390 and 1366 px, saved and empty states, four views, starter → Studio → return and 4/4 routes. The isolated SQL and two-tab suite separately exercised permissions, versioning and handoff. No live edits to project designs required.
+
+## Revision and lease follow-up · production aa8018d
+
+[CI 486](https://github.com/eranb-star/G3-ScoutingApp/actions/runs/52558883068) passed and [production](https://vercel.com/eranbos-projects/g3-scouting-app-5qpe/8x8kXmEnwjQooT1Jta6HMcAw6bgi) was Ready. Changed only the [Onshape intake copy](https://cad.onshape.com/documents/74d19977c71ec8d7d0c8c7db/w/8facb1fbf501bb1f7e39a57d/e/8bfee87cbf6812da9aea8e56). The [isolated live design](https://g3-6740.com/robot-build/studio?design=3d1ac0c7-1db6-460e-bb41-819ef04ce683) uses the whole imported Part Studio as a reserved zone, a test deck and synthetic PDH and VH-109 envelopes. Earlier changes that left the active path clear did not affect the length.
+
+For the controlled comparison keep the zone at (-230,-280,341) mm, rotation (90,90,0) degrees. With roller radius 40 mm change Reach beyond frame from 180 to 340 mm. Manual source check detected the revision with auto-save enabled and retained v15 until approval. v16 saved automatically. All four assignments, PDH CH 0, 18 AWG, 3 A, 25 °C copper, 2 mΩ contacts and 20 mm reserve survived the handover and full reload.
+
+| Estimate | v15 | v16 |
+|---|---:|---:|
+| Planar path (mm) | 510 | 840 |
+| Connector span (mm) | 538 | 868 |
+| Drop (V) | 0.078 | 0.120 |
+| Loss (W) | 0.233 | 0.359 |
+
+Two live tabs of one account switched editor in 668 and 1497 ms and on normal exit in 2237 ms. The incoming tab briefly displayed v15 before catching up to v16 without reload. Confirm latest saved version before editing. Lock released after verification. Automatic review blocked granting QA Mentor edit access. Separate identities verified only in isolated SQL. This was a single simulated branch, with no physical measurements or installation sign-off.
 
 Save pending changes before pressing שחרור העריכה לצוות. The releasing tab pauses its claim until חזרה לעריכה. An eligible foreground editor retries a busy lease every two seconds. Normal exit awaits the release RPC inside the cleanup task, and pagehide also attempts a keepalive release. Disconnections and crashes can still require server expiry. Viewers do not participate in the claim loop.
 

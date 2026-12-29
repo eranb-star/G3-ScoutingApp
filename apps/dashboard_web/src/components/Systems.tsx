@@ -43,7 +43,9 @@ export default function Systems({project,data,save,edit}:EngineeringProps){
  const change=(patch:Partial<Node>)=>draft.change({tree:{...tree,[selected]:{...node,...patch}}})
  const title=(i:Item)=>{let v=i.name,parent=tree[i.id]?.parent;const visited=new Set<string>();while(parent&&!visited.has(parent)){visited.add(parent);v=(items.find(a=>a.id===parent)?.name||'?')+' / '+v;parent=tree[parent]?.parent}return v}
  return <section><h2>{project.name}</h2>
- <p>{p('Choose a subsystem to see its owner, hardware and work. Edit names and assignments in Build below.','בחרו מערכת כדי לראות אחראי, רכיבים ועבודה. שמות ושיבוצים עורכים באזור הבנייה למטה.')}</p>
+ <nav><Link to={'/workspace?tab=wiring&year='+project.work_season+'&project='+id}>{p('3D model & electronics','מודל תלת־ממד ואלקטרוניקה')} ↗</Link><Link to={'/robot-build?project='+id}>{p('Robot build','בניית הרובוט')}</Link></nav>
+ <p>{p('Select a system to see equipment and tasks. Use the same systems as Robot Build.','בחרו מערכת כדי לראות ציוד ומשימות. הרשימה משותפת לבניית הרובוט.')}</p>
+ <details open={!items.length&&status==='ok'}><summary>{p('Add or edit a system','הוספה או עריכה של מערכת')}</summary><BuildSubsystems projectId={id} editable={navigator.onLine&&project.work_season===2027&&project.status!=='completed'&&can('assign_team_work',project.subteam)}/></details>
  <BuildDraftNotice {...draft}/>
  <button onClick={()=>update(n=>n+1)}>↻ {p('Reload systems','טעינת מערכות מחדש')}</button>
  {status!=='ok'?<p role="status">{status==='loading'?'…':p('Cannot load systems','טעינת המערכות נכשלה')}</p>:<>
@@ -56,6 +58,6 @@ export default function Systems({project,data,save,edit}:EngineeringProps){
  <h3>{p('Linked tasks','משימות מקושרות')}</h3>
  {data.jobs.filter(t=>maps.some(m=>m.subsystem_id===selected&&m.task_id===t.id)).map(t=><p key={t.id}><Link to={'/projects?project='+id+'&task='+t.id}>{t.title}</Link></p>)}</>}
  {edit&&draft.dirty&&<button onClick={async()=>{if(validTree(tree)&&await save('structure',id,id,{tree},revision))draft.saved({tree,revision:revision+1})}}>{p('Save hierarchy','שמירת מבנה')}</button>}</>}
- <details open={!items.length&&status==='ok'}><summary>{p('Build · create, edit and assign systems','בנייה · יצירה, עריכה ושיבוץ מערכות')}</summary><BuildSubsystems projectId={id} editable={navigator.onLine&&project.work_season===2027&&project.status!=='completed'&&can('assign_team_work',project.subteam)}/></details>
- <footer><Link to={'/projects?project='+id}>{p('Requirements & decisions','דרישות והחלטות')}</Link> · <Link to={'/robot-build?project='+id}>{p('Build & inspection','בנייה ובדיקות')}</Link></footer></section>
+
+ <footer><Link to={'/projects?project='+id}>{p('Requirements & decisions','דרישות והחלטות')}</Link></footer></section>
 }

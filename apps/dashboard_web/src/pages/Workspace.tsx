@@ -9,7 +9,7 @@ import {loadPlan,type Snapshot,type Save} from '../lib/seasonData'
 import WorkshopCapacity,{workshopCalendar} from '../components/WorkshopCapacity'
 import './workspace.css'
 const Systems=lazy(()=>import('../components/Systems'))
-const Wiring=lazy(()=>import('../components/Wiring'))
+const Electronics=lazy(()=>import('../wiring/Electronics'))
 export default function Workspace(){
  const {profile}=useMemberAuth()
  const [params]=useSearchParams()
@@ -78,6 +78,12 @@ function Board({year}:{year:number}){
  }
  const update=()=>reload(n=>n+1)
  const error=<div role="alert">{p('Connection unavailable. Changes are paused.','אין חיבור לנתונים. השינויים מושהים.')} <button onClick={update}>{p('Retry','ניסיון חוזר')}</button></div>
+ useEffect(()=>{
+  if(!system||!data||params.has('project')||failed)return
+  const robots=data.projects.filter(x=>x.project_kind==='robot'&&x.status!=='completed')
+  const fallback=robots.length===1?robots[0]:data.projects.length===1?data.projects[0]:null
+  if(fallback){const q=new URLSearchParams(params);q.set('project',fallback.id);setParams(q,{replace:true})}
+ },[data,params,system,failed,setParams])
  if(!data)return <main className="sw">{failed?error:<p role="status">{p('Loading season…','טוען את העונה…')}</p>}</main>
  const {projects,jobs,members,milestones,changes,duties}=data
  const id=params.get('project')||'',project=projects.find(x=>x.id===id)
@@ -115,14 +121,14 @@ function Board({year}:{year:number}){
  <select aria-label={p('Season','עונה')} value={year} onChange={e=>setParams({year:e.target.value,tab})}><option>2027</option><option>2026</option></select>
  <button disabled={saving} onClick={update}>↻ {p('Refresh','רענון')}</button></header>
  <nav>{tabs.map(([v,en,he])=><button key={v} aria-pressed={tab===v} onClick={()=>go({tab:v,task:'',filter:''})}>{p(en,he)}</button>)}</nav>
- <div className="sw-tools"><label>{p('Project','פרויקט')}<select value={id} onChange={e=>go({project:e.target.value,task:''})}><option value="">{system?p('Choose a project','בחירת פרויקט'):p('All projects','כל הפרויקטים')}</option>{projects.map(x=><option key={x.id} value={x.id}>{x.name}</option>)}</select></label>
+ <div className="sw-tools"><label>{p('Project','פרויקט')}<select value={id} onChange={e=>go({project:e.target.value,task:''})}><option disabled={system&&!!id} value="">{system?p('Choose a project','בחירת פרויקט'):p('All projects','כל הפרויקטים')}</option>{projects.map(x=><option key={x.id} value={x.id}>{x.name}</option>)}</select></label>
  {!system&&tab!=='milestones'&&<><label>{p('Show','להציג')}<select value={filter} onChange={e=>go({filter:e.target.value,task:''})}>{[['','Everything','הכול'],['open','Open','פתוחות'],['mine','My tasks','שלי'],['team','My team','הצוות שלי'],['critical','No slack','ללא מרווח'],['blocking','Blocking others','חוסמות אחרים'],['late','Late or forecast late','באיחור או צפויות לאחר']].map(([k,en,he])=><option key={k} value={k}>{p(en,he)}</option>)}</select></label>
  <label>{p('Find task or person','חיפוש משימה או אחראי')}<input type="search" value={query} onChange={e=>search(e.target.value)}/></label></>}
  <button disabled={failed&&!cached} onClick={()=>{if(cached){sessionStorage.removeItem(cacheKey);cache(false)}else remember(data)}}>{cached?p('Remove tab copy','הסרת עותק מהלשונית'):p('Keep plan in this tab · 24h','שמירת התוכנית בלשונית · עד 24 שעות')}</button><small>{p('Loaded','נטען')} {new Date(data.when).toLocaleString(language)}</small></div>
  {year===2026&&<p>{p('2026 history · read only','היסטוריית 2026 · צפייה בלבד')} <Link to='/season-planning?season=2027&view=rehearsal'>{p('Open isolated rehearsal','לחזרה המבודדת')}</Link></p>}{failed&&error}{!data.extended&&<p role="alert">{p('Planning extensions unavailable. Showing source records only.','הרחבות התכנון אינן זמינות. מוצגות רשומות המקור בלבד.')}</p>}
  {notice&&<p role="status">{notice}</p>}
  {id&&!project&&<p role="alert">{p('Project not found in this season. Check season and access.','הפרויקט לא נמצא בעונה הזו. בדקו עונה והרשאות.')}</p>}
- {system?<Suspense fallback="…">{!project?<p>{p('Choose the robot project above to begin.','בחרו למעלה את פרויקט הרובוט כדי להתחיל.')}</p>:tab==='systems'?<Systems key={project.id} project={project} edit={engineer} save={save} data={data}/>:<Wiring key={project.id} project={project} edit={engineer} save={save} data={data}/>}</Suspense>:
+ {system?<Suspense fallback="…">{!project?<section><h2>{id?p('Project unavailable for this season','הפרויקט אינו זמין בעונה זו'):p('Which robot are you working on?','על איזה רובוט עובדים?')}</h2><nav>{projects.map(x=><button key={x.id} onClick={()=>go({project:x.id,task:''})}>{x.name} ←</button>)}</nav>{!projects.length&&<Link to="/projects">{p('Projects','פרויקטים')}</Link>}</section>:tab==='systems'?<Systems key={project.id} project={project} edit={engineer} save={save} data={data}/>:<Electronics key={project.id+':'+refresh} project={project} edit={engineer} save={save} data={data}/>}</Suspense>:
  <>
  {tab==='overview'&&<section className="sw-tools">{[['open',p('Open','פתוחות'),shown.filter(r=>!r.done).length],['late',p('Late','באיחור'),shown.filter(r=>r.late).length],['blocking',p('Blocking','חוסמות'),shown.filter(r=>!r.done&&r.after.size).length],['critical',p('No slack','ללא מרווח'),shown.filter(r=>r.slack<=0).length]].map(([k,label,count])=><button key={k} onClick={()=>go({tab:'gantt',filter:String(k)})}>{label} · {count}</button>)}</section>}
  {tab==='milestones'?<section><Link to={'/season-planning?view=roadmap&season='+year}>{p('Manage season milestones','ניהול אבני הדרך בעונה')}</Link>

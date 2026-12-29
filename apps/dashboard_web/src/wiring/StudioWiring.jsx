@@ -1,4 +1,4 @@
-import React,{useMemo,useState} from 'react'
+import React,{useMemo,useState,useEffect} from 'react'
 import {assign,buildHarness,roles,suggest} from './assembly.mjs'
 import Workshop from './Workshop.jsx'
 import './studioWiring.css'
@@ -18,6 +18,9 @@ function load(key){
 export function useStudioWiring(scene,assets,scope,selected,pick,enabled,presets,shared){
  const key='g3.wiring.v1:'+JSON.stringify([...scope,scene?.projectId,scene?.activeOption])
  const [session,set]=useState(null)
+ useEffect(()=>{
+  if(shared?.initial&&scene)set({key,drawing:scope[1],draft:{bindings:[],wires:{},conditions:{}}})
+ },[key,shared?.initial,!!scene])
  const active=enabled&&scene&&session?.key===key&&session?.drawing===scope[1]
  const option=scene?.options.find(o=>o.id===scene.activeOption)
  const readonly=shared&&!shared.write
