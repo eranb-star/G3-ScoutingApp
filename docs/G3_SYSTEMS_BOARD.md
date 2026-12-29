@@ -1,0 +1,9 @@
+# Systems board · isolated review only
+
+Open docs/staging/g3-lab.local/G3-Systems.html locally in Chrome. Built with node prototype/build-systems.mjs from apps/dashboard_web using the existing private mesh files. Do not publish the bundle. No backend credentials, production writes, task assignments or CAD requests. Browser local storage only. Reset affects this sample only.
+
+Start with 4 systems, 4 MK4i modules, 24 components. Browse by system or table without CAD. Add planned systems, subsystems or components before modeling. Select drive → front right → steering motor → wiring → a cable → return. Studio scene part IDs come from projectHarness, the existing Desk and planLab drive cable selection and edits. Power and CAN estimates are for planning only. Tasks cover six steps per corner, with prerequisites and retained completion history. In Onshape the local acceptRevision fixture changes A to B on a separate sample reference keyed to the same Studio occurrence, flags review and holds dependent work. No geometry change, live drawing or engineering approval is implied.
+
+Chrome checks via prototype/test-systems.mjs (PLAYWRIGHT_MODULE) passed 1366, 390 and 320 px including table lookup, cable to canvas, return, task dependencies, revision review, planned system, search, model addition reflected on the board, reload, no HTTP and no page overflow. Narrow widths are emulated. Physical phone and workshop review pending.
+
+After user review, integrate with existing robot_build_subsystems, structure revision and permissions, robot_build_subsystem_tasks and approved Studio revisions. Match project, option and occurrence ID explicitly, review removed/replaced parts, and use existing Onshape snapshot approval. Never match names or create tasks automatically. Planned rows need explicit linking to physical parts. No production rollout until reviewed.

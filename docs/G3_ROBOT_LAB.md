@@ -1,5 +1,9 @@
 # G3 engineering workspace · approved plan and prototype
 
+## Electronics draft status · production verified
+
+[Production f89b920](https://vercel.com/eranbos-projects/g3-scouting-app-5qpe/DrmStY7evCrpztYo6NoEVTbK5Vmw) Ready and Current on g3-6740.com. Live BIOCORE 2027 prototype test used only a new G3 electronics design dated 12/29/2026, 11:06:53 PM. Desktop 1366×844 saved v1, reopened and reversed a 10 mm Kraken move. Simulated mobile 390×844 reversed a move, saved v2 at Y=10 and reversed another move. Each save and full reversal cleared the draft and disabled Save without refresh. Desktop reload confirmed v2 with 620 mm power and 418 mm CAN estimates. Both prior designs remained at v2, neither edited. Test design retained, editor released. No physical phone test.
+
 ## Automatic wiring inside Electronics · production verified
 
 [Production 2653bf9](https://vercel.com/eranbos-projects/g3-scouting-app-5qpe/5bQueFvRTLhAAJ5LPnK2FhPeaFpR) Ready and Current on [G3 Electronics](https://g3-6740.com/workspace?tab=wiring&year=2027&project=bad66efd-921e-4f16-bdaf-4e923fd8dd1f). [CI passed](https://github.com/eranb-star/G3-ScoutingApp/actions/runs/52605565813).

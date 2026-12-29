@@ -10,7 +10,7 @@ const library={k8out:'מנוע',ll4:'מצלמה',range:'חיישן מרחק',enc
 const pages={parts:'רכיבים',add:'＋ הוספה',wires:'חיווט',checks:'בדיקות'}
 const read=()=>{try{const s=JSON.parse(localStorage.getItem(cache));if(s?.devices?.length&&s.devices.every(d=>Object.hasOwn(names,d.key)))return s}catch{}return start()}
 const name=d=>d.key==='module'?'MK4i · '+d.label:d.parent&&d.key==='k8out'?'Kraken · '+d.label:d.label
-export default function Desk({value,onChange,canEdit=true}){
+export default function Desk({value,onChange,canEdit=true,initialPart="",initialWire=""}){
  const [sample,setSample]=useState(()=>value||read()),s=value||sample
  function set(next){if(value)onChange(next);else setSample(next)}
  const [past,back]=useState([]),[future,forward]=useState([])
@@ -51,7 +51,7 @@ export default function Desk({value,onChange,canEdit=true}){
   api.current?.restore({camera:above?[0,-.0001,small?1.25:1.24]:(small?[.75,-1.01,1.1]:[.63,-.83,.99]),target:[0,0,.075]},false)
   view(above)
  }
- useEffect(()=>{home();return()=>clearTimeout(timer.current)},[])
+ useEffect(()=>{home();if(initialPart)pick(initialPart);if(initialWire)pick(initialWire);return()=>clearTimeout(timer.current)},[])
  useEffect(()=>{if(value)return;try{localStorage.setItem(cache,JSON.stringify(s));status(true)}catch{status(false)}},[s])
  useEffect(()=>{if(rail.current)rail.current.scrollTop=0},[tab,id,net])
  const note=t=>{say(t);clearTimeout(timer.current);timer.current=setTimeout(()=>say(''),3600)}
