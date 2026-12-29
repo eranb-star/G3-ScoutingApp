@@ -46,7 +46,11 @@ export default function Electronics(props){
  const [mode,edit]=useState('')
  const {profile}=useMemberAuth()
  function hasDraft(kind){
-  try{return !!sessionStorage.getItem('g3-studio-inline:'+profile?.id+':'+project.id+':'+kind)}catch{return false}
+  try{
+   const key=sessionStorage.getItem('g3-studio-inline:'+profile?.id+':'+project.id+':'+kind)
+   // The list updates before the child effect clears the new-draft pointer.
+   return !!key&&!(Array.isArray(rows)&&rows.some(r=>r.id===key))&&!!sessionStorage.getItem('g3-studio-draft:'+profile?.id+':'+key)
+  }catch{return false}
  }
  const [legacy,showLegacy]=useState(false)
  const old=data.changes.some(c=>c.project_id===id&&c.kind==='layout')
