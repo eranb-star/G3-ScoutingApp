@@ -1,12 +1,14 @@
 # G3 engineering workspace · approved plan and prototype
 
-## One Electronics canvas · local verification
+## One Electronics canvas · 5015e9f
+
+[CI passed](https://github.com/eranb-star/G3-ScoutingApp/actions/runs/52587709727) in 4m06s. [Production 5015e9f](https://vercel.com/eranbos-projects/g3-scouting-app-5qpe/2ES6EfFJ4XQ8LKXErgt3s26dpmFU) Ready on [g3-6740.com](https://g3-6740.com). Live Home → Robot → Electronics, one new unshared design in BIOCORE 2027 prototypes (אלקטרוניקה · 12/29/2026, 8:45:11 PM). Desktop 1366×844 added Limelight 4 and MK4i, nudged X and Y, inspected wiring and saved v1 (10 routes, 3535 mm). Fresh 390×844 browser matched v1, added a second camera and MK4i, moved both and saved v2 (12 parts, 16 routes, 5788 mm). Fresh desktop matched all cable and diagram rows. Editing released after each save. Model remained present on /workspace. Existing Concept Test v23 inspected read-only, 11 parts and five assignments but no deck. Confirm Belly pan orientation before mapping it. No existing designs edited. Browser emulation only. Planning estimates, not wiring approval. Physical device and workshop checks remain.
 
 The previous inline handoff still replaced the viewer. Electronics now mounts one Studio session per design. Parts, Add, Wiring, Checks and More share its live model. Wiring includes the diagram and device roles. Only explicitly opening the legacy board loads its editor. More includes Onshape. New designs and drawing selection live above the workspace.
 
 Opening a saved design does not request the writer lease. Enable editing here or Add requests it for permitted editors. A draft stays in this tab. Save version persists it. Team sync retains the existing optional auto-save and editor handoff. Known parts on an unbound drawing can be proposed for explicit confirmation. No implicit change to saved data or MK5i substitution. Verify suggested roles, mounting, terminals and cable lengths physically.
 
-Chrome fixture at 390×844 and 1366×844 with the G3 pack and simulated persistence passed starter, saved and unbound 2026 scenarios. Same canvas identity and viewport height, 2 Limelight 4 units and MK4i, 12 routes, movement, unique channels, restore and revision conflict as alternative. Route, Studio integration, geometry and catalogue suites passed. No production writes or schema changes. Physical phones and actual shared server saves are separate checks.
+Chrome fixture at 390×844 and 1366×844 with the G3 pack and simulated persistence passed starter, saved and unbound 2026 scenarios. Same canvas identity and viewport height, 2 Limelight 4 units and MK4i, 12 routes, movement, unique channels, restore and revision conflict as alternative. Route, Studio integration, geometry and catalogue suites passed. Fixtures used no production writes. No schema changes. Live checks above exercised explicit server saves, not opt-in cloud auto-save.
 
 ## MK4i perimeter routing follow-up
 
