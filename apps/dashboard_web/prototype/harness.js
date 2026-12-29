@@ -43,6 +43,9 @@ export function port(s,d,o,type,lane,slot=o.id){
  if(d.id==='main')role=o.id
  const key=d.id+':'+role+(type==='can'?(lane>0?':out':':in'):'')
  let guess=faces[d.key]?.[role]
+ // Proposed pigtail fan-out at the housing, not connector pin coordinates.
+ const fan=(d.key==='encoder'||d.key==='imu')&&['power','can'].includes(type)
+ if(fan)guess=d.key==='encoder'?(type==='power'?[-4,-13.5,0]:[3,-13.5,lane>0?3.5:-3.5]):[type==='power'?-7:lane>0?0:7,23,0]
  if(d.id==='sb'&&o.id==='bat')guess=[type==='return'?9:-9,24,0]
  if(d.id==='pdh'&&type==='power'&&o.ch!=null){
   const n=o.ch
@@ -51,12 +54,12 @@ export function port(s,d,o,type,lane,slot=o.id){
  if(d.mated)guess=[type==='return'||type==='negative'?9.55:-9.55,o.id==='bat'?40.65:-40.65,0]
  const size=d.mated?[36.6,81.3,16]:sizes[d.key],stored=s.ports?.[key]
  const ref=!stored&&guess&&(d.mated||['rio','k8out','vh','ll4','ORBIT_R7_PS12180FR','pdh'].includes(d.key))
- const candidate=!stored&&!ref&&guess&&surface(d,guess)
+ const candidate=!stored&&!fan&&!ref&&guess&&surface(d,guess)
  const local=stored?.local||candidate||guess||[(type==='can'?1:-1)*size[0]*.16,-size[1]/2,0]
  const [x,y,z]=local,r=d.angle*Math.PI/180,c=Math.cos(r),t=Math.sin(r)
  const world=[d.x+x*c-y*t,d.y+x*t+y*c,d.z+z].map(round)
  const basis={sb8:d.mated?'Anderson SB50 · זוג מחובר 81.3 מ״מ. בדקו מפתח וקוטביות':'בית יחיד · יש למדוד את הזוג המחובר',rsl:'AndyMark am-3583 · נדרש מרווח מתחת לתושבת להדקים',imu:'CTRE Pigeon 2 · יציאת צמה משוערת, שני זוגות CAN',encoder:'CTRE CANcoder · יש לאמת גרסת חוטים מול המוצר',k8out:'WCP-0940 · מרכז בין צירי הברגים. אין להסיק קוטביות',vh:'VH-109 STEP · בדקו את סימון AUX1 מול DS',rio:'NI · איור 18, גובה משוער',ll4:'Limelight 4 · שרטוט מעטפת ויציאות',pdh:'REV-11-1850 · מספור לפי מבט על, גובה משוער',ORBIT_R7_PS12180FR:'PS-12180 FR · מיקום משוער בתושבת. יש לאמת סימני פלוס ומינוס'}[d.key]
- return {key,id:d.id,local,world,size,basis,source:stored?.source||(ref?'אומדן לפי שרטוט':candidate?'אומדן על פני המודל':'הערכה')}
+ return {key,id:d.id,local,world,size,basis,source:stored?.source||(fan?'פריסת צמה מוצעת':ref?'אומדן לפי שרטוט':candidate?'אומדן על פני המודל':'הערכה')}
 }
 const dist=(a,b)=>Math.hypot(...a.map((x,i)=>x-b[i]))
 const length=p=>p.slice(1).reduce((v,b,i)=>v+dist(p[i],b),0)
@@ -90,10 +93,13 @@ export function detail(s,r,a,b,slot){
  // Keep vertical drops clear of top-mounted terminals and battery cover.
  function escape(d,p,q){
   if(d.key==='k8out'){
-   const t=d.angle*Math.PI/180,off=r.type==='can'?(d===a?17:5):-12
+   const t=d.angle*Math.PI/180,off=r.type==='can'?(d===a?15:-6):-12
    return [[d.x+off*Math.cos(t)+40*Math.sin(t),d.y-40*Math.cos(t)+off*Math.sin(t),p[2]]]
   }
-  if(d.key==='imu')return [[p[0]+(r.type==='can'?(d===a?-4:5):0),d.y+32,p[2]+4]]
+  if(d.key==='imu'||d.key==='encoder'){
+   const t=d.angle*Math.PI/180,dy=d.key==='imu'?10:-10
+   return [[p[0]-dy*Math.sin(t),p[1]+dy*Math.cos(t),p[2]]]
+  }
   if(d.key==='ll4'){
    const phi=d.angle*Math.PI/180
    const v=r.layer==='lan'?[0,0,16]:[15*Math.cos(phi),15*Math.sin(phi),0]
@@ -101,7 +107,7 @@ export function detail(s,r,a,b,slot){
    return [tip,[tip[0],q[1],tip[2]]]
   }
   if(!d.panel)return []
-  if(d.id==='bat')return [[p[0],q[1],p[2]]]
+  if(d.id==='bat')return [[p[0],q[1],p[2]+(neg?11:0)]]
   const h=d.z+sizes[d.key][2]/2
   if(p[2]>=h-7||d.id==='main'){
    const lift=Math.max(h+r.radius+6,p[2]+6)
@@ -178,7 +184,24 @@ export function crossings(rows,s,by){
  for(const r of rows)if(r.xyz)finish(s,r,by[r.a],by[r.b])
  const pairs=audit(rows)
  const map=new Map(rows.map(r=>[r.uid,r]))
- for(const p of pairs)if(p.clearance<0){
+ function lead(points){
+  const origin=new Vector3(...points[0])
+  let remaining=12,prev=origin
+  for(const pos of points.slice(1)){
+   const next=new Vector3(...pos),mm=prev.distanceTo(next)
+   if(mm>=remaining)return prev.clone().lerp(next,remaining/mm).sub(origin)
+   remaining-=mm;prev=next
+  }
+ }
+ for(const p of pairs){
+ const a=map.get(p.a),b=map.get(p.b)
+ if(a.type==='can'&&b.type==='can'&&(a.b===b.a||b.b===a.a)){
+  const [x,y]=a.b===b.a?[a,b]:[b,a]
+  p.node=x.b
+  const u=lead([...x.xyz].reverse()),v=lead(y.xyz)
+  if(u?.length()&&v?.length())p.angle=u.angleTo(v)*180/Math.PI
+ }
+ if(!p.node&&p.clearance>=0)continue
  for(const [k,v] of [[p.a,p.b],[p.b,p.a]])(map.get(k).nearby??=[]).push(v)
  }
  for(const r of rows)if(r.nearby){

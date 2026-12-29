@@ -1,3 +1,4 @@
+import {finished,wirePair} from './finish'
 import {revised} from '../src/wiring/rebase.mjs'
 import {survey,signature} from '../src/wiring/workshop.mjs'
 import {visible,colors as netColors} from '../src/wiring/routes.mjs'
@@ -8,7 +9,6 @@ import {compareBuildRevisions} from '../src/lib/buildRevisionComparison'
 import {schedule,iso} from '../src/lib/seasonGraph'
 export const planned={encoder:'CANcoder',range:'CANrange',di:'CANdi',led:'CANdle',imu:'Pigeon 2',bus:'CANivore',limit:'Limit switch · Zippy 817',beam:'Beam break · 2168'}
 export const names={...planned,module:'SDS MK4i',k8out:'Kraken X60',pdh:'REV PDH',vrm:'VRM',vh:'VH-109',rio:'roboRIO 2',sb8:'Anderson SB50',rsl:'RSL',ll4:'Limelight 4',breaker8:'Main Breaker',ORBIT_R7_PS12180FR:'PS-12180FR',frame:'G3 · Chassis'}
-const colors={encoder:0x303238,imu:0x252634,led:0x404048,bus:0x383949,range:0x464952,di:0x515768,beam:0x251f35,limit:0x252637,module:0x617182,wheel:0x222532,frame:0x8797a8,k8out:0x363943,pdh:0x342c3c,vh:0xe8e6ea,rio:0x444c59,rsl:0xff8912,vrm:0x226d9e,breaker8:0x424450,sb8:0xc3243d,ll4:0x242731,ORBIT_R7_PS12180FR:0x26344a}
 export const meshes={},sizes={}
 const buf=b=>Uint8Array.from(atob(b),c=>c.charCodeAt(0)).buffer
 for(const [id,[verts,tris,n]] of Object.entries(G3MESH)){
@@ -24,7 +24,7 @@ for(const [id,[verts,tris,n]] of Object.entries(G3MESH)){
  meshes[id]=g
 }
 function mesh(key,selected){
- return new T.Mesh(meshes[key],new T.MeshStandardMaterial({color:selected?0xe02082:colors[key],metalness:.36,roughness:.48,side:T.DoubleSide}))
+ return finished(key,meshes[key],selected)
 }
 export const corners=['FR','FL','BL','BR'],titles=['קדמי ימני','קדמי שמאלי','אחורי שמאלי','אחורי ימני']
 export const groups=['הנעה ושלדה','חשמל והספק','בקרה ותקשורת','ראייה ממוחשבת']
@@ -154,7 +154,8 @@ export function renderData(s,id,wires,plan,filter){
    path.add(new T.LineCurve3(at,ps.at(-1)))
    const color=net.tint||netColors[net.type],radius=net.radius?net.radius/1000:net.uid?.00255:net.type==='feed'?.0024:.00165
    const branch=net.uid?new T.Group():layers
-   if(net.xyz){
+   if(net.xyz&&['can','power'].includes(net.type))branch.add(...wirePair(ps,radius,net.type==='can'))
+   else if(net.xyz){
     // Show exactly the collision envelope used by the cable audit.
     const pieces=[],up=new T.Vector3(0,1,0)
     for(const [i,p] of ps.entries()){

@@ -81,7 +81,7 @@ export function planLab(s){
   r.layer=r.type==='can'?'can':r.type!=='signal'?'power':d?.key==='ll4'||r.b==='radio'?'lan':'aux'
   r.tag=r.type==='power'?(d?.ch==null?'PDH':'CH '+d.ch):r.layer==='lan'?(r.b==='radio'?'RIO':slot<0?'Ethernet':'AUX'+(slot+1)):r.layer==='aux'?(d?.key==='bus'?'USB':d?.key==='limit'?'DIO '+d.dio:'RSL'):r.type==='can'?'CAN '+(d?.can??'?'):['negative','return'].includes(r.type)?'−':'+'
   r.uid=r.type+'|'+r.a+'|'+r.b
-  r.tint=paint[r.layer]
+  r.tint=['return','negative'].includes(r.type)?'#151519':r.layer==='power'?'#cb1118':paint[r.layer]
   detail(s,r,by[r.a],d,slots[slot])
   if(!r.points)faults.push({id:r.b,reason:r.reason})
  }

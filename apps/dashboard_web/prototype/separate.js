@@ -73,12 +73,12 @@ export function separate(rows,s,obstacles){
  }
  const pairs=[]
  for(const [i,a] of all.entries())for(const b of all.slice(0,i))pairs.push([a,b,joint(a,b)])
- for(let round=0;round<52;round++){
+ for(let round=0;round<75;round++){
  for(const r of all)r.box=legs(r)
  let count=0
  for(const [a,b,shared] of pairs){
  if(a.lock&&b.lock)continue
- const need=a.radius+b.radius+(shared?4:2.5)
+ const need=a.radius+b.radius+(shared?7.5:a.a==='bat'&&b.a==='bat'?4:2.5)
  const A=a.box,B=b.box
  const hit=find(shared?(a.b===b.a?A.slice(0,-1):A.slice(1)):A,shared?(b.b===a.a?B.slice(0,-1):B.slice(1)):B,need-.02)
  if(!hit)continue
@@ -130,6 +130,11 @@ export function separate(rows,s,obstacles){
  const k=dx<dy&&dx<dz?0:dy<dz?1:2
  p[k]=c[k]+(Math.sign(p[k]-c[k])||1)*(h[k]+r.radius+.7)
  }
+ if(i===1&&r.a==='pdh'&&r.type==='power'&&s.devices.find(d=>d.id===r.b)?.ch>=20){
+   const axis=s.devices.find(d=>d.id==='pdh').angle%180?1:0
+   p[axis]=pts[0][axis]
+ }
+ p[2]=Math.max(p[2],r.radius+4)
  if(Math.abs(p[0])<144||Math.abs(p[1])<144)p[2]=Math.max(58+r.radius+1,p[2])
  }
  }

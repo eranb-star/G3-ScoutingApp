@@ -1,6 +1,12 @@
 # G3 engineering workspace · approved plan and prototype
 
-## Cable pair audit · isolated review
+## CAN and harness review · current private prototype
+
+The isolated sample clears all 15 previously tight pairs at the 1 mm review threshold. Independent check covers 820 pairs of 41 routes. Of 81 original intersections, 73 are separated and eight modelled Kraken junctions still require physical review within 12 mm along each lead. Five sensor exits use proposed fan-outs. All 13 CAN junctions checked logically. Colours and twist are illustrative. No approval for cutting, powering or production.
+
+Choose CAN, a cable and the close-up button. Use 3D to reset the camera. Checks lists individual junctions for comparison. Run node prototype/test-clearance.mjs for G3-audit-15.csv, G3-CAN-13.csv, G3-audit-81.csv and G3-audit-820.csv in the private lab folder. The sample and reports are local only.
+
+## Previous cable pair audit · 7eca98b
 
 [Design and source register](G3_WIRING_DESIGN.md). Run node prototype/test-clearance.mjs after building the desk. Independent check of 820 pairs against the db3695f seed, with 68 routed apart and 13 common CAN ends still flagged within the first 12 mm. Fifteen pairs under 1 mm outside the joint area, minimum 0.347 mm. These are model clearances only. New sample uses two SB50 halves. Older layouts and measured points are retained. No deployment or remote changes.
 

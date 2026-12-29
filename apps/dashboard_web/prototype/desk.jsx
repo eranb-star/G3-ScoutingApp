@@ -19,7 +19,18 @@ function App(){
  const [only,isolate]=useState(false),[moving,move]=useState(false)
  const api=useRef(),rail=useRef(),timer=useRef()
  const {rows,faults,by,pairs}=useMemo(()=>planLab(s),[s])
- const joints=pairs.filter(p=>p.shared),conflicts=pairs.filter(p=>p.free==null||p.free<0)
+ const stripe='linear-gradient(135deg,#ffe000 50%,#008738 50%)'
+ const legend=<p>צהוב · <bdi>CAN H</bdi>　ירוק · <bdi>CAN L</bdi>　השזירה להמחשה</p>
+ function zoomCable(){
+  let best=0,target
+  for(const [i,b] of wire.xyz.entries()){
+   if(!i)continue
+   const a=wire.xyz[i-1],mm=Math.hypot(...a.map((x,j)=>x-b[j]))
+   if(mm>best){best=mm;target=a.map((x,j)=>(x+b[j])/2000)}
+  }
+  if(target)api.current?.restore({target,camera:target.map((x,j)=>x+[.018,-.034,.115][j])},false)
+ }
+ const joints=pairs.filter(p=>p.node),conflicts=pairs.filter(p=>p.free==null||p.free<0)
  const tight=pairs.filter(p=>p.free!=null&&p.free>=0&&p.free<1).sort((a,b)=>a.free-b.free)
  const pair=wireKey=>pairs.find(p=>p.a===wireKey&&p.b===net||p.a===net&&p.b===wireKey)
  const part=by[id],wire=rows.find(r=>r.uid===net)
@@ -77,7 +88,7 @@ function App(){
  const lines=shown.filter(n=>n.points)
  const total=lines.reduce((a,n)=>a+n.mm,0)
  const cable=r=><button className="cable" key={r.uid} aria-pressed={net===r.uid} onClick={()=>pick(r.uid)}>
- <i style={{background:r.tint}}/><span><bdi>{name(by[r.a])}</bdi> ↔ <bdi>{name(by[r.b])}</bdi><small>{r.reason||layers[r.layer]+' · '+r.tag}</small></span>
+ <i style={{background:r.type==='can'?stripe:r.tint}}/><span><bdi>{name(by[r.a])}</bdi> ↔ <bdi>{name(by[r.b])}</bdi><small>{r.reason||layers[r.layer]+' · '+r.tag}</small></span>
  <b dir="ltr">{r.points?r.mm+' mm':'!'}</b></button>
  const row=d=><button key={d.id} className="component" onClick={()=>pick(d.id)}>
  <img alt="" src={photos[d.key]}/><span><bdi>{name(d)}</bdi><small>{d.key==='module'?'שני מנועים ומקודד':names[d.key]}</small></span>
@@ -91,7 +102,7 @@ function App(){
  </header>
  <div className="work">
  <div className="stage">
- <div className="layers">{Object.entries(layers).map(([k,t])=><button key={k} aria-pressed={!wire&&!only&&layer===k} onClick={()=>chooseLayer(k)}>{paint[k]&&<i style={{background:paint[k]}}/>}{t}</button>)}</div>
+ <div className="layers">{Object.entries(layers).map(([k,t])=><button key={k} aria-pressed={!wire&&!only&&layer===k} onClick={()=>chooseLayer(k)}>{paint[k]&&<i style={{background:k==='can'?stripe:paint[k]}}/>}{t}</button>)}</div>
  <div className="robot" dir="ltr">
  <Studio ref={api} {...data} selected={target?.id||(moving?id:'')} onSelect={pick}
  onSurface={target?(key,point)=>{
@@ -152,17 +163,20 @@ function App(){
  {tab==='wires'&&<>
  {wire?<><button className="back" onClick={()=>navigate('wires')}>→ כל החיבורים</button>
  <h2>{layers[wire.layer]} · <bdi>{wire.tag}</bdi></h2>
+ {wire.layer==='can'&&legend}
+ {wire.xyz&&<button onClick={zoomCable}>תקריב הכבל</button>}
  {row(by[wire.a])}{row(by[wire.b])}
  {wire.reason&&<p className="warning">{wire.reason}</p>}
  {peer&&pair(peer)&&<p className="warning">{pair(peer).shared?'נקודת CAN משותפת · מחוץ ל־12 מ״מ מכל צד':'השוואת מסלולים'} · {pair(peer).free==null?'אין מספיק אורך לבדיקה':(pair(peer).free<0?'חפיפה ':'מרווח ')+Math.abs(pair(peer).free).toFixed(2)+' מ״מ'}</p>}
  {wire.nearby&&<details className="survey" key={wire.uid+'compare'}><summary>בדיקת קרבה ל־{wire.nearby.length} כבלים במודל</summary>
  <p>לחצו על כבל נוסף להצגת שניהם. לחיצה חוזרת מסתירה אותו.</p>
- {rows.filter(r=>wire.nearby.includes(r.uid)).map(r=><button className="cable" key={r.uid} aria-pressed={peer===r.uid} onClick={()=>compare(peer===r.uid?null:r.uid)}><i style={{background:r.tint}}/><span>{name(by[r.a])} ↔ {name(by[r.b])}</span><bdi>{r.tag}</bdi></button>)}
+ {rows.filter(r=>wire.nearby.includes(r.uid)).map(r=><button className="cable" key={r.uid} aria-pressed={peer===r.uid} onClick={()=>compare(peer===r.uid?null:r.uid)}><i style={{background:r.type==='can'?stripe:r.tint}}/><span>{name(by[r.a])} ↔ {name(by[r.b])}</span><bdi>{r.tag}</bdi></button>)}
  </details>}
  <Survey key={wire.uid} {...{s,wire,by,commit,aim,target}}/>
- <p>{wire.layer==='lan'?'בדקו פיזית את הזנת הרדיו והגדרות PoE לפני חיבור.':wire.layer==='can'?'קו אחד מסמן זוג CAN. יש לבדוק רציפות וסיומות בשני הקצוות.':'יש לאמת מחברים, קוטביות והגנה מול הציוד.'}</p></>:<>
+ <p>{wire.layer==='lan'?'בדקו פיזית את הזנת הרדיו והגדרות PoE לפני חיבור.':wire.layer==='can'?'יש לבדוק רציפות וסיומות בשני הקצוות.':'יש לאמת מחברים, קוטביות והגנה מול הציוד.'}</p></>:<>
  <h2>{layer==='all'?'חיווט אוטומטי':layers[layer]}</h2>
  <p>המסלולים מתעדכנים אחרי כל הזזה. לחצו על מקטע כדי לראות אותו בנפרד.</p>
+ {layer==='can'&&legend}
  {layer==='lan'&&<p className="warning">תצורת דוגמה בלבד. יציאות AUX למצלמות דורשות PoE כבוי. יש לאמת את הזנת הרדיו וחיבור ה־RIO.</p>}
  {layer==='none'&&<button onClick={()=>chooseLayer('all')}>הצגת כל החיווט</button>}
  {shown.map(cable)}
@@ -173,19 +187,21 @@ function App(){
  {faults.map((f,i)=><button key={i} className="warning" onClick={()=>pick(f.id)}><bdi>{name(by[f.id])}</bdi> · {f.reason} ← הצגת הרכיב</button>)}
  <button onClick={()=>report(rows,s,by)}>הורדת דוח בדיקה לסדנה · CSV</button>
  <h3>בדיקת קצוות ומסלולים</h3>
+ {pairs.length>0&&!tight.length&&!conflicts.length&&<p>מרווח מינימלי במודל · {Math.min(...pairs.map(p=>p.free)).toFixed(2)} מ״מ מחוץ לנקודות המשותפות</p>}
  <p>נבדקו {pairs.length} זוגות של מקטעים עם מסלול. חפיפות לאורך המסלול · {conflicts.length}</p>
- <p className="warning">{joints.length} חיבורי CAN משותפים במודל. בכל חיבור יש לבדוק את הפיצול ב־12 המ״מ הראשונים מכל צד. החישוב מחוץ לאזור הזה משתמש בקוטר הצמה שהוגדר.</p>
+ <p className="warning">מתוך {joints.length} מפגשי CAN, ב־{joints.filter(p=>p.shared).length} יש נקודת חיבור משותפת. שם יש לבדוק פיזית את 12 המ״מ הראשונים מכל צד. החישוב מחוץ לאזור הזה משתמש בקוטר הצמה שהוגדר.</p>
  {conflicts.map(p=><button key={p.a+'_'+p.b} className="warning" onClick={()=>{pick(p.a);compare(p.b)}}>בדיקת חפיפה · {by[rows.find(r=>r.uid===p.a).b].label} ↔ {by[rows.find(r=>r.uid===p.b).b].label}</button>)}
  {tight.length>0&&<details className="survey"><summary>מרווח קטן מ־1 מ״מ · {tight.length} זוגות</summary>
  <p>סף תצוגה לביקורת בלבד. בדקו קוטר צמה, עיגון ותנועה. לחצו להצגת הזוג על הרובוט.</p>
  {tight.map(p=>{const x=rows.find(r=>r.uid===p.a),y=rows.find(r=>r.uid===p.b)
  return <button className="cable" key={p.a+'_'+p.b} onClick={()=>{pick(p.a);compare(p.b)}}><span>{x.tag} · {name(by[x.b])}<br/>{y.tag} · {name(by[y.b])}</span><b dir="ltr">{p.free.toFixed(2)} mm</b></button>})}</details>}
- <details className="survey"><summary>הצגת חיבורי CAN משותפים</summary>
+ <details className="survey"><summary>בדיקת חיבורי CAN · {joints.length}</summary>
  {joints.map(p=>{const x=rows.find(r=>r.uid===p.a),y=rows.find(r=>r.uid===p.b)
- return <button className="cable" key={p.a} onClick={()=>{pick(p.a);compare(p.b)}}>{name(by[x.b===y.a?x.b:y.b])} · השוואת שני הכבלים</button>})}</details>
+ return <button className="cable" key={p.a} onClick={()=>{pick(p.a);compare(p.b)}}><span>{name(by[p.node])}<small>{p.shared?'נקודה משותפת · מחוץ ל־12 מ״מ':'יציאות נפרדות · כל המסלול'} · {p.angle!=null?Math.round(p.angle)+'°':''}</small></span><bdi>{p.free==null?'—':p.free.toFixed(2)+' mm'}</bdi></button>})}</details>
  <p>{rows.filter(r=>r.ends.every(e=>e.source==='מדידה')).length} מתוך {rows.length} מקטעים עם שתי מדידות מחבר. בחרו כבל כדי לסמן מחבר או להזין מדידה.</p>
  {rows.filter(r=>r.stale||r.notes.some(n=>n.startsWith('בדיקת מרווח')||n.startsWith('חסר מרווח'))).map(cable)}
  <h3>לפני עבודה בסדנה</h3>
+ <p>צבעי הרכיבים, פיצול הצמות והשזירה להמחשה. זווית היציאה נמדדת במודל לאורך 12 מ״מ מכל צד.</p>
  <p>זוהי הצעת תכנון. הבדיקות מתייחסות למעטפות רכיבים סטטיות. יש לבדוק בנפרד מסגרת, סוורבים, צמות סמוכות וחלקים נעים.</p>
  <ul><li>חשמל · בדקו ערוצים, הגנות, עומסים וקוטביות. בתבנית החדשה ערוצים 20–22 לצרכנים קטנים. ערוץ 23 שמור.</li><li>CAN · ודאו כתובות וסיומות. הסדר מחושב לפי קרבה.</li><li>רשת · ודאו הזנת רדיו, יציאות פנויות ו־PoE כבוי למצלמות.</li><li>בדקו עיגון צמות וטווח תנועה. אין להשתמש באורכים לחיתוך.</li></ul>
  </>}

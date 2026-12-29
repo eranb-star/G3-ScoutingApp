@@ -58,3 +58,11 @@
 | [CTRE](https://github.com/CrossTheRoadElec/Device-CADs) · [AndyMark](https://andymark.com/products/robot-signal-light) | CANcoder עמ׳ 22, Pigeon 2 עמ׳ 25, am-3583 Rev 1. מעטפות בלבד. מקומות פיצול ליד חוטים קבועים, VRM, המפסק והנורית דורשים אימות |
 
 אין כאן בדיקת מרחק לכל משולשי השלדה או למנגנון נע במלואו. מסלולי המנועים יורדים מתחת לגובה הלוח בפינות. יש לבדוק מרווחי סוורב, רדיוס אמיתי, מחברי ביניים וגישה לשירות. קוטר חסר נשאר הנחת תכנון. אין להשתמש לביצוע לפני אימות.
+
+## CAN and harness review after 7eca98b
+
+The isolated sample clears all 15 previously tight pairs at the 1 mm review threshold. Independent check covers 820 pairs of 41 routes. Of 81 original intersections, 73 are separated and eight modelled Kraken junctions still require physical review within 12 mm along each lead. Five sensor exits use proposed fan-outs. All 13 CAN junctions checked logically. Colours and twist are illustrative. No approval for cutting, powering or production.
+
+[WPILib CAN wiring](https://docs.wpilib.org/en/latest/docs/hardware/hardware-basics/can-wiring-basics.html) and [CTRE CAN primer](https://v5.docs.ctr-electronics.com/en/latest/ch02_PrimerCAN.html). CAN H uses yellow and CAN L green. The display uses a nominal 32 mm pitch for legibility. The two power colours represent a bundle, without specifying terminal orientation. Component finishes are procedural, not manufacturer textures.
+
+The reference chain has 14 links from roboRIO to PDH. Tests check IDs, order, H/L mapping, both rendered strand envelopes and distances against a separate numeric solver. Angle is between the two outward chords at 12 mm arc length. No minimum angle has been certified. The eight common motor centres have 2.481 to 9.755 mm outside that zone. The five sensor pairs are tested end to end using provisional lead exits. PDH radio/RIO and VRM/radio pairs have exactly 1 mm nominal margin, with no allowance beyond the review threshold. Verify actual exits, lug fit, insulation, terminations, routing, moving clearances and bend limits on real hardware. Recheck after edits.
