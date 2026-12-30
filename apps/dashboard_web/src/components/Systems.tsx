@@ -12,7 +12,7 @@ import {useBuildFormDraft} from '../lib/buildFormDraft'
 import BuildDraftNotice from './BuildDraftNotice'
 export type EngineeringProps={project:Project,data:Snapshot,save:Save,edit:boolean}
 type Item={id:string,name:string}
-type Node={parent:string,owner:string,assets:string[],records:string[],archived:boolean}
+type Node={plan?:{name:string,desc:string,type:string},parent:string,owner:string,assets:string[],records:string[],archived:boolean}
 type Tree=Record<string,Node>
 const blank:Node={parent:'',owner:'',assets:[],records:[],archived:false}
 export function validTree(tree:Tree){
@@ -27,11 +27,19 @@ export default function Systems({project,data,save,edit,rows}:EngineeringProps&{
  const manager=useRef<HTMLDetailsElement>(null)
  const openManager=()=>{if(manager.current){manager.current.open=true;manager.current.scrollIntoView({block:'start'})}}
  const {pick:p}=useLocalization(),{can}=useAccessControl(),id=project.id
- const [items,set]=useState<Item[]>([]),[assets,inventory]=useState<Item[]>([]),[records,links]=useState<Item[]>([]),[maps,map]=useState<{task_id:string,subsystem_id:string}[]>([])
+ const [built,set]=useState<Item[]>([]),[assets,inventory]=useState<Item[]>([]),[records,links]=useState<Item[]>([]),[maps,map]=useState<{task_id:string,subsystem_id:string}[]>([])
  const [selected,choose]=useState(''),[status,state]=useState('loading'),[refresh,update]=useState(0)
  const version=data.changes.find(c=>c.project_id===id&&c.kind==='structure')
  const draft=useBuildFormDraft('structure:'+project.work_season+':'+id,()=>({tree:(version?.payload.tree||{}) as Tree,revision:version?.revision||0}),(x):x is {tree:Tree,revision:number}=>!!x&&typeof (x as any).tree==='object'&&Number.isInteger((x as any).revision),version?.revision)
  const {tree,revision}=draft.value
+ const items=built.concat(Object.entries(tree).flatMap(([id,n])=>n.plan&&typeof n.plan.name==='string'&&!built.some(b=>b.id===id)?[{id,name:n.plan.name,description:n.plan.desc}]:[]))
+ async function addPlan(entries:Tree){
+  if(!edit||draft.dirty||revision!==(version?.revision||0)||Object.keys(entries).some(k=>k in tree||items.some(i=>i.id===k)))return false
+  const next={...tree,...entries}
+  if(!validTree(next)||!await save('structure',id,id,{tree:next},revision))return false
+  draft.saved({tree:next,revision:revision+1})
+  return true
+ }
  useEffect(()=>{let active=true;state('loading')
  void (async()=>{
  const [systems,parts,engineering]=await Promise.all([
@@ -55,7 +63,7 @@ export default function Systems({project,data,save,edit,rows}:EngineeringProps&{
   return true
  }
  return <section>
- {status==='ok'&&<ConnectedSystems {...{project,data,items,tree,maps,rows,edit,canManage,openManager,saveNode}} dirty={draft.dirty}/>}
+ {status==='ok'&&<ConnectedSystems {...{project,data,items,tree,maps,rows,edit,canManage,openManager,saveNode,addPlan}} dirty={draft.dirty}/>}
  <details ref={manager} open={draft.dirty||status!=='ok'}><summary>{p('Manage structure, equipment and assignments','ניהול מבנה, ציוד ושיוך משימות')}</summary>
  <h2>{project.name}</h2>
  <nav><Link to={'/workspace?tab=wiring&year='+project.work_season+'&project='+id}>{p('3D model & electronics','מודל תלת־ממד ואלקטרוניקה')} ↗</Link><Link to={'/robot-build?project='+id}>{p('Robot build','בניית הרובוט')}</Link></nav>
@@ -65,7 +73,7 @@ export default function Systems({project,data,save,edit,rows}:EngineeringProps&{
  <button onClick={()=>update(n=>n+1)}>↻ {p('Reload systems','טעינת מערכות מחדש')}</button>
  {status!=='ok'?<p role="status">{status==='loading'?'…':p('Cannot load systems','טעינת המערכות נכשלה')}</p>:<>
  <nav>{items.slice().sort((a,b)=>title(a).localeCompare(title(b))).map(i=><button key={i.id} aria-pressed={selected===i.id} onClick={()=>choose(i.id)}>{title(i)} {tree[i.id]?.archived?p('(archived)','(בארכיון)'):''}</button>)}</nav>
- {selected&&items.some(x=>x.id===selected)&&<><fieldset disabled={!edit}><label>{p('Parent system','מערכת אב')}<select value={node.parent} onChange={e=>change({parent:e.target.value})}><option value="">{project.name}</option>{items.filter(x=>validTree({...tree,[selected]:{...node,parent:x.id}})).map(x=><option key={x.id} value={x.id}>{x.name}</option>)}</select></label>
+ {selected&&items.some(x=>x.id===selected)&&<><fieldset disabled={!edit}><label>{p('Parent system','מערכת אב')}<select value={node.parent} onChange={e=>change({parent:e.target.value})}><option value="">{project.name}</option>{items.filter(x=>tree[x.id]?.plan?.type!=='רכיב'&&validTree({...tree,[selected]:{...node,parent:x.id}})).map(x=><option key={x.id} value={x.id}>{x.name}</option>)}</select></label>
  <label>{p('Responsible','אחראי')}<select value={node.owner} onChange={e=>change({owner:e.target.value})}><option value="">—</option>{data.members.map(x=><option key={x.id} value={x.id}>{x.display_name}</option>)}</select></label>
  {(['assets','records'] as const).map(k=><details key={k}><summary>{k==='assets'?p('Installed equipment references','קישורים לציוד'):p('Requirements & interfaces','דרישות וממשקים')} · {node[k].length}</summary>
  {(k==='assets'?assets:records).map(x=><label key={x.id}><input type="checkbox" checked={node[k].includes(x.id)} onChange={e=>change({[k]:e.target.checked?[...node[k],x.id]:node[k].filter(a=>a!==x.id)})}/>{x.name}</label>)}</details>)}

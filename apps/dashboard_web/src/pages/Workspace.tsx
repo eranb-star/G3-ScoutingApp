@@ -32,6 +32,8 @@ function Board({year}:{year:number}){
  const [capacity,setCapacity]=useState('')
  const dragged=useRef<{id:string,x:number}|null>(null)
  const [query,search]=useState(''),[zoom,scale]=useState(14),[timeline,toggle]=useState(false)
+ const mapProject=params.get('tab')==='systems'?params.get('project'):null
+ const mapRevision=data?.changes.find(c=>c.kind==='structure'&&c.project_id===mapProject)?.revision||0
  const tab=params.get('tab')||'gantt',system=['systems','wiring'].includes(tab)
  const go=(o:Record<string,string>)=>{const q=new URLSearchParams(params);Object.entries(o).forEach(([k,v])=>v?q.set(k,v):q.delete(k));setParams(q);if(o.task!=='')msg('')}
  useEffect(()=>{
@@ -47,6 +49,18 @@ function Board({year}:{year:number}){
   window.addEventListener('online',load)
   return ()=>{disposed=true;document.removeEventListener('visibilitychange',resume);window.removeEventListener('online',load)}
  },[year,refresh,cached])
+ useEffect(()=>{
+  let disposed=false,checking=false
+  const timer=mapProject&&data?.extended?window.setInterval(async()=>{
+   if(document.hidden||!navigator.onLine||busy.current||checking)return
+   checking=true
+   try{
+    const result=await supabase.from('season_current').select('revision').eq('yr',year).eq('project_id',mapProject).eq('kind','structure').maybeSingle()
+    if(!disposed&&!busy.current&&!result.error&&result.data?.revision>mapRevision)reload(n=>n+1)
+   }catch{/* Retry on the next visible interval. */}finally{checking=false}
+  },10000):undefined
+  return ()=>{window.clearInterval(timer);disposed=true}
+ },[year,mapProject,mapRevision,data?.extended])
  const save:Save=async(kind,project_id,target,payload,revision,push)=>{
   if(busy.current||failed||!data?.extended||!navigator.onLine){msg(p('Offline. No shared changes were saved.','אין חיבור. השינויים לא נשמרו לצוות.'));return false}
   busy.current=true;spin(true)

@@ -11,6 +11,7 @@ import {disposeObject} from '../lib/robotStudioGeometry'
 import {buildHarness} from '../wiring/assembly.mjs'
 import {kinds} from '../wiring/routes.mjs'
 import HarnessDesk from '../wiring/HarnessDesk'
+import SystemsStart from './SystemsStart'
 import {Board} from '../../prototype/SystemMap'
 import {initializeMeshes} from '../../prototype/model'
 import {thumbnails} from '../../prototype/photos'
@@ -40,7 +41,7 @@ async function load(project,choice,jobs,previous){
  const routes=[]
  for(let i=0;i<jobs.length;i+=80)routes.push(...await page(()=>supabase.from('task_routing').select('task_id,lead_team,partners').in('task_id',jobs.slice(i,i+80)).order('task_id')))
  const id=choice||catalog[0]?.id
- if(!id)return {catalog,cad,routes,design:null}
+ if(!id||id==='plan')return {catalog,cad,routes,design:null}
  if(!catalog.some(d=>d.id===id))return {catalog,cad,routes,design:null,missing:true}
  const {data:design,error}=await supabase.from('robot_studio_scenes').select('id,revision,name,document').eq('id',id).eq('document->>projectId',project).single()
  if(error||design?.document?.projectId!==project||design.id!==id)throw Error('access')
@@ -58,9 +59,15 @@ async function load(project,choice,jobs,previous){
 
 export default function ConnectedSystems(props){
  const {project,items,tree,data}=props
+ const [,paint]=useState(0)
+ useEffect(()=>{
+  let active=true
+  getG3Pack().then(pack=>{if(active){initializeMeshes(pack);thumbnails();paint(1)}}).catch(()=>{})
+  return()=>{active=false}
+ },[])
  const host=useRef(null),[root,attach]=useState(null)
  const first=items.map(x=>tree[x.id]?.studio?.scene).find(Boolean)
- const [choice,pick]=useState(first||''),[attempt,retry]=useState(0),[result,set]=useState(null)
+ const [choice,pick]=useState(first||(items.some(x=>tree[x.id]?.plan)?'plan':'')),[attempt,retry]=useState(0),[result,set]=useState(null)
  const ids=data.jobs.filter(t=>t.project_id===project.id).map(t=>t.id).join(',')
  useEffect(()=>{attach(host.current.shadowRoot||host.current.attachShadow({mode:'open'}))},[])
  useEffect(()=>{
@@ -94,7 +101,7 @@ export default function ConnectedSystems(props){
  </>,root)}</div>
 }
 
-function Panel({catalog,design,cad,legacy,routes,h=blank,option,missing,failed,pick,refresh,project,items,tree,maps,rows,data,edit,saveNode,openManager,canManage,dirty}){
+function Panel({catalog,design,cad,legacy,routes,h=blank,option,missing,failed,pick,refresh,project,items,tree,maps,rows,data,edit,saveNode,openManager,canManage,dirty,addPlan}){
  const [message,say]=useState(''),[busy,spin]=useState(false)
  const base='&year='+project.work_season+'&project='+project.id
  const wiring='/workspace?tab=wiring'+base+(design?'&design='+design.id:'')
@@ -109,8 +116,10 @@ function Panel({catalog,design,cad,legacy,routes,h=blank,option,missing,failed,p
  const asset=design.document.assets.find(a=>a.id===part.assetId)
  return {id:'studio:'+part.id,name:part.name,parent:option.parts.some(p=>p.id===part.parent)?'studio:'+part.parent:'all',type:part.group?'תת־מערכת':'רכיב',desc:asset?.name||part.material,model:asset?.kind==='onshape'?'Onshape':'Studio'}
  }):[]
- const custom=studioRows.concat(visible.filter(x=>!reverse(x)).map(x=>{
- const parent=visible.find(y=>y.id===tree[x.id]?.parent)
+ const custom=studioRows.concat(visible.filter(x=>!reverse(x)&&(!design||!tree[x.id]?.plan)).map(x=>{
+ const parent=visible.find(y=>y.id===tree[x.id]?.parent&&(!design||!tree[y.id]?.plan||reverse(y)))
+ const plan=tree[x.id]?.plan
+ if(plan)return {id:x.id,name:x.name,parent:parent?(reverse(parent)||parent.id):'all',type:plan.type,desc:plan.desc,model:plan.model,photo:plan.photo,planned:true,team:data.members.find(m=>m.id===tree[x.id]?.owner)?.display_name||plan.team}
  return {id:x.id,name:x.name,parent:parent?(reverse(parent)||parent.id):'all',type:parent?'תת־מערכת':'מערכת',desc:x.description,team:data.members.find(m=>m.id===tree[x.id]?.owner)?.display_name}
  }))
  const scope=k=>matches(k)||visible.find(x=>x.id===k)
@@ -196,13 +205,16 @@ function Panel({catalog,design,cad,legacy,routes,h=blank,option,missing,failed,p
  </div>})}
  <Link to="/engineering/cad">לספריית Onshape ↗</Link></section>
  }
- const banner=<><div className="mast"><b>לוח מערכות</b>
- <select disabled={!catalog.length} aria-label="תכנון להצגה" value={design?.id||''} onChange={e=>pick(e.target.value)}>
- {!design&&<option value="">בחירת תכנון</option>}{catalog.map(c=><option value={c.id} key={c.id}>{c.name} · v{c.revision}</option>)}</select>
+ const empty=!design&&!visible.length&&!catalog.length
+ const banner=<>
+ {!design?<SystemsStart {...{items,tree,project,data,addPlan,dirty,empty,edit}}/>:<button onClick={()=>pick('plan')}>למפת המערכות העצמאית והוספת מכלולים</button>}
+ {!empty&&<><div className="mast"><b>לוח מערכות</b>
+ {catalog.length>0&&<select  aria-label="תכנון להצגה" value={design?.id||''} onChange={e=>pick(e.target.value||'plan')}>
+ <option value="">מפת המערכות בלבד</option>{catalog.map(c=><option value={c.id} key={c.id}>{c.name} · v{c.revision}</option>)}</select>}
  <button onClick={refresh}>רענון</button></div>
  <div className="tools"><Link to={wiring}>פתיחת התכנון באלקטרוניקה</Link>
  <Link to={'/workspace?tab=gantt'+base}>גאנט הפרויקט</Link></div>
- {!h.state.devices.length&&<p role="status">{failed?'טעינת החיבורים נכשלה. אפשר לנסות שוב או להשתמש במבנה הקיים.':missing?'התכנון המשויך אינו זמין. בחרו תכנון אחר.':legacy?'תכנון סטודיו · החיווט מחושב לפי השיוכים השמורים.':design?'לתכנון זה אין מפת חיווט אוטומטית. פתחו אותו בסטודיו.':'אפשר לתכנן מערכות כבר עכשיו. לשילוב חיווט שמרו תכנון G3 באלקטרוניקה.'}</p>}</>
+ {!h.state.devices.length&&<p role="status">{failed?'טעינת החיבורים נכשלה. אפשר לנסות שוב או להשתמש במבנה הקיים.':missing?'התכנון המשויך אינו זמין. בחרו תכנון אחר.':legacy?'תכנון סטודיו · החיווט מחושב לפי השיוכים השמורים.':design?'לתכנון זה אין מפת חיווט אוטומטית. פתחו אותו בסטודיו.':'מפת תכנון עצמאית · חיווט מוצג רק בתכנון אלקטרוניקה מקושר.'}</p>}</>}{empty&&failed&&<button onClick={refresh}>טעינת התכנונים נכשלה · ניסיון נוסף</button>}</>
  const legacyRows=inside=>{
  const ids=new Set(inside.map(n=>h.ids[n.id]))
  return legacy?.rows?.filter(r=>ids.has(r.a)||ids.has(r.b))||[]
@@ -216,7 +228,7 @@ function Panel({catalog,design,cad,legacy,routes,h=blank,option,missing,failed,p
  {legacy.warnings?.map((x,i)=><small key={i}>{x}</small>)}</>}
  <Link to={wiring}>למודל ולבדיקות באלקטרוניקה ←</Link></section>
  }
- return <Board live={{legacy,legacyRows,legacyView,h,custom,review:{},info,banner,tasks,jobsFor,cad:cadPanel,add:canManage?<button onClick={openManager}>＋ מערכת או משימות</button>:null,
+ return <Board live={{startOnly:empty,legacy,legacyRows,legacyView,h,custom,review:{},info,banner,tasks,jobsFor,cad:cadPanel,add:canManage?<button onClick={openManager}>＋ מערכת או משימות</button>:null,
  viewer:(v,back)=><><div className="returnbar"><button onClick={back}>→ חזרה ללוח המערכות</button><Link to={wiring}>עריכה באלקטרוניקה</Link></div>
  <HarnessDesk option={option} initialPart={v.part} initialWire={v.wire} editable={false}/></>}}/>
 }

@@ -11,11 +11,11 @@ import {acceptRevision} from '../src/wiring/revision'
 
 
 const key='g3.systems.demo.1'
-const purposes=['מניעה את הרובוט ומכוונת כל גלגל בנפרד.','מעבירה אנרגיה מהמצבר דרך המפסק ולוח החלוקה.','מקבלת פקודות נהג, קוראת חיישנים ושולטת במנועים.','מזהה מטרות ומעבירה נתוני מיקום לבקר.']
+export const purposes=['מניעה את הרובוט ומכוונת כל גלגל בנפרד.','מעבירה אנרגיה מהמצבר דרך המפסק ולוח החלוקה.','מקבלת פקודות נהג, קוראת חיישנים ושולטת במנועים.','מזהה מטרות ומעבירה נתוני מיקום לבקר.']
 const functionsById={frame:'נושאת את מכלולי ההנעה ואת לוח האלקטרוניקה',bat:'מקור האנרגיה של הרובוט',sb:'מאפשר לנתק ולהחליף מצבר',main:'ניתוק ראשי והגנה על ההזנה',pdh:'מחלק הזנה למעגלי הרובוט',rio:'מריץ את קוד הרובוט ומתקשר עם הרכיבים',radio:'מקשר בין עמדת הנהג לרשת הרובוט',rsl:'מציגה את מצב הרובוט',imu:'מודד את כיוון השלדה וקצב הסיבוב',vrm:'מספק מתח מיוצב'}
-const role=d=>functionsById[d.id]||({module:'מסובב את הגלגל ומכוון אותו לזווית הרצויה',encoder:'מודד את זווית ההיגוי המוחלטת ומדווח לבקר',k8out:d.parent?d.id.startsWith('S')?'מסובב את המודול לזווית המבוקשת':'מסובב את הגלגל לנסיעה':'מספק תנועה סיבובית',ll4:'מזהה מטרות ומעבירה נתונים ברשת'})[d.key]||d.label
-const title=d=>d.key==='module'?'מודול '+d.label:d.parent?({'D':'מנוע נסיעה','S':'מנוע היגוי','E':'חיישן זווית'})[d.id[0]]:d.label
-const team=d=>d.key==='module'||d.key==='frame'?'מכניקה':d.key==='ll4'?'תוכנה':'אלקטרוניקה'
+export const role=d=>functionsById[d.id]||({module:'מסובב את הגלגל ומכוון אותו לזווית הרצויה',encoder:'מודד את זווית ההיגוי המוחלטת ומדווח לבקר',k8out:d.parent?d.id.startsWith('S')?'מסובב את המודול לזווית המבוקשת':'מסובב את הגלגל לנסיעה':'מספק תנועה סיבובית',ll4:'מזהה מטרות ומעבירה נתונים ברשת'})[d.key]||d.label
+export const title=d=>d.key==='module'?'מודול '+d.label:d.parent?({'D':'מנוע נסיעה','S':'מנוע היגוי','E':'חיישן זווית'})[d.id[0]]:d.label
+export const team=d=>d.key==='module'||d.key==='frame'?'מכניקה':d.key==='ll4'?'תוכנה':'אלקטרוניקה'
 const jobs=[
  ['שרטוט','לבדוק תושבת ומרווח לסיבוב','תעדו בשרטוט את מיקום החורים ואת המרחב הפנוי למחברים.',[], ''],
  ['מכניקה','להרכיב את המודול','ודאו סיבוב חופשי ותעדו בדיקת הידוק.',[0],''],
@@ -61,8 +61,9 @@ export function Board({live}){
   set({...db,cad,review:{...db.review,[c]:true}})
  }
  const full=k=>[find(k)?.name,by[k]?.parent&&find(by[k].parent).name].filter(Boolean).join(' · ')
- const thumb=n=>photos[n?.d?.key]?<img src={photos[n.d.key]} alt=""/>:<span className="sym">{n.type==='מערכת'?'◫':'◇'}</span>
+ const thumb=n=>photos[n?.d?.key||n?.photo]?<img src={photos[n.d?.key||n.photo]} alt=""/>:<span className="sym">{n.type==='מערכת'?'◫':'◇'}</span>
  const show=(part,wire)=>{view({part,wire});window.scrollTo(0,0)}
+ if(live?.startOnly)return <div className="sys">{live.banner}{null}</div>
  if(viewer&&live)return live.viewer(viewer,()=>view(null))
  if(viewer)return <div className="wrapped"><div className="returnbar"><button onClick={()=>view(null)}>→ חזרה ללוח המערכות</button><b>{item?.name||'כל הרובוט'}</b><small>{saved?'נשמר מקומית':'זמני בלבד'}</small></div><Desk value={s} onChange={update} initialPart={viewer.part} initialWire={viewer.wire}/></div>
  const stat=k=>scope(k).filter(n=>n.type==='רכיב').length
@@ -84,15 +85,16 @@ export function Board({live}){
  <div className="head"><div><h1>{search?'תוצאות חיפוש':item?.name||'מפת הרובוט'}</h1><p>{item?.desc||'בחרו מערכת כדי לראות ממה היא בנויה, איך היא מחוברת ומי עובד עליה.'}</p></div>
  {devices.length>0&&<button className="primary" onClick={()=>show(item?.d?id:'','')}>רובוט וחיווט ב־3D ↗</button>}</div>
  <div className="tools"><input type="search" value={search} onChange={e=>query(e.target.value)} placeholder="חיפוש בכל הרובוט לפי שם, דגם או צוות" aria-label="חיפוש בכל הרובוט"/>{search?<button onClick={()=>query('')}>ניקוי חיפוש</button>:live?live.add:<button onClick={()=>add({parent:item?.type==='רכיב'?item.parent:id})}>＋ הוספה ללוח</button>}</div>
- {!search&&id==='all'&&kids("all").every(x=>x.type==='מערכת')&&kids("all").length<=12&&<div className="overview">{kids("all").map((group,i)=><button key={group.id} onClick={()=>go(group.id)}>{i<4&&s.devices.length?<img alt="" src={photos[["module","pdh","rio","ll4"][i]]}/>:<span className="sym">◇</span>}<strong>{group.name}</strong><small>{stat(group.id)} רכיבים</small></button>)}</div>}
+ {!search&&id==='all'&&kids("all").every(x=>x.type==='מערכת')&&kids("all").length<=12&&<div className="overview">{kids("all").map((group,i)=><button key={group.id} onClick={()=>go(group.id)}>{i<4&&s.devices.length?<img alt="" src={photos[["module","pdh","rio","ll4"][i]]}/>:thumb(group)}<strong>{group.name}</strong><small>{stat(group.id)} רכיבים</small></button>)}</div>}
  {search?<section>{selected.length?selected.map(card):'לא נמצאו התאמות'}</section>:<>
  {corner&&db.review[corner]&&<button className="wait" onClick={()=>mode('cad')}>השרטוט השתנה · בדקו את ההשפעה על המודול ←</button>}
  <div className="tabs">{[['info',id==='all'?'כל המבנה':item.type==='רכיב'?'פרטי רכיב':'מבנה'],...(item?.type==='רכיב'?[]:[['list','טבלת רכיבים']]),['wires','חיווט · '+(live?.legacy?(live.legacy.problem?'לבדיקה':live.legacyRows(inside).length):links.length)],['tasks','משימות · '+tasks.length],['cad','Onshape']].map(([k,label])=><button key={k} aria-pressed={tab===k} onClick={()=>mode(k)}>{label}</button>)}</div>
  {live&&live.info(id,tab,inside)}
  {tab==='list'&&matrix}
  {tab==='info'&&id==='all'&&<section><h2>{counts('מערכת')} מערכות · {counts('תת־מערכת')} תתי־מערכות · {counts('רכיב')} רכיבים</h2>
- {selected.map(n=>n.type!=='מערכת'?card(n):<details key={n.id} open={n.id==='g0'}><summary>{n.name} · {stat(n.id)} רכיבים</summary>{kids(n.id).map(card)}<button onClick={()=>go(n.id)}>פתיחת {n.name} ←</button></details>)}</section>}
+ {selected.map(n=>n.type!=='מערכת'?card(n):<details key={n.id} open={n.id==='g0'||n.planned&&n===selected[0]}><summary>{n.name} · {stat(n.id)} רכיבים</summary>{kids(n.id).map(card)}<button onClick={()=>go(n.id)}>פתיחת {n.name} ←</button></details>)}</section>}
  {tab==='info'&&item&&<>
+ {item.planned&&<section className="focus">{thumb(item)}<div><small>בתכנון · {item.type}</small><h2>{item.model||item.name}</h2><p>{item.desc}</p></div></section>}
  {item.d&&<section className="focus">{thumb(item)}<div><small>{item.type} · {item.team}</small><h2 dir="auto">{item.model}</h2><p>{item.desc}</p><div className="chips">{item.d.can!=null&&<b dir="ltr">CAN ID {item.d.can}</b>}{item.d.ch!=null&&<b dir="ltr">PDH CH {item.d.ch}</b>}</div></div></section>}
  {selected.length>0&&<section><h2>מה יש בפנים?</h2>{selected.map(card)}</section>}
  {!live&&!item.d&&item.team&&<section><b>{item.team} · בתכנון בלבד</b><p>הפריט מופיע בלוח גם לפני שיש לו מודל או חיווט.</p></section>}

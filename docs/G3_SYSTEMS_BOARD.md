@@ -1,3 +1,9 @@
+## Electronics CAD review · 621bb78 deployed to production · 2026-12-30
+
+[CI passed](https://github.com/eranb-star/G3-ScoutingApp/actions/runs/52636253806). [Vercel production](https://vercel.com/eranbos-projects/g3-scouting-app-5qpe/Cf2aS2hY78gjSkCtiH1oHgogBNJj) Ready and Current on [G3 Electronics](https://g3-6740.com/workspace?tab=wiring&year=2027&project=bad66efd-921e-4f16-bdaf-4e923fd8dd1f). No schema migration, CAD publication or production design save. Authenticated production project comparison matched the three pre-release v2 names and versions, all 43 displayed routes each on two automatic designs (24119 and 24120 mm) and 16 displayed legacy lengths. This compares visible data, not a database checksum. Opening the link picker and cancelling in a new unsaved design also worked at 390 px. No approved models were available to this production account. A real team comparison requires two approved snapshots of the same source in Studio, selected installed version first. Do not publish private QA geometry.
+
+Production web files served by g3-6740.com in Chromium desktop 1366 and emulated touch 390, with isolated QA reads and locally supplied A/B CAD library and G3 geometry. Production backend requests blocked for this replay. Both widths passed initial linking, visual yellow original 41/41, red ring and blocked CAN 40/41, mint proposed 196 mm 41/41, full robot, refocus, and cancellation back to A. No horizontal overflow. Private captures under docs/staging/g3-lab.local/live-*.png. The alternate is advisory only, one other clearance warning persists. Physical device, cable motion and installation remain unverified. Live Onshape publication and authenticated production A/B comparison remain untested.
+
 # Systems board · isolated review only
 
 Open docs/staging/g3-lab.local/G3-Systems.html locally in Chrome. Built with node prototype/build-systems.mjs from apps/dashboard_web using the existing private mesh files. Do not publish the bundle. No backend credentials, production writes, task assignments or CAD requests. Browser local storage only. Reset affects this sample only.
@@ -61,3 +67,11 @@ Focused full-ab checks include successful and rejected detours and immutable inp
 ## Electronics entry and approval
 
 Open Electronics in an automatic G3 design with editing enabled. Link a fixed approved assembly from the Studio library by selecting its installed revision and entering the placement in mm and yaw in degrees. Preview the placement and apply to the draft. Use Check for approved update to compare the most recently published snapshot from the same source. Save version only after checking the draft. The candidate detour is never auto-applied. No schema changes or bulk update. Legacy and manual plans keep their existing controls.
+
+## Standalone systems map
+
+In Systems select the target project. On an empty map choose the G3 template, an accessible same-season Studio design from another project, or a manual system. On a project with a model open the independent map first. Expand each assembly to select children. Check destination and added/skipped counts before saving. Choose an existing parent to add components. The full G3 model illustrates the reference design only. Actual wiring is shown in the linked electronics design.
+
+Planned nodes reuse the revisioned structure tree. The transaction adds missing nodes without writing Studio, Onshape, inventory, Robot Build or tasks. Sibling names are normalized and G3 device slots checked. Ambiguous or incompatible matches require review. Visible maps check the saved revision every ten seconds. A stale submission must be reviewed and retried. Workspace links retain the selected project through login.
+
+Acceptance used Chrome at 390 touch and 1366 desktop with real QA authentication and private mesh storage. One MK4i branch saved 5 nodes, template completion reached 32, and one manual root reached 33. Student and team leader saw updates. Unauthorized writes and stale changes were rejected. For the isolated local fixture run node prototype/build-connected.mjs --start and node prototype/test-start.mjs with PLAYWRIGHT_MODULE set. Keep private geometry outside version control.
