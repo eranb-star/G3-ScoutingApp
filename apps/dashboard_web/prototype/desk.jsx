@@ -1,3 +1,4 @@
+import {layout} from './bends'
 import {Survey,report,estimate} from './Survey'
 import React,{useState,useEffect,useMemo,useRef} from 'react'
 import Studio from '../src/components/RobotStudioCanvas'
@@ -21,6 +22,11 @@ export default function Desk({cadPart,cadObject,value,onChange,canEdit=true,init
  const {rows,faults,by,pairs}=useMemo(()=>planLab(s),[s])
  const stripe='linear-gradient(135deg,#ffe000 50%,#008738 50%)'
  const legend=<p>צהוב · <bdi>CAN H</bdi>　ירוק · <bdi>CAN L</bdi>　השזירה להמחשה</p>
+ function inspectPlug(plug){
+  const target=plug.box.getCenter(plug.box.min.clone()).multiplyScalar(.001).toArray()
+  const camera=target.map((v,i)=>v+(plug.axis[2] ? .075*plug.across[i]+.04*plug.axis[i]+.018*plug.up[i] : .019*plug.across[i]+.02*plug.axis[i]+.083*plug.up[i]))
+  api.current?.restore({target,camera},false)
+ }
  function zoomCable(){
   let best=0,target
   for(const [i,b] of wire.xyz.entries()){
@@ -177,6 +183,7 @@ export default function Desk({cadPart,cadObject,value,onChange,canEdit=true,init
  {wire?<><button className="back" onClick={()=>navigate('wires')}>→ כל החיבורים</button>
  <h2>{layers[wire.layer]} · <bdi>{wire.tag}</bdi></h2>
  {wire.layer==='can'&&legend}
+ {wire.xyz&&wire.fit.ends.map((plug,i)=>plug&&<button key={i} onClick={()=>inspectPlug(plug)}>תקריב מחבר · <bdi>{by[plug.id].label}</bdi></button>)}
  {wire.xyz&&<button onClick={zoomCable}>תקריב הכבל</button>}
  {row(by[wire.a])}{row(by[wire.b])}
  {wire.reason&&<p className="warning">{wire.reason}</p>}
@@ -200,6 +207,13 @@ export default function Desk({cadPart,cadObject,value,onChange,canEdit=true,init
  {faults.map((f,i)=><button key={i} className="warning" onClick={()=>pick(f.id)}><bdi>{name(by[f.id])}</bdi> · {f.reason} ← הצגת הרכיב</button>)}
  <button onClick={()=>report(rows,s,by)}>הורדת דוח בדיקה לסדנה · CSV</button>
  <h3>מחברים ומרווח לכיפוף</h3>
+ {by.radio?.angle===0&&by.radio.x===-212&&by.radio.y===56&&by.vrm?.x===-207&&by.vrm.y===-63&&by.rsl?.z===104&&!cadPart&&!s.cadZones?.length&&<details><summary>פינוי מקום לתקעי הרשת בפריסת G3 הישנה</summary>
+ <p>השינוי יסובב את הרדיו ויעביר אותו למיקום ‎−202, 66, יזיז את ה־VRM למיקום ‎−269, −63 ויגביה את נורית החיווי ב־41 מ״מ. נדרשת תושבת. שינויים נשמרים כמו כל עריכה. מסלולים ידניים יישארו לבדיקה.</p>
+ <button disabled={!canEdit} onClick={()=>commit(layout(s))}>עדכון שלושת הרכיבים וחישוב מחדש</button></details>}
+ {by.rsl?.z===145&&<p>פריסת G3 מניחה תושבת מוגבהת לנורית. נדרשים גם עיגונים לכבלי המצלמות. בדקו מרווח למכלולים שמעל הלוח.</p>}
+ <details><summary>כל קצות החיווט · {rows.length*2}</summary>
+ <p>בחרו קצה להצגת המחבר, המידות והמידע שעדיין חסר.</p>
+ {rows.flatMap(r=>r.fit.registry.map((q,i)=><button key={r.uid+i} className="cable" onClick={()=>pick(r.uid)}><span><bdi>{r.tag} · {by[r.ends[i].id].label}</bdi><br/>{q.kind}</span></button>))}</details>
  <p>נבדקו מעטפות ב־{rows.flatMap(r=>r.fit.ends).filter(Boolean).length} מתוך {rows.length*2} קצוות. צירי הברגים של Kraken מופיעים בפרטי הכבל בנפרד. מיקום וכיוון ההתקנה משוערים. מרווח השליפה שנבדק הוא אורך נוסף של התקע.</p>
  <p>בחרו כבל כדי לראות את מידות המחבר, מקור הנתונים ומה צריך לתקן. בכבלי רשת השתמשנו בתקע ייחוס של Phoenix Contact.</p>
  {rows.filter(r=>r.fit.ends.some(Boolean)).map(r=><button key={r.uid} onClick={()=>pick(r.uid)} className="cable">

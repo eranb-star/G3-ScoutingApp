@@ -1,6 +1,7 @@
+import {layout} from './bends'
 import {audit} from './connectorFit'
 import {port,detail,crossings} from './harness'
-import {seed,groups,checks,sizes,dims,powered,wantsCAN,names,corners} from './model'
+import {seed,groups,checks,sizes,meshes,dims,powered,wantsCAN,names,corners} from './model'
 import {makePlan} from '../src/wiring/routes.mjs'
 
 export const layers={all:'הכול',power:'חשמל',can:'CAN',lan:'Ethernet',aux:'אותות',none:'ללא חיווט'}
@@ -24,7 +25,7 @@ export function start(){
   s.devices.push({key:'encoder',id:'E'+c,label:'CANcoder · '+c,group:groups[0],parent:c,x,y,z:159,angle:i*90,can:20+i,ch:8+i})
  }
  s.devices.push({key:'imu',id:'imu',label:'Pigeon 2',group:groups[2],panel:true,x:83,y:86,z:65,angle:0,ch:12,can:3})
- return s
+ return layout(s)
 }
 export const editable=d=>d&&(d.panel||d.extra)&&!d.parent
 export function issue(s,d){
@@ -98,6 +99,6 @@ export function planLab(s){
   if(!r.points)faults.push({id:r.b,reason:r.reason})
  }
  const pairs=crossings(rows,s,by)
- audit(rows,s,by,sizes)
+ audit(rows,s,by,sizes,meshes.module)
  return {rows,faults,by,pairs}
 }

@@ -1,4 +1,12 @@
-## Connector clearance and terminal location review — QA only
+## Formed cable guides and 82-end review — protected QA
+
+[Review electronics](https://g3-scouting-app-5qpe-ox0mhsk7t-eranbos-projects.vercel.app/workspace?year=2027&tab=wiring&project=6740cafe-2027-4aae-a001-123400003041). Start a new G3 sample. Eligible original layouts have an explicit action in Checks to rotate and move the radio, relocate VRM and raise the RSL 41 mm. A physical bracket and cable retention are required. The sample assumes free space above the panel. AUX1 peaks near 262 mm from the model origin. No automatic migrations or changes to stored projects. Recheck derived lengths on any layout change.
+
+- Automated checks on all four default configurations found 41 paths per model, 820 paired checks, no connector-envelope warnings and no non-joint clearance under 1 mm. In the Systemcore example CH20, CAN 3 and RSL use 18 mm planning arcs. The three Ethernet paths use 54 mm arcs against the 52 mm fixed-only reference. User-entered radii can disqualify a guide. Manual paths and calibrated exits retain routing priority. No guarantee for other layouts. Sampled checks against four rotated module meshes include an intentional collision control.
+- Checks → all cable ends lists 82 logical endpoints. Select a row for source, unknowns and connector close-up. 9 ends have separate plug envelopes on Systemcore. Kraken connections share 32 screw axes. [TE 323059](https://www.te.com/en/product-323059.html) and [TE 130452](https://www.te.com/en/product-130452.html) are candidate rings only. [WCP](https://docs.wcproducts.com/welcome/electronics/kraken-x60/kraken-x60-%2B-talonfx/overview-and-features/wiring-and-modularity) does not identify these as factory crimps. No lug fit certification. PDH aperture estimates extracted from local pd.stl are model-local and unregistered. Verify terminal orientation, crimp and lug dimensions, supports, cable part numbers, full moving assembly CAD and actual routing before use. Centerline rendering is illustrative. Do not use for cutting or energizing.
+- Build, test-routes, review/test2027, local Chrome QA account at 1366 and 390 CSS pixels passed. Opened registry and inspected AUX1. Protected preview returned an authentication redirect. No production release.
+
+## Earlier connector clearance baseline — superseded
 
 [Protected electronics preview](https://g3-scouting-app-5qpe-icgjr3r2k-eranbos-projects.vercel.app/workspace?year=2027&tab=wiring&project=6740cafe-2027-4aae-a001-123400003041). Electronics → Checks → choose a cable. The workspace recalculates these checks on the derived plan. No route rewrite, stored calibration migration or production change.
 

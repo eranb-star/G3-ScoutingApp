@@ -1,3 +1,5 @@
+import {plug} from './connectorFit'
+import {shapeLead} from './bends'
 import {radioPorts} from './review/contacts'
 import {separate,audit} from './separate'
 import {spec} from '../src/wiring/workshop.mjs'
@@ -137,7 +139,7 @@ function finish(s,r,a,b){
  if(pts.some(([x,y,h])=>Math.abs(x)>350||Math.abs(y)>350||h<58+r.radius))r.notes.push('מעבר מחוץ למשטח או מתחתיו מחייב בדיקה')
  const vectors=pts.map(p=>new Vector3(...p))
  const legs=vectors.slice(1).map((v,i)=>new Line3(vectors[i],v))
- if(profile.bend){
+ if(profile.bend&&!r.formed){
   const take=vectors.map((v,i)=>!i||i===vectors.length-1?0:profile.bend*Math.tan(legs[i-1].delta(new Vector3()).angleTo(legs[i].delta(new Vector3()))/2))
   if(legs.some((l,i)=>take[i]+take[i+1]>l.distance()))r.notes.push('חסר מרווח לכיפוף. שנו נקודות מעבר')
  }
@@ -183,7 +185,9 @@ export function crossings(rows,s,by){
  Object.assign(r,best.r)
  paths.push({...best,r})
  }
- separate(rows,s,s.devices.filter(d=>!['module','frame'].includes(d.key)).map(d=>({c:[d.x,d.y,d.z],h:[...dims(d),sizes[d.key][2]].map(v=>v/2)})))
+ for(const r of rows)shapeLead(r,s,by)
+ const rigid=rows.flatMap(r=>r.ends.map(e=>plug(r,e,by[e.id],!!s.ports?.[e.key])).filter(Boolean).map(p=>({owner:r,c:p.box.getCenter(new Vector3()).toArray(),h:p.box.getSize(new Vector3()).multiplyScalar(.5).toArray()})))
+ separate(rows,s,[...rigid,...s.devices.filter(d=>!['module','frame'].includes(d.key)).map(d=>({c:[d.x,d.y,d.z],h:[...dims(d),sizes[d.key][2]].map(v=>v/2)}))])
  for(const r of rows)if(r.xyz)finish(s,r,by[r.a],by[r.b])
  const pairs=audit(rows)
  const map=new Map(rows.map(r=>[r.uid,r]))

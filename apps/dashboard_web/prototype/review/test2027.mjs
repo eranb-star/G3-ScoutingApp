@@ -53,6 +53,29 @@ const motion=sweep({...fixture,a,b,length:300,data:{anchor:3,mode:'slide',dx:50,
 assert(motion.connector>0&&motion.connector<1)
 audit([fixture],{ports:{first:{source:'survey'}}},mock,dims)
 assert.equal(fixture.fit.ends[0].rigid,0)
+import {meshes} from './prototype/model'
+import {Box3,Triangle,Vector3} from 'three'
+function hits(route){
+ const mesh=meshes.module,t=new Triangle(),v=new Vector3(),b=new Box3(),q=new Vector3(),arr=mesh.attributes.position
+ const hits=[]
+ for(let a=0;a<4;a++){
+ const p=route.xyz.map(x=>new Vector3(...x).multiplyScalar(.001).applyAxisAngle(new Vector3(0,0,1),a*Math.PI/2))
+ const box=new Box3().setFromPoints(p).expandByScalar(.005)
+ if(!box.intersectsBox(mesh.boundingBox))continue
+ const pts=p.slice(1).flatMap((x,i)=>{const n=Math.ceil(p[i].distanceTo(x)*1000);return Array.from({length:n},(_,j)=>x.clone().lerp(p[i],j/n))}).filter(x=>mesh.boundingBox.distanceToPoint(x)<.005)
+ if(!pts.length)continue
+ let low=.004
+ for(let j=0;j<mesh.index.count;j+=3){
+ t.setFromAttributeAndIndices(arr,...mesh.index.array.subarray(j,j+3))
+ b.setFromPoints([t.a,t.b,t.c])
+ if(!box.intersectsBox(b))continue
+ for(const pt of pts)if(b.distanceToPoint(pt)<low&&t.closestPointToPoint(pt,v).distanceTo(pt)<low){low=v.distanceTo(pt);q.copy(pt)}
+ }
+ if(low<.004)hits.push([route.tag,a,q.toArray().map(v=>Math.round(v*1000)),low])
+ }
+ return hits
+}
+assert(hits({tag:'control',xyz:[[270,-300,0],[270,-300,200],[180,-200,80]]}).length>0)
 const original=start(),before=JSON.stringify(original)
 for(const cpu of ['rio','systemcore'])for(const radio of ['vh','vh2']){
  const state=changeControl(changeControl(original,'rio',cpu),'radio',radio)
@@ -62,6 +85,15 @@ for(const cpu of ['rio','systemcore'])for(const radio of ['vh','vh2']){
  const count=rows.flatMap(r=>r.fit.ends).filter(Boolean).length
  console.log('envelopes',count,'rows with warnings',rows.filter(r=>r.fit.problems.length).length)
  assert.equal(count,cpu==='systemcore'?9:6)
+ assert.equal(rows.flatMap(r=>r.fit.registry).length,82)
+ assert.equal(rows.flatMap(r=>r.fit.problems).length,0)
+ assert.equal(rows.filter(r=>r.formed).length,cpu==='systemcore'?6:3)
+ for(const r of rows.filter(r=>r.formed)){
+  assert.deepEqual(hits(r),[])
+  assert(r.fit.max>=r.formed.radius)
+  assert(!r.notes.some(n=>n.includes('מרווח מול')))
+  assert(r.xyz.flat().every(Number.isFinite))
+ }
  const axes=rows.flatMap(r=>r.fit.axes.filter(Boolean).flat())
  assert(axes.flat().every(Number.isFinite))
  assert.equal(new Set(axes.map(p=>p.join(','))).size,32)

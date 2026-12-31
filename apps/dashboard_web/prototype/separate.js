@@ -68,7 +68,7 @@ function subdivide(xyz){
 export function separate(rows,s,obstacles){
  const all=rows.filter(r=>r.xyz)
  for(const r of all){
- r.lock=!!s.paths?.[r.uid]?.via?.length
+ r.lock=!!r.formed||!!s.paths?.[r.uid]?.via?.length
  if(!r.lock)r.xyz=subdivide(r.xyz)
  }
  const pairs=[]
@@ -78,9 +78,20 @@ export function separate(rows,s,obstacles){
  let count=0
  for(const [a,b,shared] of pairs){
  if(a.lock&&b.lock)continue
+ // Reserve the connector diagonal on rigid leads, including neighbouring wires.
+ const margin=(r,i)=>r.formed&&r.layer==='lan'&&(i===0||i===r.xyz.length-2)?Math.max(r.radius,9.6):r.radius
  const need=a.radius+b.radius+(shared?7.5:a.a==='bat'&&b.a==='bat'?4:2.5)
  const A=a.box,B=b.box
- const hit=find(shared?(a.b===b.a?A.slice(0,-1):A.slice(1)):A,shared?(b.b===a.a?B.slice(0,-1):B.slice(1)):B,need-.02)
+ let hit=find(shared?(a.b===b.a?A.slice(0,-1):A.slice(1)):A,shared?(b.b===a.a?B.slice(0,-1):B.slice(1)):B,need-.02)
+ let distance=need
+ if(!shared)for(const [x,y,flip] of [[a,b,false],[b,a,true]]){
+  if(!x.formed||x.layer!=='lan')continue
+  for(const l of [x.box[0],x.box.at(-1)]){
+   const target=margin(x,l.i)+y.radius+1.5
+   const h=flip?find(y.box,[l],target-.02):find([l],y.box,target-.02)
+   if(h){hit=h;distance=target}
+  }
+ }
  if(!hit)continue
  count++
  const {i,j,t,u,mm}=hit
@@ -90,7 +101,7 @@ export function separate(rows,s,obstacles){
  const vec=mm>.001?[hit.x/mm,hit.y/mm,hit.z/mm]:[0,0,1]
  for(const [r,k,w] of list){
  const p=r.xyz[k]
- for(let axis=0;axis<3;axis++)p[axis]+=Math.max(-4,Math.min(4,(need-mm)*w*vec[axis]/total))
+ for(let axis=0;axis<3;axis++)p[axis]+=Math.max(-4,Math.min(4,(distance-mm)*w*vec[axis]/total))
  }
  }
  if(!count&&round>10)break
@@ -98,7 +109,8 @@ export function separate(rows,s,obstacles){
  const pts=r.xyz
  for(let i=1;i<pts.length-2;i++){
   const p=pts[i],q=pts[i+1]
-  for(const {c,h} of obstacles){
+  for(const {c,h,owner} of obstacles){
+   if(owner===r)continue
    const pad=r.radius+.25
    if(c.some((v,k)=>Math.min(p[k],q[k])>v+h[k]+pad||Math.max(p[k],q[k])<v-h[k]-pad))continue
    let lo=0,hi=1
@@ -109,6 +121,7 @@ export function separate(rows,s,obstacles){
     lo=Math.max(lo,Math.min(a,b));hi=Math.min(hi,Math.max(a,b))
    }
    if(hi<=lo)continue
+   if(owner)count++
    let best=Infinity,axis=0
    for(let k=0;k<3;k++)for(const sign of [-1,1]){
     const depth=sign*(h[k]+pad+.2)-((p[k]-c[k])+(q[k]-p[k])*(lo+hi)/2)

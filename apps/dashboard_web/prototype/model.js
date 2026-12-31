@@ -189,8 +189,8 @@ export function renderData(s,id,wires,plan,filter){
    }else branch.add(new T.Mesh(new T.TubeGeometry(path,Math.max(8,Math.ceil(net.mm/3)),radius,6,false),new T.MeshStandardMaterial({color,emissive:color,emissiveIntensity:.35})))
    if(!net.xyz)for(const v of [ps[0],ps.at(-1)]){const end=new T.Mesh(new T.SphereGeometry(.003,8,6),new T.MeshBasicMaterial({color}));end.position.copy(v);branch.add(end)}
    for(const plug of net.fit?.ends||[]){
-    if(!plug)continue
-    const shell=new T.Mesh(new T.BoxGeometry(...plug.size.map(n=>n/1000)),new T.MeshStandardMaterial({color:net.layer==='lan'?0x59caff:0x363644,transparent:true,opacity:net.layer==='lan'?.24:.86}))
+    if(!plug||net.layer==='lan')continue
+    const shell=new T.Mesh(new T.BoxGeometry(...plug.size.map(n=>n/1000)),new T.MeshStandardMaterial({color:0x363644,transparent:true,opacity:.86}))
     shell.position.copy(plug.box.getCenter(new T.Vector3())).multiplyScalar(.001)
     shell.quaternion.setFromRotationMatrix(new T.Matrix4().makeBasis(...[plug.across,plug.up,plug.axis].map(a=>new T.Vector3(...a))))
     branch.add(shell)
