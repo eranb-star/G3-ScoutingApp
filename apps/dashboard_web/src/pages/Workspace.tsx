@@ -20,6 +20,13 @@ function Board({year}:{year:number}){
  const {profile}=useMemberAuth(),{pick:p,language}=useLocalization(),{can}=useAccessControl()
  const [params,setParams]=useSearchParams()
  const [data,set]=useState<Snapshot>(),[notice,msg]=useState(''),[failed,fail]=useState(false),[refresh,reload]=useState(0)
+ const [offline,setOffline]=useState(!navigator.onLine)
+ useEffect(()=>{
+  const network=()=>setOffline(!navigator.onLine)
+  window.addEventListener('online',network)
+  window.addEventListener('offline',network)
+  return()=>{window.removeEventListener('online',network);window.removeEventListener('offline',network)}
+ },[])
  const cacheKey='g3-plan-v1:'+profile?.id+':'+profile?.role+':'+year
  const [cached,cache]=useState(()=>{try{return !!sessionStorage.getItem(cacheKey)}catch{return false}})
  function remember(v:Snapshot){
@@ -140,6 +147,7 @@ function Board({year}:{year:number}){
  <label>{p('Find task or person','חיפוש משימה או אחראי')}<input type="search" value={query} onChange={e=>search(e.target.value)}/></label></>}
  <button disabled={failed&&!cached} onClick={()=>{if(cached){sessionStorage.removeItem(cacheKey);cache(false)}else remember(data)}}>{cached?p('Remove tab copy','הסרת עותק מהלשונית'):p('Keep plan in this tab · 24h','שמירת התוכנית בלשונית · עד 24 שעות')}</button><small>{p('Loaded','נטען')} {new Date(data.when).toLocaleString(language)}</small></div>
  {year===2026&&<p>{p('2026 history · read only','היסטוריית 2026 · צפייה בלבד')} <Link to='/season-planning?season=2027&view=rehearsal'>{p('Open isolated rehearsal','לחזרה המבודדת')}</Link></p>}{failed&&error}{!data.extended&&<p role="alert">{p('Planning extensions unavailable. Showing source records only.','הרחבות התכנון אינן זמינות. מוצגות רשומות המקור בלבד.')}</p>}
+ {offline&&<p role="status">{p('Offline. Team saves are paused. Keep this page open until you reconnect.','אין חיבור. השמירה לצוות מושהית. השאירו את המסך פתוח עד לחזרת החיבור.')}</p>}
  {notice&&<p role="status">{notice}</p>}
  {id&&!project&&<p role="alert">{p('Project not found in this season. Check season and access.','הפרויקט לא נמצא בעונה הזו. בדקו עונה והרשאות.')}</p>}
  {system?<Suspense fallback="…">{!project?<section><h2>{id?p('Project unavailable for this season','הפרויקט אינו זמין בעונה זו'):p('Which robot are you working on?','על איזה רובוט עובדים?')}</h2><nav>{projects.map(x=><button key={x.id} onClick={()=>go({project:x.id,task:''})}>{x.name} ←</button>)}</nav>{!projects.length&&<Link to="/projects">{p('Projects','פרויקטים')}</Link>}</section>:tab==='systems'?<Systems rows={rows} key={project.id} project={project} edit={engineer} save={save} data={data}/>:<Electronics key={project.id+':'+refresh} project={project} edit={engineer} save={save} data={data}/>}</Suspense>:

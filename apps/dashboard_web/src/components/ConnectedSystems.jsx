@@ -1,3 +1,4 @@
+import {workspaceRead} from '../lib/workspaceRead'
 import React,{useEffect,useRef,useState} from 'react'
 import {createPortal} from 'react-dom'
 import {Link} from 'react-router-dom'
@@ -18,7 +19,7 @@ import {thumbnails} from '../../prototype/photos'
 import style from '../../prototype/systems.css?inline'
 import desk from '../../prototype/desk.css?inline'
 
-const page=q=>readBuildPages((a,b)=>q().range(a,b))
+const page=q=>readBuildPages((a,b)=>workspaceRead(()=>q().range(a,b)))
 const blank={state:{devices:[]},ids:{}}
 const initial={catalog:[],cad:[],routes:[],design:null}
 async function existingRoutes(scene,option){
@@ -43,9 +44,9 @@ async function load(project,choice,jobs,previous){
  const id=choice||catalog[0]?.id
  if(!id||id==='plan')return {catalog,cad,routes,design:null}
  if(!catalog.some(d=>d.id===id))return {catalog,cad,routes,design:null,missing:true}
- const {data:design,error}=await supabase.from('robot_studio_scenes').select('id,revision,name,document').eq('id',id).eq('document->>projectId',project).single()
+ const {data:design,error}=await workspaceRead(()=>supabase.from('robot_studio_scenes').select('id,revision,name,document').eq('id',id).eq('document->>projectId',project).single())
  if(error||design?.document?.projectId!==project||design.id!==id)throw Error('access')
- const access=await supabase.rpc('studio_source_access',{p_document:design.document})
+ const access=await workspaceRead(()=>supabase.rpc('studio_source_access',{p_document:design.document}))
  if(access.error||access.data!==true)throw Error('access')
  validateScene(design.document)
  const option=activeOption(design.document)
@@ -74,7 +75,7 @@ export default function ConnectedSystems(props){
  let active=true,pending=false,previous=null
  set(null)
  const refresh=async()=>{
- if(pending||!active||document.hidden)return
+ if(pending||!active||(previous&&(document.hidden||!navigator.onLine)))return
  pending=true
  try{
  const value=await load(project.id,choice,ids?ids.split(','):[],previous)
@@ -84,8 +85,8 @@ export default function ConnectedSystems(props){
  }
  refresh()
  const timer=setInterval(refresh,30000)
- window.addEventListener('focus',refresh);document.addEventListener('visibilitychange',refresh)
- return()=>{active=false;clearInterval(timer);window.removeEventListener('focus',refresh);document.removeEventListener('visibilitychange',refresh)}
+ window.addEventListener('online',refresh);window.addEventListener('focus',refresh);document.addEventListener('visibilitychange',refresh)
+ return()=>{active=false;clearInterval(timer);window.removeEventListener('online',refresh);window.removeEventListener('focus',refresh);document.removeEventListener('visibilitychange',refresh)}
  },[choice,attempt,ids,project.id])
  return <div ref={host} dir="rtl">{root&&createPortal(<><style>{desk+style+`
  :host{display:block;color:#142338;font:16px Arial,sans-serif}

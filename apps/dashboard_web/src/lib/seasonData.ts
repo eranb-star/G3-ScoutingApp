@@ -1,3 +1,4 @@
+import {workspaceRead} from './workspaceRead'
 import {supabase} from '../supabase'
 import {readBuildPages} from './robotBuildWorkspace'
 import type {Job,Edge} from './seasonGraph'
@@ -21,7 +22,7 @@ function valid(c:Change){
  return c.kind==='structure'&&a.tree&&typeof a.tree==='object'&&Object.values(a.tree).every((n:any)=>n&&text(n.owner)&&text(n.parent)&&strings(n.assets)&&strings(n.records))
 }
 export async function loadPlan(year:number):Promise<Snapshot>{
- const read=async(table:string,cols:string,keys:string[],filter:(q:any)=>any=(q)=>q)=>readBuildPages<any>((a,z)=>keys.reduce((q,k)=>q.order(k),filter(supabase.from(table).select(cols))).range(a,z))
+ const read=async(table:string,cols:string,keys:string[],filter:(q:any)=>any=(q)=>q)=>readBuildPages<any>((a,z)=>workspaceRead<any>(()=>keys.reduce((q,k)=>q.order(k),filter(supabase.from(table).select(cols))).range(a,z)))
  const [projects,members,milestones,meetings,extra]=await Promise.all([
  read('team_projects','id,name,subteam,partner_teams,status,work_season,project_kind',['id'],q=>q.eq('work_season',year).neq('status','archived')),
  read('team_members','id,display_name',['display_name','id'],q=>q.eq('active',true)),

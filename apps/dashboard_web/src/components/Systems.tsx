@@ -1,3 +1,4 @@
+import {workspaceRead} from '../lib/workspaceRead'
 import ConnectedSystems from './ConnectedSystems'
 import type {Row} from '../lib/seasonGraph'
 import {useEffect,useState,useRef} from 'react'
@@ -43,14 +44,20 @@ export default function Systems({project,data,save,edit,rows}:EngineeringProps&{
  useEffect(()=>{let active=true;state('loading')
  void (async()=>{
  const [systems,parts,engineering]=await Promise.all([
- readBuildPages<Item>((a,b)=>supabase.from('robot_build_subsystems').select('id,name,description').eq('project_id',id).order('id').range(a,b)),
- readBuildPages<Item>((a,b)=>supabase.from('robot_components').select('id,name').order('id').range(a,b)),
- readBuildPages<Item>((a,b)=>supabase.from('project_engineering_records').select('id,name:title').eq('project_id',id).order('id').range(a,b))])
+ readBuildPages<Item>((a,b)=>workspaceRead(()=>supabase.from('robot_build_subsystems').select('id,name,description').eq('project_id',id).order('id').range(a,b))),
+ readBuildPages<Item>((a,b)=>workspaceRead(()=>supabase.from('robot_components').select('id,name').order('id').range(a,b))),
+ readBuildPages<Item>((a,b)=>workspaceRead(()=>supabase.from('project_engineering_records').select('id,name:title').eq('project_id',id).order('id').range(a,b)))])
  const matches:{task_id:string,subsystem_id:string}[]=[]
- for(let i=0;i<systems.length;i+=70)matches.push(...await readBuildPages<{task_id:string,subsystem_id:string}>((a,b)=>supabase.from('robot_build_subsystem_tasks').select('task_id,subsystem_id').in('subsystem_id',systems.slice(i,i+70).map(s=>s.id)).order('subsystem_id').order('task_id').range(a,b)))
+ for(let i=0;i<systems.length;i+=70)matches.push(...await readBuildPages<{task_id:string,subsystem_id:string}>((a,b)=>workspaceRead(()=>supabase.from('robot_build_subsystem_tasks').select('task_id,subsystem_id').in('subsystem_id',systems.slice(i,i+70).map(s=>s.id)).order('subsystem_id').order('task_id').range(a,b))))
  if(active){set(systems);inventory(parts);links(engineering);map(matches);state('ok')}
  })().catch(()=>{if(active)state('failed')});return()=>{active=false}
  },[id,refresh])
+ useEffect(()=>{
+  if(status!=='failed')return
+  const retry=()=>update(n=>n+1)
+  window.addEventListener('online',retry)
+  return()=>window.removeEventListener('online',retry)
+ },[status])
  const node=tree[selected]||blank
  const change=(patch:Partial<Node>)=>draft.change({tree:{...tree,[selected]:{...node,...patch}}})
  const title=(i:Item)=>{let v=i.name,parent=tree[i.id]?.parent;const visited=new Set<string>();while(parent&&!visited.has(parent)){visited.add(parent);v=(items.find(a=>a.id===parent)?.name||'?')+' / '+v;parent=tree[parent]?.parent}return v}
