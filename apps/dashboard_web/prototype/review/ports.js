@@ -14,7 +14,7 @@ S1:'קלט ראשון. השוו לערוץ הראשון בקוד.|First signal i
 S2:'קלט שני. בדקו שינוי בנפרד מהקלט הראשון.|Second signal input. Test independently.',
 COM:'מגע משותף לשני מצבי המתג|Common switch contact',NO:'פתוח במנוחה ונסגר בלחיצה|Open at rest, closes when pressed',NC:'סגור במנוחה ונפתח בלחיצה|Closed at rest, opens when pressed',
 'RX OUT':'אות למבוא דיגיטלי. בדקו נגד משיכה.|Digital signal. Verify input pull-up.',
-'LED +':'הזנת פס התאורה. בדקו זרם כולל.|Strip supply. Check total load.','LED −':'חזרת זרם פס התאורה|Strip return',DATA:'נתוני פיקסלים לכיוון תחילת הפס|Pixel data toward strip input',CLK:'שעון לפס תואם בלבד|Clock for compatible strips only',
+'5VOUT':'מוצא מיוצב לפס תואם|Regulated strip supply','+VOUT':'מתח יציאה מבוקר לפס תואם|Controlled strip supply','−VOUT':'חזרת עומס הפס|Strip load return',DOUT:'נתוני פיקסלים|Pixel data','5V':'מתח מיוצב|Regulated supply',VBAT:'מתח לא מיוצב|Unregulated supply',RETURN:'חזרה לחיישן|Sensor ground',
 RIO:'קישור נתונים לבקר הרובוט|Robot controller data link',DS:'בדקו תפקיד לפי מצב הרדיו|Check role against radio mode',
 'RSL +':'אות חיווי מבקר הרובוט|Status output from robot controller','RSL −':'חזרת מעגל החיווי|Status circuit return',
 BAT:'צד מקור המתח במפסק|Source side',AUX:'צד העומס במפסק|Load side','Trip / Reset':'מנגנון ניתוק ואיפוס. שמרו גישה.|Disconnect and reset. Keep accessible.',

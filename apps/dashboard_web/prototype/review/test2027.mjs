@@ -1,6 +1,7 @@
 import {createRequire} from 'node:module'
 const require=createRequire(import.meta.url),es=createRequire(require.resolve('vite'))('esbuild')
 const {outputFiles}=await es.build({bundle:true,platform:'node',write:false,stdin:{resolveDir:process.cwd(),contents:`
+import {contacts,radioPorts,sides} from './prototype/review/contacts'
 import {families,marks} from './prototype/review/families'
 import {explain} from './prototype/review/ports'
 import {names} from './prototype/model'
@@ -18,6 +19,17 @@ for(const key of Object.keys(names)){
  assert(f[1].length||marks[key],key)
  for(const port of f[1])assert(explain(port,x=>x.split('|')[0])&&explain(port,x=>x.split('|')[1]),port)
 }
+assert.equal(contacts('rio','MXP').pins.length,34)
+assert.deepEqual(contacts('rio','MXP').pins.slice(-4),['DIO10 / PWM2','DIO14 / I²C.SCL','+3.3V','DIO15 / I²C.SDA'])
+assert.equal(contacts('systemcore','S0').pins[0],'CAN H')
+assert.equal(contacts('systemcore','PWR/BRIDGE').pins[0],'CAN L · S0')
+assert.deepEqual(contacts('systemcore','I²C 1').pins,['GND','3.3 V','SDA','SCL'])
+assert(!radioPorts.DS.role)
+for(const [i,side] of sides.entries())for(let j=0;j<side.length;j++){
+ const [x,y]=radioPorts[side[j]].xyz
+ assert(i?x<0:x>0)
+ if(j)assert(i?y<radioPorts[side[j-1]].xyz[1]:y>radioPorts[side[j-1]].xyz[1])
+}
 const original=start(),before=JSON.stringify(original)
 for(const cpu of ['rio','systemcore'])for(const radio of ['vh','vh2']){
  const state=changeControl(changeControl(original,'rio',cpu),'radio',radio)
@@ -32,6 +44,7 @@ for(const cpu of ['rio','systemcore'])for(const radio of ['vh','vh2']){
  if(cpu==='systemcore')assert(!JSON.stringify(data).includes('roboRIO'),r.uid)
  }
  assert.equal(rows.filter(r=>r.layer==='lan').length,3)
+ if(radio==='vh2')assert.deepEqual(rows.filter(r=>r.layer==='lan').map(r=>r.tag).sort(),['AUX1','AUX2','ROBOT'])
  const shifted={...state,devices:state.devices.map(d=>d.id==='rio'?{...d,y:d.y-10}:d)}
  const updated=planLab(shifted)
  assert.notDeepEqual(updated.rows.find(r=>r.a==='rio'&&r.b==='radio').xyz,rows.find(r=>r.a==='rio'&&r.b==='radio').xyz)

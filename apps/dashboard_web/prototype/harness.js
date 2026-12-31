@@ -1,3 +1,4 @@
+import {radioPorts} from './review/contacts'
 import {separate,audit} from './separate'
 import {spec} from '../src/wiring/workshop.mjs'
 import {Box3,Vector3,Line3,Mesh,MeshBasicMaterial,DoubleSide,Raycaster,Ray} from 'three'
@@ -5,10 +6,10 @@ import {dims,sizes,meshes} from './model'
 
 // Local millimetres after the mesh rotations in model.js. Surface candidates
 // from orthogonal CAD projections, never survey data or a verified pinout.
-const faces={
+export const faces={
  rio:{power:[-43.5,59,6],can:[-64,52,6],radio:[21.6,59,9],rsl:[-50.8,-63.5,5],bus:[1.5,59,10],signal:[-65,-18,6]},
  systemcore:{power:[-38,27,14.3],can:[-4.7,28.5,14.3],radio:[54,6,14.3],rsl:[-60,-21,14.3],bus:[8,-23,14.3],...Object.fromEntries(Array.from({length:6},(_,i)=>['dio'+i,[-46.5+i*7.3,-26,14.3]]))},
- vh2:{power:[60.7,14.65,-5.6],radio:[58.5,2.45,-3.6],front:[-60.7,-8.4,-3.6],back:[58.5,-13.35,-3.6]},
+ vh2:Object.fromEntries(Object.values(radioPorts).filter(v=>v.role).map(v=>[v.role,v.xyz])),
  vh:{power:[58.6,13.8,-4.45],radio:[56.4,1.7,-2.45],front:[-58.6,-7.9,-2.45],back:[56.4,-14.1,-2.45]},
  ll4:{signal:[21.5,.5,24],power:[40,-2,-11]},
  k8out:{power:[0,-12.24,-47.85],can:[0,-17.54,-41.5]},
@@ -60,7 +61,7 @@ export function port(s,d,o,type,lane,slot=o.id){
  const local=stored?.local||candidate||guess||[(type==='can'?1:-1)*size[0]*.16,-size[1]/2,0]
  const [x,y,z]=local,r=d.angle*Math.PI/180,c=Math.cos(r),t=Math.sin(r)
  const world=[d.x+x*c-y*t,d.y+x*t+y*c,d.z+z].map(round)
- const basis={systemcore:'Systemcore · שרטוט יצרן עמ׳ 5 · מרכז משוער, בדקו יציאת הכבל',vh2:'WCP-2212 · זיהוי שקעי הרשת דורש אימות מול הסימון',sb8:d.mated?'Anderson SB50 · זוג מחובר 81.3 מ״מ. בדקו מפתח וקוטביות':'בית יחיד · יש למדוד את הזוג המחובר',rsl:'AndyMark am-3583 · נדרש מרווח מתחת לתושבת להדקים',imu:'CTRE Pigeon 2 · יציאת צמה משוערת, שני זוגות CAN',encoder:'CTRE CANcoder · יש לאמת גרסת חוטים מול המוצר',k8out:'WCP-0940 · מרכז בין צירי הברגים. אין להסיק קוטביות',vh:'VH-109 STEP · בדקו את סימון AUX1 מול DS',rio:'NI · איור 18, גובה משוער',ll4:'Limelight 4 · שרטוט מעטפת ויציאות',pdh:'REV-11-1850 · מספור לפי מבט על, גובה משוער',ORBIT_R7_PS12180FR:'PS-12180 FR · מיקום משוער בתושבת. יש לאמת סימני פלוס ומינוס'}[d.key]
+ const basis={systemcore:'Systemcore · שרטוט יצרן עמ׳ 5 · מרכז משוער, בדקו יציאת הכבל',vh2:'WCP-2212 · תפקידי השקעים לפי Vivid ו־WCP · מרכזי השקעים משוערים',sb8:d.mated?'Anderson SB50 · זוג מחובר 81.3 מ״מ. בדקו מפתח וקוטביות':'בית יחיד · יש למדוד את הזוג המחובר',rsl:'AndyMark am-3583 · נדרש מרווח מתחת לתושבת להדקים',imu:'CTRE Pigeon 2 · יציאת צמה משוערת, שני זוגות CAN',encoder:'CTRE CANcoder · יש לאמת גרסת חוטים מול המוצר',k8out:'WCP-0940 · מרכז בין צירי הברגים. אין להסיק קוטביות',vh:'VH-109 STEP · בדקו את סימון AUX1 מול DS',rio:'NI · איור 18, גובה משוער',ll4:'Limelight 4 · שרטוט מעטפת ויציאות',pdh:'REV-11-1850 · מספור לפי מבט על, גובה משוער',ORBIT_R7_PS12180FR:'PS-12180 FR · מיקום משוער בתושבת. יש לאמת סימני פלוס ומינוס'}[d.key]
  return {key,id:d.id,local,world,size,basis,source:stored?.source||(fan?'פריסת צמה מוצעת':ref?'אומדן לפי שרטוט':candidate?'אומדן על פני המודל':'הערכה')}
 }
 const dist=(a,b)=>Math.hypot(...a.map((x,i)=>x-b[i]))

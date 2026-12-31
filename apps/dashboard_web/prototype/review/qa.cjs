@@ -9,12 +9,21 @@ await Promise.all(a.accounts.map(async creds=>{
  const db=require('@supabase/supabase-js').createClient('https://'+ref+'.supabase.co',cfg.key,{auth:{persistSession:false,autoRefreshToken:false}})
  const {data,error}=await db.auth.signInWithPassword(creds)
  if(error)throw Error('QA login failed '+error.status)
- const {data:m}=await db.from('team_members').select('role').eq('id',data.user.id).single()
+ let m
+ for(let i=0;i<3;i++){
+ const result=await db.from('team_members').select('role').eq('id',data.user.id).single()
+ if(result.data?.role){m=result.data;break}
+ console.log('profile request',result.status,result.error?.code)
+ if(result.status&&result.status<500&&result.status!==429)break
+ await new Promise(resolve=>setTimeout(resolve,1500*(i+1)))
+ }
+ if(!m)throw Error('QA profile unavailable')
  clients[m.role]={db,session:data.session}
 }))
 const read=async()=>{const x=await clients.admin.db.from('g3_phase_plans').select('*').maybeSingle();if(x.error)throw Error(x.error.code);return x.data}
 const before=await read()
 console.log('revision',before?.revision)
+if(process.env.CHECK_PROFILES)return
 const browser=await chromium.launch({channel:'chrome',args:['--enable-unsafe-swiftshader']})
 let p
 async function open(role,width){
@@ -89,13 +98,29 @@ for(const pg of [admin,student]){
  await p.locator('[data-global-host] canvas').first().waitFor()
  const tiles=p.locator('[data-global-host] .catalog button')
  const total=await tiles.count()
+ let count=0
  assert.equal(total,22)
  for(let i=0;i<total;i++){
  await tiles.nth(i).click()
  await p.locator('[data-global-host] .product h2').waitFor()
+ const root=p.locator('[data-global-host]')
+ const explore=root.getByRole('button',{name:/חקירת חיבורים/})
+ if(await explore.count())await explore.first().click()
+ const ports=root.locator('.info .pins button,.info [data-ports] button')
+ const len=await ports.count()
+ assert(len>0,'no ports '+i)
+ for(let j=0;j<len;j++){
+ const b=ports.nth(j)
+ const name=await b.evaluate(el=>el.firstChild.textContent)
+ await b.dispatchEvent('click')
+ await root.locator('[data-contact="'+(name==='12V'?'DC':name)+'"]').first().waitFor({state:'attached',timeout:3500})
+ assert.equal(await b.getAttribute('aria-pressed'),'true')
+ count++
+ }
+ assert(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),'overflow '+i)
  assert(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1))
  }
- console.log('cards',total)
+ console.log('cards',total,'ports',count)
  for(const key of ['Systemcore','VH-109 V2','MK4i','Limelight 4','Kraken','roboRIO','REV PDH']){
  await go(new RegExp(key))
  if(key==='Systemcore'&&Object.keys((await read()).plan.links).length)await p.locator('.info button.line').first().waitFor()

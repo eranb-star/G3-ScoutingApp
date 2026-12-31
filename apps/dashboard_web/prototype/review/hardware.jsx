@@ -1,3 +1,4 @@
+import {ContactMap,RadioMap} from './ContactMap'
 import {families,marks} from './families'
 import {explain} from './ports'
 import {start,changeControl,planLab} from '../auto'
@@ -14,7 +15,7 @@ export const extra={
  vh2:['https://cdn.shopify.com/s/files/1/0440/0326/2624/files/WCP-2212_50f1c112-b4be-4598-a666-808680d54ed0.png?v=1790011054','https://wcproducts.com/products/frc-radio-v2',
  'רדיו V2. לפני חיבור מצלמה בדקו בנפרד תאימות מתח ונתונים. ל־Limelight 4 דרושה הזנה נפרדת בחיבור Ethernet.|V2 radio. Check power separately from data. Limelight 4 needs separate power over an Ethernet setup.',
  [['SKU','WCP-2212'],['DC','4.5–60 V'],['Wi-Fi','2.4 / 5 / 6 GHz'],['LAN','Gigabit Ethernet'],['Modes','AP / Robot Radio · 6 GHz AP requires wall power']],
- [['ROBOT','Gigabit · 802.3at PoE IN'],['AUX1','Gigabit · 802.3at OUT @ 12 VDC'],['AUX2','Gigabit · 802.3at OUT @ 12 VDC'],['RJ45 #4','Verify label · no automatic assignment'],['DC','Power input · confirm polarity and cable before use']]]
+ [['ROBOT','Gigabit · 802.3at PoE IN'],['AUX1','Gigabit · 802.3at OUT @ 12 VDC'],['AUX2','Gigabit · 802.3at OUT @ 12 VDC'],['DS','Driver Station · Ethernet'],['DC','Power input · confirm polarity and cable before use']]]
 }
 const docs={vh:'VH-109',sb8:'SB50',limit:'Zippy 817',beam:'QT50CM',rsl:'AndyMark am-3583',ORBIT_R7_PS12180FR:'Power Sonic',vrm:'WPILib',breaker8:'Eaton CB185'}
 function Connections({part,live,L,Viewer}){
@@ -39,28 +40,27 @@ function Connections({part,live,L,Viewer}){
  return <div className="note" dir="ltr" key={i}>{a.id} ↔ {b.id} · {r.tag} · {r.mm?'≈ '+r.mm+' mm':'—'}<small>{pins?.map(pair=>pair.join(' → ')).join(' / ')}</small>{r.xyz&&<button aria-pressed={trace===r} onClick={e=>{show(r);e.currentTarget.closest('.info')?.querySelector('h3[data-trace]')?.scrollIntoView({block:'start'})}}>{L('הצגת המסלול ברובוט|Trace on robot')}</button>}</div>
  })}</details>)}
  </>}
-const notes={
- encoder:['CAN','Absolute angle · verify magnet offset'],range:['CAN','Distance · sensor field of view'],di:['CAN','Digital / PWM inputs'],led:['CAN','LED strip controller'],imu:['CAN','Yaw / pitch / roll · mounting axes'],bus:['USB','CAN FD interface'],limit:['DIO','COM · NO / NC'],beam:['DIO','Beam interruption'],module:['Drive + steer','MK4i · 2 × Kraken X60 · verify ratio'],vrm:['DC','Regulated supply · verify output voltage'],vh:['Ethernet','Verify V1 / V1.5'],sb8:['+ / −','Check mating key and polarity'],rsl:['RSL','Visible status signal'],breaker8:['120 A','Main disconnect'],ORBIT_R7_PS12180FR:['12 V','18 Ah · verify terminals'],frame:['Mechanical','Envelope only']
-}
 export function Library({live,part,setPart,L,db,openTask,photos,Viewer}){
- const [idx,select]=useState(0)
+ const [choice,setChoice]=useState({})
+ const idx=choice.part===part?choice.idx:0,select=idx=>setChoice({part,idx})
  const [q,search]=useState('')
  const family=families[part],info=extra[part],ports=info?.[4]||family?.[1].map(p=>[p,explain(p,L)||family[2]])||[]
  const device=useMemo(()=>({key:part,id:part}),[part])
- const source=family?.[4]
+ const source=part==='vrm'?'voltage-regulator-module':family?.[4]
  const sourceUrl=source?.startsWith('https:')?source:source?'https://store.ctr-electronics.com/products/'+source:null
  const [check,done]=useState({})
  const keys=Object.keys(live.parts).filter(k=>(live.parts[k]+' '+k).toLowerCase().includes(q.toLowerCase()))
  return <section className="surface" style={{padding:12}}>
  <label>{L('חיפוש לפי דגם|Find by model')}<input type="search" value={q} onChange={e=>search(e.target.value)}/></label>
- <div className="catalog" style={{maxHeight:212,overflowY:'auto'}}>{keys.map(k=><button key={k} aria-pressed={k===part} onClick={()=>{setPart(k);select(0);search("")}}>{(photos[k]||extra[k])&&<img referrerPolicy="no-referrer" alt="" src={extra[k]?.[0]||photos[k]}/>}<b dir="ltr">{live.parts[k]}</b></button>)}</div>
+ <div className="catalog" style={{maxHeight:212,overflowY:'auto'}}>{keys.map(k=><button key={k} aria-pressed={k===part} onClick={()=>{setPart(k);setChoice({});search("")}}>{(photos[k]||extra[k])&&<img referrerPolicy="no-referrer" alt="" src={extra[k]?.[0]||photos[k]}/>}<b dir="ltr">{live.parts[k]}</b></button>)}</div>
  {!keys.length&&<p>{L('לא נמצאו דגמים|No models found')}</p>}
  {['rio','ll4','k8out','pdh'].includes(part)?null:<div className="cardgrid"><div className="product"><h2 dir="ltr">{live.parts[part]}</h2>
- {meshes[part]&&<Viewer key={part} device={device} L={L} explore={!!marks[part]} port={ports[idx]?.[0]} pick={name=>select(ports.findIndex(x=>x[0]===name))}/>}
+ {meshes[part]&&<Viewer key={part} device={device} L={L} explore={!!marks[part]} port={({'CAN L':'CAN H','GND':'VIN +','RSL −':'RSL +'})[ports[idx]?.[0]]||ports[idx]?.[0]} pick={name=>select(ports.findIndex(x=>x[0]===name))}/>}
  {info?<><a href={info[1]} target="_blank" rel="noreferrer"><img alt={live.parts[part]} referrerPolicy="no-referrer" style={{maxWidth:'100%',maxHeight:105,objectFit:'contain'}} src={info[0]}/><br/>{L('מקור ומפרט ↗|Source & specifications ↗')}</a><p>{L(info[2])}</p></>:<p>{L(family?.[0])}</p>}
  <p>{L('לעיון בלבד · יש לאמת דגם וחיבורים לפני חיווט|Reference only · verify revision and wiring')}</p></div>
- <div className="info"><h3>{L('ממשקים ותפקידים|Interfaces')}</h3><div className="cluster" dir="ltr">{ports.map(([n],i)=><button key={n} aria-pressed={i===idx} onClick={()=>select(i)}>{n}</button>)}</div>
+ <div className="info"><h3>{L('ממשקים ותפקידים|Interfaces')}</h3>{part==='vh2'?<RadioMap L={L} value={ports[idx]?.[0]} onPick={n=>select(ports.findIndex(x=>x[0]===n))}/>:<div className="cluster" data-ports dir="ltr">{ports.map(([n],i)=><button key={n} aria-pressed={i===idx} onClick={()=>select(i)}>{n}</button>)}</div>}
  <p className="note" dir="auto">{ports[idx]?.join(' · ')}</p>
+ <ContactMap part={part} port={ports[idx]?.[0]} L={L}/>
  {info?.[3].map(([n,v])=><div className="line" key={n}><b>{n}</b><span dir="ltr">{v}</span></div>)}
  {family&&<><p dir="ltr">{family[2]}</p>{sourceUrl&&<a target="_blank" rel="noreferrer" href={sourceUrl}>{L('פרטי יצרן ↗|Manufacturer ↗')}</a>}
  <h3>{L('בדיקת התאמה · תרגול מקומי|Practice checks · local')}</h3>
