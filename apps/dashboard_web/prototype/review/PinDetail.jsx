@@ -1,3 +1,4 @@
+import {housing} from '../housings'
 import {useState} from 'react'
 
 // Connector-local coordinates, no invented transform into simplified vendor CAD.
@@ -8,6 +9,7 @@ export function PinDetail({part,port,data,L}){
  if(!sl&&!bridge&&port!=='MXP')return null
  const cols=sl?data.pins.length:data.pins.length/2
  const pitch=sl?2.54:bridge?3:null
+ const mate=sl||bridge?housing(data.pins.length,bridge):null
  const step=cols>5?36:54
  const w=step*cols+54
  const index=Math.min(chosen,data.pins.length-1)
@@ -28,6 +30,7 @@ export function PinDetail({part,port,data,L}){
  })}
  </svg></div>
  <strong dir="ltr" aria-live="polite">#{index+1} · {data.pins[index]}</strong>
+ {mate&&<div><a href={mate.url} target="_blank" rel="noreferrer">Molex {mate.sku} ↗</a> · <bdi dir="ltr">XYZ {mate.pins[index].join(" / ")} mm</bdi><br/><small>{L("מרכז תא ביחס לפין 1 במישור החיבור. X לכיוון פין 2, Y לשורה השנייה. עומק המגע וכיוון ההתקנה טרם אומתו.|Cavity centre relative to pin 1 on mating plane. X toward pin 2, Y toward second row. Contact depth and mounting orientation unverified.")}</small></div>}
  {src&&<div><a href={'https://www.molex.com/en-us/products/part-detail/'+src} target="_blank" rel="noreferrer">{L('מרווח בין מרכזים בשורה|Row pitch')} · {pitch} mm ↗</a></div>}
  <small>{L('תרשים זיהוי מוגדל בלבד. לאימות כיוון ומיקום בהרכבה פתחו את שרטוט היצרן.|Enlarged reference only. Confirm installed orientation and position in the manufacturer drawing.')}</small></div>
 }

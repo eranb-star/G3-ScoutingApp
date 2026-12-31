@@ -32,9 +32,13 @@ export function dataCable(path,r,net){
  for(const end of [0,1]){
   const origin=path.getPointAt(end),dir=path.getTangentAt(end).multiplyScalar(end?-1:1)
   const straight=(end?path.curves.at(-1):path.curves[0]).getLength()
-  const scale=Math.min(1,straight/(lan?.028:.013),length/.060)
+  const plug=net.fit?.ends[end]
+  if(plug&&!lan)continue
+  if(plug?.atExit)origin.addScaledVector(new T.Vector3(...plug.axis),-plug.size[2]/1000)
+  const scale=plug?1:Math.min(1,straight/(lan?.028:.013),length/.060)
   if(scale<.25)continue
   const rot=new T.Quaternion().setFromUnitVectors(new T.Vector3(0,0,1),dir)
+  if(plug)rot.setFromRotationMatrix(new T.Matrix4().makeBasis(...[plug.across,plug.up,plug.axis].map(a=>new T.Vector3(...a))))
   function fit(geo,x,y,z,color){
    const k=.001*scale
    geo.translate(x,y,z).scale(k,k,k).applyQuaternion(rot).translate(...origin.toArray())
@@ -45,7 +49,7 @@ export function dataCable(path,r,net){
    fit(new T.BoxGeometry(4,.8,10).rotateX(-.25),0,5.1,7,0xcadfea)
    for(let i=0;i<8;i++)fit(new T.BoxGeometry(.56,.3,4.8),(i-3.5)*1.016,-3.86,3,0xe3b348)
    fit(new T.BoxGeometry(12,9,4),0,0,14,0x102e53)
-   fit(new T.CylinderGeometry(3.1,4.7,12,12).rotateX(Math.PI/2),0,0,22,jacket)
+   fit(new T.CylinderGeometry(3.1,4.7,plug?24:12,12).rotateX(Math.PI/2),0,0,plug?28:22,jacket)
    for(let i=0;i<5;i++)fit(new T.TorusGeometry(4.6-i*.28,.43,5,14),0,0,17+2*i,0x124c80)
   }else{
    fit(new T.BoxGeometry(usb?9:5.4,4,7),0,0,3.5,0x22252d)

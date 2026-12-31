@@ -43,9 +43,21 @@ export function Survey({wire:r,s,by,commit,aim,target}){
  }
  return <div className="survey">
  <h3>קצות הכבל</h3>
+ {r.fit&&<div>
+ <b>מרווח לכיפוף אחרי התקע</b>
+ <p>{r.fit.max==null?'אין מסלול':Number.isFinite(r.fit.max)?'רדיוס מרבי לפי אורכי המקטעים בלבד · '+Math.floor(r.fit.max*10)/10+' מ״מ':'מסלול ישר'} · {r.fit.bend?'נדרש '+r.fit.bend+' מ״מ':'חסר רדיוס יצרן'}</p>
+ {r.layer==='lan'&&<small>תקע ייחוס בלבד. בהיעדר נתון אישי נבדקים קוטר 6.5 מ״מ מול גופי התקעים ורדיוס 52 מ״מ בהתקנה קבועה. נדרש מפרט נפרד לתנועה.</small>}
+ {r.fit.problems.map(msg=><p className="warning" key={msg}>{msg}</p>)}</div>}
+
  {r.ends.map((end,i)=><div className="socket" key={end.key}>
  <strong><bdi>{by[end.id].label}</bdi> · {end.source}</strong>
  <div><bdi>{r.pair[i]}</bdi></div>
+ {r.fit?.axes[i]&&<div>צירי הברגים ברובוט · לפי דגם WCP-0940. סדר הקואורדינטות אינו מסמן קוטביות.
+ {r.fit.axes[i].map(p=><div key={p.join()} dir="ltr">XYZ {p.map(v=>v.toFixed(2)).join(' / ')} mm</div>)}<small>יש לאמת את כיוון העיניות ומרווח הכלי.</small></div>}
+ {r.fit?.ends[i]?<div>
+ <a href={r.fit.ends[i].url} target="_blank" rel="noreferrer">{r.fit.ends[i].sku} ↗</a> · <bdi dir="ltr">{r.fit.ends[i].size.join(' × ')} mm</bdi>
+ <small>{r.fit.ends[i].atExit?'מעטפת עד יציאת הצמה שנמדדה.':'מעטפת מלאה מנקודת הקצה המשוערת.'} בדקו כיוון, עומק הכנסה ומקום לשליפה.</small>
+ </div>:r.fit?.axes[i]?null:<small>מידות התקע בקצה הזה אינן כלולות בבדיקה.</small>}
  {end.basis&&<small>{end.basis}</small>}
  <small dir="ltr">{end.world.join(' / ')} mm · XYZ</small>
  <button aria-pressed={target?.key===end.key} onClick={()=>aim(target?.key===end.key?null:end)}>{target?.key===end.key?'ביטול סימון':'סימון המחבר במודל'}</button>
@@ -65,7 +77,7 @@ export function Survey({wire:r,s,by,commit,aim,target}){
  {r.xyz&&<>
  <h3>מסלול תלת־ממדי · {r.mm} מ״מ</h3>
  <p>אומדן ציר הצמה, ללא תוספות לקצוות ולתנועה.</p>
- {r.notes.map(note=><p key={note} className="warning">{note}</p>)}
+ {r.notes.filter(n=>!r.fit?.problems.includes(n)).map(note=><p key={note} className="warning">{note}</p>)}
  </>}
  {r.layer==='power'&&r.xyz&&<Drop key={r.signature} {...{r,s,commit}}/>}
  <details><summary>קוטר, כיפוף ונקודות עיגון</summary>
@@ -95,8 +107,8 @@ export function Survey({wire:r,s,by,commit,aim,target}){
  </div>
 }
 export function report(rows,s,by){
- const table=[['מסמך','מקור','יעד','ערוץ','מחברים מוצעים','אותות','קצוות','הערות מקור','אומדן מ״מ','מדידה בתוקף','בדיקות פתוחות','נקודות XYZ במ״מ']]
- for(const r of rows)table.push(['טיוטה בלבד • אסור לחתוך או לחבר מתח',by[r.a].label,by[r.b].label,r.tag,r.pair.join(' ↔ '),r.pins.map(p=>p.join(' ↔ ')).join(' / '),r.ends.map(e=>e.source).join(' / '),r.ends.map(e=>s.ports?.[e.key]?.ref||'—').join(' / '),r.mm||'',r.xyz&&!r.stale?s.paths?.[r.uid]?.measured||'':'',r.reason||r.notes.join(' • '),r.xyz?.map(p=>p.join(' ')).join(' / ')||''])
+ const table=[['מסמך','מקור','יעד','ערוץ','מחברים מוצעים','אותות','קצוות','הערות מקור','אומדן מ״מ','מדידה בתוקף','בדיקות פתוחות','נקודות XYZ במ״מ','תקעי ייחוס במ״מ','רדיוס יעד','רדיוס זמין לפי אורך בלבד','צירי ברגים XYZ ללא סדר אותות']]
+ for(const r of rows)table.push(['טיוטה בלבד • אסור לחתוך או לחבר מתח',by[r.a].label,by[r.b].label,r.tag,r.pair.join(' ↔ '),r.pins.map(p=>p.join(' ↔ ')).join(' / '),r.ends.map(e=>e.source).join(' / '),r.ends.map(e=>s.ports?.[e.key]?.ref||'—').join(' / '),r.mm||'',r.xyz&&!r.stale?s.paths?.[r.uid]?.measured||'':'',r.reason||r.notes.join(' • '),r.xyz?.map(p=>p.join(' ')).join(' / ')||'',r.fit?.ends.map(p=>p?p.sku+' '+p.size.join('×'):'לא נבדק').join(' / '),r.fit?.bend||'',Number.isFinite(r.fit?.max)?r.fit.max.toFixed(2):'',r.fit?.axes.map(a=>a?.map(p=>p.map(v=>v.toFixed(2)).join(' ')).join(' / ')||'—').join(' ↔ ')])
  const quote=v=>'"'+String(v).replace(/^\s*[=+@-]/,"'$&").replaceAll('"','""')+'"'
  const link=document.createElement('a')
  link.href=URL.createObjectURL(new Blob(['\uFEFF',table.map(line=>line.map(quote).join(',')).join('\r\n')],{type:'text/csv;charset=utf-8'}))

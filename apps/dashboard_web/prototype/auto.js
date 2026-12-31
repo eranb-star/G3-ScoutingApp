@@ -1,3 +1,4 @@
+import {audit} from './connectorFit'
 import {port,detail,crossings} from './harness'
 import {seed,groups,checks,sizes,dims,powered,wantsCAN,names,corners} from './model'
 import {makePlan} from '../src/wiring/routes.mjs'
@@ -97,5 +98,6 @@ export function planLab(s){
   if(!r.points)faults.push({id:r.b,reason:r.reason})
  }
  const pairs=crossings(rows,s,by)
+ audit(rows,s,by,sizes)
  return {rows,faults,by,pairs}
 }

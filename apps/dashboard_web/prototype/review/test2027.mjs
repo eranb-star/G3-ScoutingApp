@@ -30,11 +30,41 @@ for(const [i,side] of sides.entries())for(let j=0;j<side.length;j++){
  assert(i?x<0:x>0)
  if(j)assert(i?y<radioPorts[side[j-1]].xyz[1]:y>radioPorts[side[j-1]].xyz[1])
 }
+import {housing} from './prototype/housings'
+import {audit,capacity} from './prototype/connectorFit'
+import {sweep} from './src/wiring/screen.mjs'
+assert.deepEqual(housing(4,true).pins,[[0,0,0],[3,0,0],[0,3,0],[3,3,0]])
+assert.equal(housing(4).pins[3][0],7.62)
+assert.equal(capacity([[0,0,0],[0,0,50]],40,40),0)
+assert(Math.abs(capacity([[0,0,0],[0,0,60],[70,0,60],[70,0,0]],40,40)-20)<1e-6)
+assert(Math.abs(capacity([[0,0,0],[0,0,60],[20,0,60],[20,0,0]],0,0)-10)<1e-6)
+const a={id:'radio',key:'vh2',angle:90,x:0,y:0,z:0}, b={id:'cam',key:'ll4',x:0,y:100,z:0}
+const fixture={a:a.id,b:b.id,radius:3,layer:'lan',tag:'ROBOT',uid:'sample',ends:[{id:a.id,world:[0,0,0],key:'first'},{id:b.id,world:[0,100,0]}],xyz:[[0,0,0],[0,60,0],[0,100,50],[0,100,0]],notes:[]}
+const mock={radio:a,cam:b,other:{id:'other',label:'test',key:'imu',x:0,y:55,z:0,panel:true}}
+const dims={vh2:[2,2,2],ll4:[2,2,2],imu:[2,2,2]}
+audit([fixture],{},mock,dims)
+assert(fixture.fit.problems.some(n=>n.includes('שליפה')&&n.includes('test')))
+assert(Math.abs(fixture.fit.ends[0].axis[1]-1)<1e-8)
+mock.other.y=20
+audit([fixture],{},mock,dims)
+assert(fixture.fit.problems.some(n=>n.includes('חפיפה')&&n.includes('test')))
+Object.assign(mock.other,{x:25,y:100,z:24})
+const motion=sweep({...fixture,a,b,length:300,data:{anchor:3,mode:'slide',dx:50,dy:0,dz:0,radius:10,od:6}}, {devices:Object.values(mock)},dims,()=>true)
+assert(motion.connector>0&&motion.connector<1)
+audit([fixture],{ports:{first:{source:'survey'}}},mock,dims)
+assert.equal(fixture.fit.ends[0].rigid,0)
 const original=start(),before=JSON.stringify(original)
 for(const cpu of ['rio','systemcore'])for(const radio of ['vh','vh2']){
  const state=changeControl(changeControl(original,'rio',cpu),'radio',radio)
  const {rows,by,faults,pairs}=planLab(state)
  console.log(cpu,radio,rows.length,rows.filter(r=>r.xyz).length,JSON.stringify(faults).slice(0,280),pairs.length,pairs.filter(p=>!p.node&&p.clearance<1).map(p=>[p.a,p.b,p.clearance.toFixed(1)]).slice(0,10))
+ if(cpu==='systemcore'&&radio==='vh2')for(const r of rows.filter(r=>r.fit.problems.length))console.log(r.tag,r.fit.max,r.fit.problems.slice(0,2))
+ const count=rows.flatMap(r=>r.fit.ends).filter(Boolean).length
+ console.log('envelopes',count,'rows with warnings',rows.filter(r=>r.fit.problems.length).length)
+ assert.equal(count,cpu==='systemcore'?9:6)
+ const axes=rows.flatMap(r=>r.fit.axes.filter(Boolean).flat())
+ assert(axes.flat().every(Number.isFinite))
+ assert.equal(new Set(axes.map(p=>p.join(','))).size,32)
  assert.equal(rows.length,41);assert.equal(pairs.length,820);assert(!pairs.some(p=>!p.node&&p.clearance<1))
  for(const r of rows)assert(r.xyz?.length>1,r.uid)
  const {assets}=renderData(state,'',true,rows,'all')

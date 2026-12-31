@@ -56,6 +56,8 @@ export function sweep(row,s,sizes,validate){
   return (o.angle%180?[y,x,z]:[x,y,z]).map(n=>n/2)
  }
  const fixed=s.devices.filter(o=>o.panel&&o.id!==b.id).map(o=>({id:o.id,pos:[o.x,o.y,o.z],box:half(o)}))
+ const [left,right]=row.fit?.ends||[]
+ let connector=null
  const base=half(b)
  for(let j=0;j<=steps;j++){
   const t=j/steps,angle=z*t*Math.PI/180,c=Math.cos(angle),sn=Math.sin(angle)
@@ -80,18 +82,31 @@ export function sweep(row,s,sizes,validate){
    if(hit)body={t,id:hit.id}
   }
   const segments=p.slice(1).map((v,k)=>diff(v,p[k]))
+  if(right&&connector==null){
+   const corners=right.corners.map(move)
+   const lo=[0,1,2].map(i=>Math.min(...corners.map(q=>q[i])))
+   const hi=[0,1,2].map(i=>Math.max(...corners.map(q=>q[i])))
+   const overlaps=(pos,size)=>pos.every((v,i)=>v+size[i]>=lo[i]&&v-size[i]<=hi[i])
+   if(fixed.some(o=>overlaps(o.pos,o.box))||left&&[0,1,2].every(i=>Math.max(...left.corners.map(q=>q[i]))>=lo[i]&&Math.min(...left.corners.map(q=>q[i]))<=hi[i]))connector=t
+  }
+  if(left&&connector==null&&[0,1,2].every(i=>Math.max(...left.corners.map(q=>q[i]))>=centerAt[i]-box[i]&&Math.min(...left.corners.map(q=>q[i]))<=centerAt[i]+box[i]))connector=t
+  if(tight==null){
+   const last=segments.at(-1)
+   const dir=right&&diff(move(right.axis),move([0,0,0]))
+   if(left&&dot(segments[0],left.axis)<.99999*len(segments[0])||right&&-dot(last,dir)<.99999*len(last))tight=t
+  }
   const mm=segments.reduce((q,v)=>q+len(v),0)
   if(mm>length&&taut==null)taut=t
   if(j%Math.ceil(steps/100)===0||j===steps)frames.push({t,p,mm,centerAt,box})
   max=Math.max(max,mm);min=Math.min(min,mm)
   if(first==null&&!validate(p.map(v=>v.join(' ')).join('\n'),s,a,end,sizes,+d.od/2))first=t
-  let previous=0
+  let previous=left?.rigid||0
   for(let k=0;k<segments.length;k++){
    const u=segments[k],v=segments[k+1]
    const tan=v?Math.tan(Math.acos(Math.max(-1,Math.min(1,dot(u,v)/(len(u)*len(v)))))/2)*Number(d.radius):0
-   if(tight==null&&(!Number.isFinite(tan)||previous+tan>len(u)))tight=t
+   if(tight==null&&(!Number.isFinite(tan)||previous+tan+(v?0:right?.rigid||0)>len(u)+1e-6))tight=t
    previous=tan
   }
  }
- return {steps:steps+1,min,max,slack:length-max,first,tight,body,taut,frames}
+ return {steps:steps+1,min,max,slack:length-max,first,tight,body,taut,frames,...(row.fit?{connector}:{})}
 }

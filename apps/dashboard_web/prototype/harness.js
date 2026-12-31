@@ -66,7 +66,7 @@ export function port(s,d,o,type,lane,slot=o.id){
 }
 const dist=(a,b)=>Math.hypot(...a.map((x,i)=>x-b[i]))
 const length=p=>p.slice(1).reduce((v,b,i)=>v+dist(p[i],b),0)
-function intersects(a,b,box){
+export function intersects(a,b,box){
  let lo=0,hi=1
  for(const k of ['x','y','z']){
   const d=b[k]-a[k],u=box.min[k]-a[k],v=box.max[k]-a[k]
@@ -81,7 +81,7 @@ export function detail(s,r,a,b,slot){
  r.ends=[port(s,a,b,r.type,1,slot),port(s,b,a,r.type,-1)]
  const info=spec({...r,type:neg?'feed':r.type},a,b)
  r.pins=a.id==='bat'?[info.pins[neg?1:0]]:info.pins
- r.pair=b.key==='ll4'&&r.layer==='lan'?['VH-109 · '+r.tag,'LL4 · RJ45']:info.pair
+ r.pair=b.key==='ll4'&&r.layer==='lan'?[(a.key==='vh2'?'WCP-2212':'VH-109')+' · '+r.tag,'LL4 · RJ45']:info.pair
  if(r.type==='power'&&b.ch>=20)r.pair[0]='PDH CH '+b.ch+' · low current'
  r.notes=[]
  const profile=s.paths?.[r.uid]||{}

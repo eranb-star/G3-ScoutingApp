@@ -199,6 +199,12 @@ export default function Desk({cadPart,cadObject,value,onChange,canEdit=true,init
  <h2>{faults.length?'מה דורש טיפול?':'המסלולים חושבו · נדרשת בדיקה'}</h2>
  {faults.map((f,i)=><button key={i} className="warning" onClick={()=>pick(f.id)}><bdi>{name(by[f.id])}</bdi> · {f.reason} ← הצגת הרכיב</button>)}
  <button onClick={()=>report(rows,s,by)}>הורדת דוח בדיקה לסדנה · CSV</button>
+ <h3>מחברים ומרווח לכיפוף</h3>
+ <p>נבדקו מעטפות ב־{rows.flatMap(r=>r.fit.ends).filter(Boolean).length} מתוך {rows.length*2} קצוות. צירי הברגים של Kraken מופיעים בפרטי הכבל בנפרד. מיקום וכיוון ההתקנה משוערים. מרווח השליפה שנבדק הוא אורך נוסף של התקע.</p>
+ <p>בחרו כבל כדי לראות את מידות המחבר, מקור הנתונים ומה צריך לתקן. בכבלי רשת השתמשנו בתקע ייחוס של Phoenix Contact.</p>
+ {rows.filter(r=>r.fit.ends.some(Boolean)).map(r=><button key={r.uid} onClick={()=>pick(r.uid)} className="cable">
+ <span><bdi>{r.tag} · {by[r.a].label} ↔ {by[r.b].label}</bdi><br/>
+ <small>{r.fit.problems.length?'לבדיקה · '+r.fit.problems.length+' · '+r.fit.problems[0]:!r.xyz?'חסר מסלול':!r.fit.bend?'חסר רדיוס כיפוף':'נדרש אימות התקנה'}</small></span></button>)}
  <h3>בדיקת קצוות ומסלולים</h3>
  {pairs.length>0&&!tight.length&&!conflicts.length&&<p>מרווח מינימלי במודל · {Math.min(...pairs.map(p=>p.free)).toFixed(2)} מ״מ מחוץ לנקודות המשותפות</p>}
  <p>נבדקו {pairs.length} זוגות של מקטעים עם מסלול. חפיפות לאורך המסלול · {conflicts.length}</p>

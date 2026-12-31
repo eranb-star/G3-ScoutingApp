@@ -14,7 +14,7 @@ export function Travel({r,s,by,commit}){
   event.preventDefault()
   const data=Object.fromEntries(new FormData(event.currentTarget))
   const move={...data,radius:profile.bend,od:profile.diameter}
-  const row={data:move,xyz:r.xyz,a:by[r.a],b:by[r.b],length:+data.length}
+  const row={fit:r.fit,data:move,xyz:r.xyz,a:by[r.a],b:by[r.b],length:+data.length}
   const test=sweep(row,s,sizes,survey)
   if(!test){show(null);mark(true);return}
   commit({...s,paths:{...s.paths,[r.uid]:{...profile,travel:data}}})
@@ -37,10 +37,11 @@ export function Travel({r,s,by,commit}){
  {mode!=='slide'&&n('degrees','זווית סיבוב במעלות',-720,720)}
  <button>בדיקת טווח תנועה</button>
  {changed&&<p role="alert">נדרשת תנועה שאינה אפס ובטווח החישוב.</p>}
+ {r.layer==="lan"&&<p>לתנועה נדרש רדיוס דינמי לפי דגם הכבל. מפרט ההתקנה הקבועה אינו מספיק.</p>}
  {result&&<div role="status">
  <b>{result.steps} מצבים · אורך מרבי {Math.ceil(result.max)} מ״מ</b>
  <p>{result.slack<0?'חסר אורך':'עודף גאומטרי'} · {Math.floor(Math.abs(result.slack))} מ״מ</p>
- {[[result.first,'בדקו מעבר, גובה ועיגון'],[result.tight,'כיפוף צפוף'],[result.taut,'כבל קצר'],[result.body?.t,'התנגשות גוף']].map(([t,label])=>t!=null&&<p key={label} className="warning">{label} · {Math.round(t*100)}% מהמהלך</p>)}
+ {[[result.first,'בדקו מעבר, גובה ועיגון'],[result.connector,'מעטפת תקע בתנועה מול רכיב או תקע'],[result.tight,'כיפוף צפוף או יציאה לא ישרה מהתקע'],[result.taut,'כבל קצר'],[result.body?.t,'התנגשות גוף']].map(([t,label])=>t!=null&&<p key={label} className="warning">{label} · {Math.round(t*100)}% מהמהלך</p>)}
  </div>}
  </form>}
  </details>
