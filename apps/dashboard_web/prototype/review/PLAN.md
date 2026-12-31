@@ -1,0 +1,32 @@
+# G3 engineering and season review • 2027
+Approval is for two offline interactive prototypes only. No production writes or deployment.
+The local sample uses the existing G3 meshes, finishes, harness model, graph and Jerusalem dates. The robot and tasks are fictitious. No private CAD, student data, login or backend. No competition approval. Vendor data needs model/revision confirmation. Pin maps are logical unless measured.
+## P0
+1. Map scope and rights. Existing season, milestone, project, task, dependency, assembly and Studio IDs remain authoritative.
+2. Preserve navigation context and distinguish local, pending, shared, failed and read-only states.
+3. Separate model revision, design occurrence and physical inventory ID. No overwriting history.
+4. Review PDH and roboRIO cards, then Kraken X60 and Limelight 4. Include teaching, ports, engineering, checks, references and links into a sample schedule.
+5. After review expand verified manufacturer coverage by component family.
+6. Use electrical assignments, endpoint evidence, CAD and 3D views. Unknown is never free. No pin assignment from color.
+7. Add interfaces, ownership, requirements and validated weight/current/channel budgets.
+8. Review global phases before tasks. Desktop timeline and phone agenda. Include manager and student views.
+9. Start from G3, selected historical structure shifted to a new anchor, or empty. Never clone completion or owners.
+10. Link projects, existing tasks and milestones by ID. One primary assignment. Additional references do not count twice.
+11. Preview timing, multiple dependencies, lag, calendar, impact and capacity before approval. Preserve baseline. Reuse inbox and respect visibility.
+12. Before production test roles, simultaneous edits, drafts, outages, keyboard, mobile, RTL/LTR and protected history. Enforce permissions on server. Local roles only illustrate UX.
+## P1 after approval
+13. Permanent Onshape library with backup and version checks. ORBIT remains paused.
+14. Robot overlays for progress, budgets, risk.
+15. Requirement acceptance evidence and interface handoffs.
+16. Compare approved design, physical measurements and software assignments.
+17. Reuse images in work, stock and purchase.
+18. Link experiments, QC and academy.
+19. Extend forecasting, load and mentor reporting.
+20. Full QA, physical validation and release approval.
+## Review gates
+Check all four cards and map, compare software vs planned DIO, inspect route, link a task. Try a blank phase, dependency, date shift, cycle rejection, preview, undo, reload, student agenda. No inferred 2027 rules. All changes local to browser. Production accounts, shared saves, permissions and notifications remain outside this review.
+
+## Local delivery and verification
+From apps/dashboard_web run node prototype/review/build.mjs. Open ../../../g3-lab.local/G3-Review.html in Chrome. Keep one tab per file. The built file embeds G3 meshes and example data. External source links require internet. Moving the file can change browser storage.
+Set PLAYWRIGHT_MODULE to an installed Playwright package and run node prototype/review/test.mjs. Offline Chrome passed 1366px and emulated touch 390/320px. Covered all cards, DIO conflict navigation, sample routing view, checks, blank plan, link, reload, cycle guard, task-to-phase round trip, unconfirmed edits guard and role switch. Desktop also covers picking a 3D endpoint and dragging a phase, impact and undo. This is a smoke test, not physical device validation.
+Sample projects only. Changing roles is a preview. Content and technical data require engineering review before workshop use. Shared approval, production migration, alerts delivery and live discovery are intentionally excluded.
