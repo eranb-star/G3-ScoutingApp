@@ -16,7 +16,11 @@ export function pdApertures(ch){
 export function describe(r,e,i,by){
  const d=by[e.id],p=r.fit.ends[i],motor=r.fit.axes[i],ch=Number(e.key?.split(':ch')[1])
  let kind='ממשק רכיב',verify='נדרש שרטוט של גרסת הרכיב',url,local=[],lug
- if(motor){
+ if(d.key==='rsl'){
+  kind='AndyMark am-3583 · הדקי להב'
+  url='https://andymark.com/products/robot-signal-light'
+  verify='מרכזי קצות הלהבים לפי מודל הייחוס 20630000. יש לאמת גרסה, סימון ובידוד.'
+ }else if(motor){
   kind='עיניות · Kraken X60'
   const can=r.type==='can'
   lug=can?{sku:'130452',hole:3.02,length:20.5,stud:'#4-40'}:{sku:'323059',hole:3.68,length:18.77,stud:'#6-32'}

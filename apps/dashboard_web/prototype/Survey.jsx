@@ -54,8 +54,8 @@ export function Survey({wire:r,s,by,commit,aim,target}){
  <strong><bdi>{by[end.id].label}</bdi> · {end.source}</strong>
  <div><bdi>{r.pair[i]}</bdi></div>
  {r.fit?.registry[i]&&<Terminal info={r.fit.registry[i]}/>}
- {r.fit?.axes[i]&&<div>צירי הברגים ברובוט · לפי דגם WCP-0940. סדר הקואורדינטות אינו מסמן קוטביות.
- {r.fit.axes[i].map(p=><div key={p.join()} dir="ltr">XYZ {p.map(v=>v.toFixed(2)).join(' / ')} mm</div>)}<small>יש לאמת את כיוון העיניות ומרווח הכלי.</small></div>}
+ {r.fit?.axes[i]&&<div>{by[end.id].key==='rsl'?'מרכזי קצות הלהבים ברובוט · דגם ייחוס am-3583.':'צירי הברגים ברובוט · לפי דגם WCP-0940.'} סדר הקואורדינטות אינו מסמן קוטביות.
+ {r.fit.axes[i].map(p=><div key={p.join()} dir="ltr">XYZ {p.map(v=>v.toFixed(2)).join(' / ')} mm</div>)}{by[end.id].key!=='rsl'&&<small>יש לאמת את כיוון העיניות ומרווח הכלי.</small>}</div>}
  {r.fit?.ends[i]?<div>
  <bdi dir="ltr">{r.fit.ends[i].size.join(' × ')} mm</bdi>
  <small>{r.fit.ends[i].atExit?'מעטפת עד יציאת הצמה שנמדדה.':'מעטפת מלאה מנקודת הקצה המשוערת.'} בדקו כיוון, עומק הכנסה ומקום לשליפה.</small>
@@ -116,7 +116,7 @@ function Terminal({info}){
  {lug&&<div>עינית ייחוס לבדיקה בלבד · <a target="_blank" rel="noreferrer" href={'https://www.te.com/en/product-'+lug.sku+'.html'}>TE {lug.sku} ↗</a><br/>בורג <bdi>{lug.stud}</bdi> · קדח {lug.hole} מ״מ · אורך {lug.length} מ״מ</div>}</div>
 }
 export function report(rows,s,by){
- const table=[['מסמך','מקור','יעד','ערוץ','מחברים מוצעים','אותות','קצוות','הערות מקור','אומדן מ״מ','מדידה בתוקף','בדיקות פתוחות','נקודות XYZ במ״מ','תקעי ייחוס במ״מ','רדיוס יעד','רדיוס זמין לפי אורך בלבד','צירי ברגים XYZ ללא סדר אותות','ממשק מקור','ממשק יעד','מיקום קצוות במודל','אימות קצוות נדרש','רדיוס קשת מתוכנן','גובה שיא כולל מעטפת הכבל במ״מ']]
+ const table=[['מסמך','מקור','יעד','ערוץ','מחברים מוצעים','אותות','קצוות','הערות מקור','אומדן מ״מ','מדידה בתוקף','בדיקות פתוחות','נקודות XYZ במ״מ','תקעי ייחוס במ״מ','רדיוס יעד','רדיוס זמין לפי אורך בלבד','צירי ברגים או קצות להבים XYZ ללא סדר אותות','ממשק מקור','ממשק יעד','מיקום קצוות במודל','אימות קצוות נדרש','רדיוס קשת מתוכנן','גובה שיא כולל מעטפת הכבל במ״מ']]
  for(const r of rows)table.push(['טיוטה בלבד • אסור לחתוך או לחבר מתח',by[r.a].label,by[r.b].label,r.tag,r.pair.join(' ↔ '),r.pins.map(p=>p.join(' ↔ ')).join(' / '),r.ends.map(e=>e.source).join(' / '),r.ends.map(e=>s.ports?.[e.key]?.ref||'—').join(' / '),r.mm||'',r.xyz&&!r.stale?s.paths?.[r.uid]?.measured||'':'',r.reason||r.notes.join(' • '),r.xyz?.map(p=>p.join(' ')).join(' / ')||'',r.fit?.ends.map(p=>p?p.sku+' '+p.size.join('×'):'לא נבדק').join(' / '),r.fit?.bend||'',Number.isFinite(r.fit?.max)?r.fit.max.toFixed(2):'',r.fit?.axes.map(a=>a?.map(p=>p.map(v=>v.toFixed(2)).join(' ')).join(' / ')||'—').join(' ↔ '),...r.fit.registry.map(q=>q.kind+(q.lug?' · TE '+q.lug.sku+' ref':'')),r.ends.map(e=>e.world.join(' ')).join(' ↔ '),r.fit.registry.map(q=>q.verify).join(' / '),r.formed?.radius||'',r.xyz?Math.ceil(Math.max(...r.xyz.map(p=>p[2]))+r.radius):''])
  const quote=v=>'"'+String(v).replace(/^\s*[=+@-]/,"'$&").replaceAll('"','""')+'"'
  const link=document.createElement('a')

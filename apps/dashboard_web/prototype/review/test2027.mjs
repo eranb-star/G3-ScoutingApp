@@ -1,6 +1,8 @@
 import {createRequire} from 'node:module'
 const require=createRequire(import.meta.url),es=createRequire(require.resolve('vite'))('esbuild')
 const {outputFiles}=await es.build({bundle:true,platform:'node',write:false,stdin:{resolveDir:process.cwd(),contents:`
+import {supports,cadCheck} from './prototype/supports'
+import {onshapeObject} from './src/lib/robotStudioGeometry'
 import {contacts,radioPorts,sides} from './prototype/review/contacts'
 import {families,marks} from './prototype/review/families'
 import {explain} from './prototype/review/ports'
@@ -94,9 +96,30 @@ for(const cpu of ['rio','systemcore'])for(const radio of ['vh','vh2']){
   assert(!r.notes.some(n=>n.includes('מרווח מול')))
   assert(r.xyz.flat().every(Number.isFinite))
  }
+ const kit=supports(state,rows)
+ assert.deepEqual(kit.issues,[])
+ assert.equal(kit.items.length,3)
+ assert.equal(kit.items.flatMap(i=>i.feet).length,8)
+ assert.equal(cadCheck(rows,kit.items,null,null),null)
+ if(process.env.G3_AB_FILE){
+  const snapshots=JSON.parse(require('node:fs').readFileSync(process.env.G3_AB_FILE,'utf8'))
+  assert.deepEqual(snapshots.map(a=>a.version),['QA-A','QA-B'])
+  for(const a of snapshots){
+   assert.equal(a.geometry.meshes.length,5)
+   const object=onshapeObject(a.geometry)
+   const run=position=>cadCheck(rows,kit.items,{position,rotation:[0,0,Math.PI/2]},object)
+   const front=run([0,.34,-.102]),blocked=run([.673,-.43,-.102])
+   console.log(a.version,front,blocked)
+   assert.equal(front.count,2344)
+   assert.equal(front.missing,0)
+   assert.deepEqual(front.hits,[])
+   if(cpu==='systemcore'&&radio==='vh2'&&a.version==='QA-B')assert(blocked.hits.includes('CAN 11'))
+  }
+ }
  const axes=rows.flatMap(r=>r.fit.axes.filter(Boolean).flat())
  assert(axes.flat().every(Number.isFinite))
- assert.equal(new Set(axes.map(p=>p.join(','))).size,32)
+ assert.equal(new Set(axes.map(p=>p.join(','))).size,34)
+ assert.equal(rows.find(r=>r.tag==='RSL').fit.axes[1].length,2)
  assert.equal(rows.length,41);assert.equal(pairs.length,820);assert(!pairs.some(p=>!p.node&&p.clearance<1))
  for(const r of rows)assert(r.xyz?.length>1,r.uid)
  const {assets}=renderData(state,'',true,rows,'all')

@@ -1,3 +1,4 @@
+import {supports,cadCheck} from './supports'
 import {layout} from './bends'
 import {Survey,report,estimate} from './Survey'
 import React,{useState,useEffect,useMemo,useRef} from 'react'
@@ -20,6 +21,8 @@ export default function Desk({cadPart,cadObject,value,onChange,canEdit=true,init
  const [only,isolate]=useState(false),[moving,move]=useState(false)
  const api=useRef(),rail=useRef(),timer=useRef()
  const {rows,faults,by,pairs}=useMemo(()=>planLab(s),[s])
+ const mounts=useMemo(()=>supports(s,rows),[s,rows])
+ const mechanical=useMemo(()=>cadCheck(rows,mounts.items,cadPart,cadObject),[rows,mounts,cadPart,cadObject])
  const stripe='linear-gradient(135deg,#ffe000 50%,#008738 50%)'
  const legend=<p>צהוב · <bdi>CAN H</bdi>　ירוק · <bdi>CAN L</bdi>　השזירה להמחשה</p>
  function inspectPlug(plug){
@@ -53,6 +56,13 @@ export default function Desk({cadPart,cadObject,value,onChange,canEdit=true,init
  }
  const data=useMemo(()=>{
   const view=renderData(s,id,!target,shown,'all')
+  const frame=view.assets.get('frame')
+  if(frame&&mounts.items.length){
+   const hardware=mounts.root.clone()
+   hardware.scale.setScalar(.001)
+   hardware.position.z=-by.frame.z/1000
+   frame.add(hardware)
+  }
   if(cadObject&&cadPart){
    view.scene.options[0].parts.push({...cadPart,locked:true})
    view.assets.set(cadPart.assetId,cadObject.clone())
@@ -210,7 +220,21 @@ export default function Desk({cadPart,cadObject,value,onChange,canEdit=true,init
  {by.radio?.angle===0&&by.radio.x===-212&&by.radio.y===56&&by.vrm?.x===-207&&by.vrm.y===-63&&by.rsl?.z===104&&!cadPart&&!s.cadZones?.length&&<details><summary>פינוי מקום לתקעי הרשת בפריסת G3 הישנה</summary>
  <p>השינוי יסובב את הרדיו ויעביר אותו למיקום ‎−202, 66, יזיז את ה־VRM למיקום ‎−269, −63 ויגביה את נורית החיווי ב־41 מ״מ. נדרשת תושבת. שינויים נשמרים כמו כל עריכה. מסלולים ידניים יישארו לבדיקה.</p>
  <button disabled={!canEdit} onClick={()=>commit(layout(s))}>עדכון שלושת הרכיבים וחישוב מחדש</button></details>}
- {by.rsl?.z===145&&<p>פריסת G3 מניחה תושבת מוגבהת לנורית. נדרשים גם עיגונים לכבלי המצלמות. בדקו מרווח למכלולים שמעל הלוח.</p>}
+ <h3>עיגוני מצלמות ותושבת נורית</h3>
+ <p>הצעה על לוח G3 · {mounts.items.length} תושבות. יש לבדוק גישה לברגים, רטט, אחיזה ותנועה לפני ייצור.</p>
+ {mounts.items.map(item=><details key={item.label}><summary><bdi>{item.label}</bdi> · גובה עמוד {item.height.toFixed(1)} מ״מ</summary>
+ <p>{item.source==='rsl'?'פלטת אלומיניום 4 מ״מ · פתח מוצע 23.5 מ״מ · ראשי ברגים שקועים. יש לאמת את אום הנורית.':'תפס לצמת רשת · קדח פנימי 7.4 מ״מ. יש לאמת את אופן הסגירה והעומס על העמודים.'}</p>
+ <p>מרכזי חורים בלוח · מ״מ · הצעת M4</p>
+ {item.feet.map(p=><div key={p.join()} dir="ltr">X {p[0]} · Y {p[1]}</div>)}
+ <button onClick={()=>{const target=item.g.children.at(-1).position.clone().multiplyScalar(.001).toArray()
+ if(item.source!=='rsl')target[2]-=.06
+ api.current?.restore({target,camera:target.map((v,i)=>v+(item.source==='rsl'?[-.115,.115,.032]:[.14,-.21,.11])[i])},false)}}>תקריב תושבת</button></details>)}
+ {mounts.issues.map(m=><p key={m} className="warning">{m}</p>)}
+ <h3>מרווח מול Onshape</h3>
+ {mechanical?<><p>{cadPart.name} · {mechanical.count.toLocaleString()} משולשים · מצב סטטי בלבד. יש לוודא מיקום ביחס לשלדה.</p>
+ {mechanical.missing>0&&<p className="warning">מסלולים חסרים · {mechanical.missing}</p>}
+ <p className={mechanical.hits.length?'warning':''}>{mechanical.hits.length?'חפיפה אפשרית · '+mechanical.hits.join(' / '):'לא נמצאה חצייה של משטחי המכלול במסלולים שחושבו.'}</p>
+ {mechanical.near.length>0&&<p>עד 5 מ״מ מהכבל · {mechanical.near.join(' / ')}</p>}</>:<p>אין מכלול תלת־ממדי זמין לבדיקה. לחיבור גרסה מאושרת פתחו את כלי Onshape. הבדיקה הפנימית אינה מכסה מכלולים חסרים.</p>}
  <details><summary>כל קצות החיווט · {rows.length*2}</summary>
  <p>בחרו קצה להצגת המחבר, המידות והמידע שעדיין חסר.</p>
  {rows.flatMap(r=>r.fit.registry.map((q,i)=><button key={r.uid+i} className="cable" onClick={()=>pick(r.uid)}><span><bdi>{r.tag} · {by[r.ends[i].id].label}</bdi><br/>{q.kind}</span></button>))}</details>

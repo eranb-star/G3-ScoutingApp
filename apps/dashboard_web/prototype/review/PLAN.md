@@ -1,3 +1,9 @@
+## Mounts and static Onshape surface review
+
+G3 template includes RSL 4 mm 48×48 plate with proposed 23.5 mm opening and M4 posts. AndyMark reference STEP 20630000 Y-up limits −53.2 to +33.5, flange Y −19.2, stem radius 11. Blade tip centres come from the means of the four corners of each end face. [AndyMark reference](https://andymark.com/products/robot-signal-light). Check actual revision, nut position and insulation. Two camera saddle proposals follow tangent positions and are omitted if the reference guide is unavailable. Derived overlays do not write CAD, Studio geometry or saved device positions.
+
+Electronics → Checks shows mounting locations and static surface clearance for the connected mesh in the loaded pose. This tests segment capsules and plug/support bounds against triangles. Includes 0.1 mm contact allowance and a 5 mm near-surface review band. Cannot resolve solids entirely enclosing the model, cumulative tolerances, flex, dynamics or omitted assemblies. Existing projected keep-outs still control routing. Test via G3_AB_FILE pointing to the isolated two-version export and node prototype/review/test2027.mjs. No vendor data saved in source.
+
 ## Formed cable guides and 82-end review — protected QA
 
 [Review electronics](https://g3-scouting-app-5qpe-ox0mhsk7t-eranbos-projects.vercel.app/workspace?year=2027&tab=wiring&project=6740cafe-2027-4aae-a001-123400003041). Start a new G3 sample. Eligible original layouts have an explicit action in Checks to rotate and move the radio, relocate VRM and raise the RSL 41 mm. A physical bracket and cable retention are required. The sample assumes free space above the panel. AUX1 peaks near 262 mm from the model origin. No automatic migrations or changes to stored projects. Recheck derived lengths on any layout change.

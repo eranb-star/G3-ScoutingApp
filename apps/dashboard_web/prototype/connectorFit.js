@@ -69,6 +69,9 @@ export function audit(rows,s,by,sizes,moduleMesh){
   else if(max!=null&&bend&&max+1e-6<bend)problems.add('אין מקום לרדיוס הכיפוף אחרי גוף התקע')
   const axes=r.ends.map(e=>{
    const d=by[e.id]
+   // AndyMark reference STEP 20630000. Y up, centred Y = -9.85.
+   // Opposite blade end faces, translated after +90° around X. No polarity assumption.
+   if(d.key==='rsl')return [-1,1].map(sign=>vec([3.44523*sign,2.48855*sign,-43.35]).applyAxisAngle(vec([0,0,1]),d.angle*Math.PI/180).add(vec([d.x,d.y,d.z])).toArray())
    if(d.key!=='k8out')return null
    return terminals(r.type.toUpperCase()).map(q=>vec(q).applyAxisAngle(vec([0,0,1]),d.angle*Math.PI/180).add(vec([d.x,d.y,d.z])).toArray())
   })
