@@ -8,6 +8,7 @@ import {day,iso,schedule,stamp,downstream,type Row,type Estimate} from '../lib/s
 import {loadPlan,type Snapshot,type Save} from '../lib/seasonData'
 import WorkshopCapacity,{workshopCalendar} from '../components/WorkshopCapacity'
 import './workspace.css'
+const GlobalPlan=lazy(()=>import('../components/GlobalPlan'))
 const Systems=lazy(()=>import('../components/Systems'))
 const Electronics=lazy(()=>import('../wiring/Electronics'))
 export default function Workspace(){
@@ -135,8 +136,11 @@ function Board({year}:{year:number}){
  }
  const select=(r:Row)=>{propose(null);go({task:r.id})}
  const current=rows.find(r=>r.id===params.get('task'))
- const tabs=[['overview','Overview','סקירה'],['gantt','Gantt','גאנט'],['milestones','Milestones','אבני דרך'],['load','Workload','עומסים'],['risks','Risks','סיכונים'],['systems','Systems','מערכות'],['wiring','Electronics','אלקטרוניקה']]
+ const tabs=[...(year===2027?[['global','Season Gantt','גאנט עונתי'],['parts','Component library','ספריית רכיבים']]:[]),['overview','Overview','סקירה'],['gantt','Task Gantt','גאנט משימות'],['milestones','Milestones','אבני דרך'],['load','Workload','עומסים'],['risks','Risks','סיכונים'],['systems','Systems','מערכות'],['wiring','Electronics','אלקטרוניקה']]
  const closure=changes.find(c=>c.kind==='closures'&&c.target===id)
+ if(year===2027&&['global','parts'].includes(tab))return <>
+ <nav className="sw" style={{display:"flex",flexWrap:"wrap",gap:6,padding:6}}><button onClick={()=>go({tab:'systems'})}>{p('Systems','מערכות')}</button><button onClick={()=>go({tab:'wiring'})}>{p('Electronics','אלקטרוניקה')}</button><button onClick={()=>go({tab:'gantt'})}>{p('Task Gantt','גאנט משימות')}</button></nav>
+ <Suspense fallback="…"><GlobalPlan project={id} key={tab} manager={manager&&data.extended&&!failed} data={data} page={tab==='global'?1:0} part={params.get('part')} language={language} refresh={update}/></Suspense></>
  return <main data-view={tab} className={timeline?"sw force-chart":"sw"}>
  <header><div><small>G3 / {year}</small><h1>{system?p('Robot engineering','הנדסת הרובוט'):p('Season plan','תוכנית העונה')}</h1></div>
  <select aria-label={p('Season','עונה')} value={year} onChange={e=>setParams({year:e.target.value,tab})}><option>2027</option><option>2026</option></select>

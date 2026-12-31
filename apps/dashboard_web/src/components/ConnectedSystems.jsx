@@ -35,7 +35,7 @@ async function existingRoutes(scene,option){
  }catch{return {problem:'לא ניתן לחשב את החיווט כעת. בדקו את התכנון באלקטרוניקה.'}}
  finally{for(const object of assets.values())disposeObject(object)}
 }
-async function load(project,choice,jobs,previous){
+export async function load(project,choice,jobs,previous){
  const [catalog,cad]=await Promise.all([
  page(()=>supabase.from('robot_studio_scenes').select('id,name,revision').eq('document->>projectId',project).order('updated_at',{ascending:false}).order('id')),
  page(()=>supabase.from('robot_studio_cad_library').select('source_id,snapshot_id,name,approved_at').is('revoked_at',null).order('approved_at',{ascending:false}).order('snapshot_id')).catch(()=>null)])

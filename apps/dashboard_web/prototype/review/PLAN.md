@@ -1,5 +1,10 @@
+## Integrated component library and global phases • QA only
+Protected [QA review](https://g3-scouting-app-5qpe-5mezh5hea-eranbos-projects.vercel.app/review.html) deployed for 2027. No production migration or frontend release. Use QA accounts after Vercel authentication. Links on the QA page open workspace tabs parts and global. Existing task Gantt remains available. New global_phases.sql applied to G3 Release QA only. Global phase metadata, task UUID links and dependencies use a revision check and RLS. No replacement project_tasks, no edits to designs. Permission checks cover admin and four non-manager roles. Student updates poll when the view is idle. Refresh the project task list separately.
+Chrome local Vite build with remote QA authenticated at 1366 and 390 touch. Admin applied G3 template and linked QA 04 Calibration to power and Systemcore. Student observed both revisions. Stale update returned no rows. Cycle rejected by server. TypeScript, build and separate offline prototype checks at 1366, 390 and 320 passed. Protected preview landing and G3 login verified. No signed-in remote preview or physical phone verification yet.
+Systemcore and VH-109 V2 use external official photos and logical interfaces. No new production CAD, physical validation or 2027 competition approval. Existing G3 models vary in detail. Sample wiring is educational. Do not infer final installation or use this preview to manufacture hardware. No production changes approved.
+
 # G3 engineering and season review • 2027
-Approval is for two offline interactive prototypes only. No production writes or deployment.
+Earlier offline prototype scope. No production writes or deployment.
 The local sample uses the existing G3 meshes, finishes, harness model, graph and Jerusalem dates. The robot and tasks are fictitious. No private CAD, student data, login or backend. No competition approval. Vendor data needs model/revision confirmation. Pin maps are logical unless measured.
 ## P0
 1. Map scope and rights. Existing season, milestone, project, task, dependency, assembly and Studio IDs remain authoritative.

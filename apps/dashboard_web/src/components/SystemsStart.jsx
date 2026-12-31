@@ -94,6 +94,7 @@ export default function SystemsStart({items,tree,project,data,addPlan,dirty,empt
   return <div key={r.slot} style={{paddingInlineStart:depth?12:0}}><label className="pick">
    <input type="checkbox" checked={checked} ref={el=>{if(el)el.indeterminate=!checked&&all.some(k=>selected.includes(k))}} onChange={()=>select(checked?selected.filter(k=>!all.includes(k)&&!parentsOfRow.has(k)):[...new Set([...selected,...all])])}/>
    {photos[r.photo]&&<img alt="" src={photos[r.photo]}/>}<span>{r.name} {r.model!==r.name&&<bdi>{r.model}</bdi>}</span></label>
+   {names[r.photo]&&<a target="_blank" rel="noopener noreferrer" href={"/workspace?year=2027&tab=parts&part="+encodeURIComponent(r.photo)+"&project="+encodeURIComponent(project?.id||project)}>מפרט וחיבורים ↗</a>}
    {!!children.length&&<details><summary>פירוט ובחירה · {children.length}</summary>{children.map(c=>branch(c,depth+1))}</details>}</div>
  }
  const reference=<><button onClick={()=>show(preview?null:{parts:[],g3Harness:{state:start()}})}>{preview?'סגירת ההדמיה':'הצגת רובוט G3 בתלת־ממד'}</button>

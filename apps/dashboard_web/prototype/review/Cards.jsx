@@ -1,3 +1,4 @@
+import {Library} from './hardware'
 import {useState,useEffect,useRef} from 'react'
 import * as T from 'three'
 import {OrbitControls} from 'three/examples/jsm/controls/OrbitControls.js'
@@ -7,8 +8,7 @@ import {names,meshes,renderData,sizes} from '../model'
 import {finished} from '../finish'
 import {photos,thumbnails} from '../photos'
 import {spec} from '../../src/wiring/workshop.mjs'
-const sample=start(),devices=sample.devices
-let routes
+const demo=start()
 const rev='https://docs.revrobotics.com/ion-control/pdh/'
 const range=(prefix,n)=>Array.from({length:n},(_,i)=>prefix+i)
 const catalogue={
@@ -34,7 +34,7 @@ const catalogue={
  ['https://docs.limelightvision.io/docs/docs-limelight/getting-started/limelight-4']]
 }
 const pins={CAN:'CAN H · CAN L',POWER:'V+ · GND',PWM:'S · +6V · GND',DIO:'S · +5V · GND',AI:'S · +5V · GND',Relay:'FWD · REV · GND',SPI:'MOSI · MISO · SCLK · CS 0–3',MXP:'16 DIO · 4 AI · 2 AO · shared pins','I²C':'SDA · SCL',Ethernet:'RJ45',CH:'+ / −',RSL:'RSL · GND'}
-function Viewer({device,whole,port,L,focus,pick,explore}){
+function Viewer({sample=demo,routes,device,whole,port,L,focus,pick,explore}){
  const layer=useRef(),host=useRef(),reset=useRef(),[failed,fail]=useState(false)
  useEffect(()=>{
  const el=host.current
@@ -76,29 +76,38 @@ function Viewer({device,whole,port,L,focus,pick,explore}){
  reset.current=fit
  const ro=new ResizeObserver(()=>fit());ro.observe(el);ctl.addEventListener('change',draw);fit(explore)
  return()=>{dots.forEach(x=>x.dot.remove());ro.disconnect();ctl.dispose();scene.traverse(o=>{o.material?.dispose();if(o.geometry&&!o.geometry.attributes.color)o.geometry.dispose()});gl.dispose();gl.forceContextLoss();el.replaceChildren()}
- },[device,whole,focus,explore])
+ },[device,whole,focus,explore,sample,routes])
  useEffect(()=>{for(const dot of layer.current.children)dot.setAttribute('aria-pressed',String(dot.title===port))},[port,explore,device])
  return <div className="visual"><div className="gl" ref={host}/><div ref={layer}/>{failed&&<p>WebGL · {L('הפעילו האצת גרפיקה|Enable graphics acceleration')}</p>}<div className="viewtools"><button onClick={()=>reset.current?.(true)}>{L('מבט על|Top')}</button><button onClick={()=>reset.current?.()}>↺ {L('איפוס מבט|Reset view')}</button></div><small>{explore?<b>{port} · {L('נקודות משוערות|Approximate locations')}</b>:L('גררו לסיבוב · צבטו להגדלה|Drag to rotate · pinch to zoom')}</small></div>
 }
 
-export default function Cards({L,db,commit,openTask,part,setPart,student}){
- const [instance,select]=useState(''),[tab,show]=useState(0),[port,pick]=useState('CH 0'),[whole,toggle]=useState(false),[focus,trace]=useState(null),[,paint]=useState(0)
+export default function Cards(props){
+ const [,paint]=useState(0)
+ useEffect(()=>{thumbnails();paint(1)},[])
+ return <>{props.live?.source}{props.live&&<Library {...props} photos={photos} Viewer={Viewer}/>}{catalogue[props.part]&&<Detail key={props.part+(props.live?.studio?"live":"demo")} {...props}/>}</>
+}
+function Detail({live,L,db,commit,openTask,part,setPart,student}){
+ const source=live?.studio
+ const matched=source?.devices.some(d=>d.key===part)
+ const sample=matched?source:demo,devices=sample.devices
+ const [routes,computed]=useState(null)
+ const [instance,select]=useState(''),[tab,show]=useState(0),[port,pick]=useState(catalogue[part][5][0][1][0]),[whole,toggle]=useState(false),[focus,trace]=useState(null),[,paint]=useState(0)
  useEffect(()=>{thumbnails();paint(1)},[])
  const [name,model,title,about,stats,groups,tests,links]=catalogue[part],units=devices.filter(d=>d.key===part),d=units.find(u=>u.id===instance)||units[0]
  const label=u=>u.key==='k8out'?((u.id[0]==='D'?L('הנעה|Drive'):L('היגוי|Steer'))+' · '+u.parent):u.key==='ll4'?(u.id==='front'?L('קדמית|Front'):L('אחורית|Rear')):names[u.key]||u.id
  const change=(k,id='')=>{setPart(k);select(id);pick(catalogue[k][5][0][1][0]);trace(null);toggle(false);show(0)}
- const scroll=selector=>{if(innerWidth<=960)requestAnimationFrame(()=>document.querySelector(selector)?.scrollIntoView({block:'start'}))}
- const open=i=>{scroll(i===3||i===1?'.visual':'.info');if(i===3)routes??=planLab(sample);trace(null);toggle(i===3);show(i)}
+ const scroll=selector=>{if(innerWidth<=960)requestAnimationFrame(()=>(document.querySelector("[data-global-host]")?.shadowRoot||document).querySelector(selector)?.scrollIntoView({block:'start'}))}
+ const open=i=>{scroll(i===3||i===1?'.visual':'.info');if(i===3&&!routes)computed(planLab(sample));trace(null);toggle(i===3);show(i)}
  const target=p=>p.startsWith('CH ')?devices.find(x=>x.ch===Number(p.slice(3))):null
  const ch=target(port),kind=port.split(' ')[0],id=d.id+'-',conflict=part==='rio'&&['DIO 0','DIO 2'].includes(port)
  const pinInfo=kind==='DIO'?L('אות דיגיטלי · פלט 3.3V, כניסה תואמת 3.3/5V|Digital output 3.3V, input accepts 3.3/5V'):kind==='CH'?(port==='CH 23'?L('יציאה נשלטת|Switchable output'):Number(port.slice(3))<20?'WAGO 2606 · 40 A max':'15 A · WAGO') :port==='CAN'?L('ערוץ משותף למספר התקנים, בדקו מזהים וסיום.|Shared bus. Check termination and device IDs.'):port==='POWER'&&part==='ll4'?'Weidmüller · No PoE':port==='MXP'?L('בדקו את הפונקציות המשותפות לפני הקצאה|Check multiplexed pins before assignment'):null
  const summary=part==='pdh'?L('ערוצים מתוכננים|Assigned channels')+' · '+devices.filter(x=>x.ch!=null).length+' / 24':part==='rio'?L('DIO 0 ו־DIO 2 · בדקו את הסתירה|DIO 0 and DIO 2 · check mismatch'):label(d)
  const related=db.tasks.filter(t=>t.part===part)
- return <><div className="catalog">{Object.entries(catalogue).map(([k,c])=><button key={k} aria-pressed={part===k} onClick={()=>change(k)}>{photos[k]&&<img alt="" src={photos[k]}/>}<span><b dir="ltr">{c[0]}</b><small>{L(c[2])}</small></span></button>)}</div>
+ return <>{!live&&<div className="catalog">{Object.entries(catalogue).map(([k,c])=><button key={k} aria-pressed={part===k} onClick={()=>change(k)}>{photos[k]&&<img alt="" src={photos[k]}/>}<span><b dir="ltr">{c[0]}</b><small>{L(c[2])}</small></span></button>)}</div>}
  <div className="cardgrid"><section className="surface product">
  <div className="row"><span className="eyebrow">{model}</span>{units.length>1&&<select aria-label={L('מיקום|Position')} value={d.id} onChange={e=>change(part,e.target.value)}>{units.map(u=><option value={u.id} key={u.id}>{label(u)}</option>)}</select>}</div>
- <h2 dir="ltr">{name}</h2><p>{L(about)}</p>
- <Viewer {...{device:d,whole,port,L,focus,pick,explore:tab===1}}/>
+ <h2 dir="ltr">{name}</h2>{live&&<b>{L(matched?'רכיב בתכנון הנבחר|Selected project':'דוגמת לימוד · אין שיוך לתכנון נבחר|Example only · not assigned')}</b>}<p>{L(about)}</p>
+ <Viewer {...{sample,routes,device:d,whole,port,L,focus,pick,explore:tab===1}}/>
  <div className="row"><button onClick={()=>open(whole?0:3)}>{whole?L('הצג רכיב|View part'):L('הצג ברובוט|On robot')}</button><button className="primary" onClick={()=>open(1)}>{L('חקירת חיבורים|Explore ports')} ↗</button></div>
  </section>
  <section className="surface info">
@@ -109,11 +118,11 @@ export default function Cards({L,db,commit,openTask,part,setPart,student}){
  {tab===1&&<><div className="note" aria-live="polite"><small>{summary}</small><b dir="ltr">{port} · {pins[kind]||port}</b> {pinInfo}
  <div>{conflict?L('אי־התאמה בדוגמה · חיישן קצה בתכנון DIO 2 ובקוד DIO 0. אמתו את החיבור לפני שינוי.|Sample mismatch · limit switch planned on DIO 2 but coded on DIO 0. Verify first.'):ch?L('מתוכנן עבור |Planned for ')+label(ch):L('מפת ממשקים · מצב פיזי לא אומת|Interface map · installation unverified')}</div>
  {kind==='DIO'&&<code dir="ltr">new DigitalInput({port.slice(4)})</code>}
- {(ch||['POWER','CAN','Ethernet','MAIN +','MAIN −','RSL'].includes(port))&&<button onClick={()=>{open(3);const r=routes.rows.find(r=>ch?r.b===ch.id&&r.type==='power':[r.a,r.b].includes(d.id)&&({CAN:'can',POWER:'power',Ethernet:'lan',RSL:'aux','MAIN +':'feed','MAIN −':'negative'}[port]===r.type||r.layer===({Ethernet:'lan',RSL:'aux'}[port])));trace(r||null)}}>{L('עקבו ברובוט|Trace on robot')}</button>}</div>
+ {(ch||['POWER','CAN','Ethernet','MAIN +','MAIN −','RSL'].includes(port))&&<button onClick={()=>{open(3);const r=(routes||planLab(sample)).rows.find(r=>ch?r.b===ch.id&&r.type==='power':[r.a,r.b].includes(d.id)&&({CAN:'can',POWER:'power',Ethernet:'lan',RSL:'aux','MAIN +':'feed','MAIN −':'negative'}[port]===r.type||r.layer===({Ethernet:'lan',RSL:'aux'}[port])));trace(r||null)}}>{L('עקבו ברובוט|Trace on robot')}</button>}</div>
  {groups.map(([g,ports])=><div key={g}><h4>{L(g)}</h4><div className="pins" dir="ltr">{ports.map(p=><button key={p} aria-pressed={port===p} className={target(p)?'assigned':p==='DIO 0'||p==='DIO 2'?'conflict':''} onClick={()=>{pick(p);scroll(".visual")}}>{p}{target(p)&&<small>{target(p).id}</small>}</button>)}</div></div>)}
  <p>{L('מפה לוגית בלבד. השמות מציינים אותות ולא סדר פינים. מסגרת מנוקדת מציינת שיוך לדוגמה. חסר תיעוד אינו מעיד שהחיבור פנוי.|Logical map, not pin order. Dashed outline indicates sample assignment. Undocumented ports may be occupied.')}</p></>}
  {tab===2&&<><h3>{L('מפרט יצרן|Manufacturer data')}</h3>{stats.map(([k,v])=><div className="line" key={k}><span>{L(k)}</span><b dir="ltr">{v}</b></div>)}<div className="line">{L('מעטפת מודל משוערת|Estimated mesh envelope')}<b dir="ltr">{sizes[part].join(' × ')} mm</b></div><div className="note">{L('נדרש אימות גרסת חומרה, משקל ומידות התקנה. דירוגי היצרן אינם אישור לשימוש בעונת 2027.|Verify revision, mass and mounting dimensions. Ratings do not establish 2027 compliance.')}</div><button onClick={()=>open(5)}>{L('למסמכי היצרן|View sources')}</button></>}
- {tab===3&&<><h3>{label(d)} · {L('תכנון לדוגמה|Sample plan')}</h3><div dir="ltr">XYZ ≈ {d.x}, {d.y}, {d.z} mm {d.can!=null?' · CAN '+d.can:''} {d.ch!=null?' · CH '+d.ch:''}</div><p>{L('בחרו חיבור להדגשה במודל. לחצו שוב להצגת כולם. האורכים מחושבים בלבד.|Select a route to isolate it. Select again to restore all. Estimated lengths only.')}</p>
+ {tab===3&&<><h3>{label(d)} · {L(matched?'תכנון הפרויקט|Project design':'תכנון לדוגמה|Sample plan')}</h3><div dir="ltr">XYZ ≈ {d.x}, {d.y}, {d.z} mm {d.can!=null?' · CAN '+d.can:''} {d.ch!=null?' · CH '+d.ch:''}</div><p>{L('בחרו חיבור להדגשה במודל. לחצו שוב להצגת כולם. האורכים מחושבים בלבד.|Select a route to isolate it. Select again to restore all. Estimated lengths only.')}</p>
  {routes.rows.filter(r=>[r.a,r.b].includes(d.id)).map((r,i)=>{const a=routes.by[r.a],b=routes.by[r.b],s=spec(r,a,b),other=d===a?b:a;return <div key={i}><button aria-pressed={focus===r} className="line" onClick={()=>{trace(focus===r?null:r);scroll(".visual")}}><b dir="ltr">{r.tag} · {label(other)}</b><span>{r.mm?'≈ '+r.mm+' mm':'—'}</span></button>{focus===r&&<div className="note"><div dir="ltr">{s.pins?.map(p=>p.join(' → ')).join(' / ')} {s.awg?' · '+s.awg+' AWG':''}</div>{L('הגנה, זרם בפועל ומפל מתח ממתינים לאימות בשטח.|Protection, current and voltage drop await field data.')} {catalogue[other.key]&&<button onClick={()=>{change(other.key,other.id);scroll(".product")}}>{L('פתחו רכיב|View part')}</button>}</div>}</div>})}</>}
  {tab===4&&<><h3>{L('תרגול בדיקות|Practice checklist')}</h3><p>{L('סימון מקומי בלבד, ללא אישור התקנה.|Local practice only, no installation approval.')}</p>{tests.map((t,i)=><label className="line" key={i}><input type="checkbox" checked={!!db.checks[id+i]} onChange={e=>commit({...db,checks:{...db.checks,[id+i]:e.target.checked}})}/>{L(t)}</label>)}<p>{tests.filter((t,i)=>db.checks[id+i]).length} / {tests.length}</p></>}
  {tab===5&&<><h3>{L('מסמכי יצרן|Manufacturer documents')}</h3>{links.map((u,i)=><a className="line" key={u} href={u} target="_blank" rel="noreferrer">{new URL(u).hostname} · {i+1} ↗</a>)}<p>{L('המסמכים דורשים אינטרנט. הדגם הגרפי מגיע מספריית G3 המקומית. אין קישור לשרטוט פרטי באבטיפוס.|Documents require internet. Model from the local G3 library. No private CAD linked.')}</p></>}
