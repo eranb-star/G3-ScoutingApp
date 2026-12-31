@@ -26,11 +26,19 @@ export function supports(state,rows){
   for(const z of item.source==='rsl'?[53]:[53,top+5.5])put(g,new T.CylinderGeometry(4,4,3,6).rotateX(Math.PI/2),[x,y,z],0xc3cdda)
  }
  const lamp=state.devices.find(d=>d.id==='rsl')
- if(lamp?.z===145&&lamp.x===1&&lamp.y===88){
+ if(lamp?.z===145&&lamp.x===1&&lamp.y===88&&!lamp.angle){
   const item=make('RSL','rsl'),top=lamp.z-9.35-4
   const plate=new T.Shape()
   plate.moveTo(-24,-24);plate.lineTo(24,-24);plate.lineTo(24,24);plate.lineTo(-24,24);plate.closePath()
-  plate.holes.push(bore(0,0,11.75))
+  // STEP 20630000 has an asymmetric indexing lug below the flange.
+  // Trace the union of the stem bore and a 5 mm relief as one closed hole.
+  const x=-9.8,y=-7.08,R=11.75,r=2.5,d=Math.hypot(x,y),theta=Math.atan2(y,x)
+  const alpha=Math.acos((R*R+d*d-r*r)/(2*d*R)),beta=Math.acos((r*r+d*d-R*R)/(2*d*r))
+  const keyed=new T.Path()
+  keyed.absarc(0,0,R,theta+alpha,theta-alpha+2*Math.PI,false)
+  keyed.absarc(x,y,r,theta-Math.PI+beta,theta+Math.PI-beta,false)
+  keyed.closePath()
+  plate.holes.push(keyed)
   for(const x of [-18,18])for(const y of [-18,18]){
    plate.holes.push(bore(x,y,2.2))
    put(item.g,new T.CylinderGeometry(4,2,2,24).rotateX(Math.PI/2),[lamp.x+x,lamp.y+y,top+3])
@@ -38,7 +46,7 @@ export function supports(state,rows){
   }
   put(item.g,solid(plate,4),[lamp.x,lamp.y,top])
   item.height=top-58
- }
+ }else if(lamp)issues.push('נדרשת התאמה מחדש של תושבת הנורית למיקום או לסיבוב שנבחרו')
  for(const r of rows.filter(r=>r.layer==='lan'&&/^AUX[12]$/.test(r.tag))){
   const front=r.tag==='AUX1'
   if(!r.formed||r.radius>3.4){issues.push(r.tag+' · יש להתאים עיגון למסלול או לקוטר');continue}
@@ -58,15 +66,21 @@ export function supports(state,rows){
   put(item.g,new T.BoxGeometry(6,7,13),[x,q.y,q.z-11.5],0x243749)
   item.axis=dir.toArray()
   const clip=new T.Shape()
-  clip.absarc(0,0,6,0,Math.PI*2,false);clip.holes.push(bore(0,0,3.7))
+  // Open saddle, 5.8 mm throat in the plane normal to the wire.
+  const side=axis.clone().cross(dir).normalize()
+  const alpha=Math.acos(2.9/6),beta=Math.acos(2.9/3.7)
+  clip.absarc(0,0,6,Math.PI-alpha,Math.PI*2+alpha,false)
+  clip.absarc(0,0,3.7,beta,Math.PI-beta-2*Math.PI,true)
+  clip.closePath()
   const sleeve=put(item.g,solid(clip,5).translate(0,0,-2.5),q.toArray(),0x202735)
-  sleeve.quaternion.setFromUnitVectors(axis,dir)
+  sleeve.quaternion.setFromRotationMatrix(new T.Matrix4().makeBasis(side,dir.clone().cross(side),dir))
   item.height=base-58;item.center=q.toArray()
  }
  root.updateMatrixWorld(true)
  for(const item of items){
   item.boxes=item.g.children.map(m=>new T.Box3().setFromObject(m))
   for(const r of rows){
+   for(const plug of r.fit.ends)if(plug&&item.boxes.some(box=>box.intersectsBox(plug.box)))issues.push(item.label+' · בדקו גישה לתקע '+plug.sku)
    if(!r.xyz)continue
    const boxes=item.boxes.map(b=>b.clone().expandByScalar(r.radius))
    for(let i=1;i<r.xyz.length;i++){

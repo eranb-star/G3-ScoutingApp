@@ -98,6 +98,9 @@ for(const cpu of ['rio','systemcore'])for(const radio of ['vh','vh2']){
  }
  const kit=supports(state,rows)
  assert.deepEqual(kit.issues,[])
+ const opening=kit.items[0].g.children.at(-1).geometry.parameters.shapes.holes[0]
+ assert.equal(opening.curves.filter(c=>c.isEllipseCurve).length,2)
+ assert(opening.getPoints(64).some(v=>Math.hypot(v.x,v.y)>14))
  assert.equal(kit.items.length,3)
  assert.equal(kit.items.flatMap(i=>i.feet).length,8)
  assert.equal(cadCheck(rows,kit.items,null,null),null)

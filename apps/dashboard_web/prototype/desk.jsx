@@ -223,7 +223,7 @@ export default function Desk({cadPart,cadObject,value,onChange,canEdit=true,init
  <h3>עיגוני מצלמות ותושבת נורית</h3>
  <p>הצעה על לוח G3 · {mounts.items.length} תושבות. יש לבדוק גישה לברגים, רטט, אחיזה ותנועה לפני ייצור.</p>
  {mounts.items.map(item=><details key={item.label}><summary><bdi>{item.label}</bdi> · גובה עמוד {item.height.toFixed(1)} מ״מ</summary>
- <p>{item.source==='rsl'?'פלטת אלומיניום 4 מ״מ · פתח מוצע 23.5 מ״מ · ראשי ברגים שקועים. יש לאמת את אום הנורית.':'תפס לצמת רשת · קדח פנימי 7.4 מ״מ. יש לאמת את אופן הסגירה והעומס על העמודים.'}</p>
+ <p>{item.source==='rsl'?'פלטת אלומיניום 4 מ״מ · פתח מוצע 23.5 מ״מ ומגרעת 5 מ״מ לבליטת המיקום · ראשי ברגים שקועים. יש לאמת את אום הנורית.':'תפס לצמת רשת · קדח פנימי 7.4 מ״מ. יש לאמת את אופן הסגירה והעומס על העמודים.'}</p>
  <p>מרכזי חורים בלוח · מ״מ · הצעת M4</p>
  {item.feet.map(p=><div key={p.join()} dir="ltr">X {p[0]} · Y {p[1]}</div>)}
  <button onClick={()=>{const target=item.g.children.at(-1).position.clone().multiplyScalar(.001).toArray()
