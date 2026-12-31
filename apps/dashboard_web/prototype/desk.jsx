@@ -3,7 +3,7 @@ import React,{useState,useEffect,useMemo,useRef} from 'react'
 import Studio from '../src/components/RobotStudioCanvas'
 import {renderData,names,groups,corners} from './model'
 import {photos} from './photos'
-import {start,planLab,layers,paint,editable,insert,issue} from './auto'
+import {start,planLab,layers,paint,editable,insert,issue,changeControl} from './auto'
 
 const cache='g3.lab.auto.1'
 const library={k8out:'מנוע',ll4:'מצלמה',range:'חיישן מרחק',encoder:'מקודד',di:'קלט דיגיטלי',imu:'חיישן תנועה',led:'בקר תאורה',bus:'רשת CAN נוספת',limit:'מפסק גבול'}
@@ -146,6 +146,8 @@ export default function Desk({cadPart,cadObject,value,onChange,canEdit=true,init
  {tab==='parts'&&part&&<>
  <button className="back" onClick={()=>navigate('parts')}>→ כל הרכיבים</button>
  <h2><bdi>{name(part)}</bdi></h2>
+ {canEdit&&['radio','rio'].includes(id)&&<label>דגם · החלפה תחשב חיווט מחדש<select value={part.key} onChange={e=>{const next=changeControl(s,id,e.target.value);commit(next);note('הדגם הוחלף. בדקו מיקום, חיבורים והגנה לפני ביצוע.')}}>{(id==='rio'?['rio','systemcore']:['vh','vh2']).map(k=><option key={k} value={k}>{names[k]}</option>)}</select></label>}
+ {['vh2','systemcore'].includes(part.key)&&<p>הצעת תכנון · יש לאמת שקעים, מגבלות זרם ומרווחי מחברים. CAN משתמש ב־S0 בלבד.</p>}
  {faults.filter(f=>f.id===id).map((f,i)=><p className="warning" key={i}>{f.reason}</p>)}
  {canEdit&&editable(part)&&<>
  <div className="move"><button aria-pressed={moving} onClick={()=>{move(!moving);home(true)}}>{moving?'סיום הזזה':'הזזה במודל'}</button>
@@ -165,6 +167,7 @@ export default function Desk({cadPart,cadObject,value,onChange,canEdit=true,init
  </>}
  {tab==='add'&&<>
  <h2>מה מוסיפים?</h2>
+ {['rio','radio'].map(role=>by[role]&&<button key={role} onClick={()=>{navigate('parts');select(role)}}>החלפת {name(by[role])} · {role==='rio'?'Systemcore / roboRIO':'VH-109 / V2'}</button>)}
  <p>לחיצה מניחה רכיב במקום פנוי ומחשבת את החיווט. במחשב אפשר גם לגרור למודל.</p>
  <input aria-label="חיפוש בספרייה" placeholder="חיפוש לפי שם או תפקיד…" value={search} onChange={e=>query(e.target.value)}/>
  <div className="catalog">{Object.entries(library).filter(([k,t])=>(names[k]+t).toLowerCase().includes(search.toLowerCase())).map(([k,t])=><button draggable key={k} onDragStart={e=>e.dataTransfer.setData('application/g3-studio-shape',k)} onClick={()=>add(k)}><img src={photos[k]} draggable={false} alt=""/><bdi>{names[k]}</bdi><small>{t}</small></button>)}</div>

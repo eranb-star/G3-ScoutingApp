@@ -39,7 +39,7 @@ export function insert(s,key,pos){
  const d={key,id:'new'+s.next,group:key==='ll4'?groups[3]:key==='k8out'?groups[0]:groups[2],label:names[key]+' · '+s.next,angle:0,panel:!extra,extra:true,z:Math.ceil(sizes[key][2]/2)+58}
  if(powered(d))d.ch=firstFree(list.map(x=>x.ch),20)
  if(wantsCAN(d))d.can=firstFree(list.map(x=>x.can),40,1)
- if(key==='limit')d.dio=firstFree(list.map(x=>x.dio),10)
+ if(key==='limit')d.dio=firstFree(list.map(x=>x.dio),list.some(x=>x.key==="systemcore")?6:10)
  if(key==='ll4')d.z=122
  const spots=extra?[[320,0],[-320,0],[320,91],[320,-91],[-320,-91],[-320,91],[115,-315],[115,315]]:[]
  if(!extra)for(let y=115;y>=-275;y-=10)for(let x=280;x>=-280;x-=10)spots.push([x,y])
@@ -47,6 +47,10 @@ export function insert(s,key,pos){
  const place=spots.find(([x,y])=>{d.x=x;d.y=y;return !issue(s,d).length})
  if(!place)return null
  return {...s,devices:[...list,d],next:s.next+1}
+}
+export function changeControl(s,id,key){
+ if(!(id==='rio'&&['rio','systemcore'].includes(key)||id==='radio'&&['vh','vh2'].includes(key)))throw Error('role')
+ return {...s,devices:s.devices.map(d=>d.id!==id?d:{...d,key,label:names[key],z:d.z+(sizes[key][2]-sizes[d.key][2])/2})}
 }
 export function planLab(s){
  const zones=s.cadZones??[]
@@ -62,7 +66,12 @@ export function planLab(s){
   const free=slots.find(k=>!assigned[k])
   if(free)assigned[free]=d.id
  }
+ if(by.rio?.key==='systemcore'){
+ const mapped=ds.filter(d=>d.dio!=null)
+ for(const d of mapped)if(!Number.isInteger(d.dio)||d.dio<0||d.dio>5||mapped.some(o=>o!==d&&o.dio===d.dio))faults.push({id:d.id,reason:'Smart I/O · יש לבחור שקע ייחודי 0–5'})
+ }
  const inputs=ds.map(d=>({...d,id:slots.find(k=>assigned[k]===d.id)||d.id}))
+ if(by.rio?.key==='systemcore')for(const d of inputs)if(d.dio!=null&&(!Number.isInteger(d.dio)||d.dio<0||d.dio>5))d.dio=null
  const rows=makePlan(inputs,dims,6,zones,null,(d,o,t,l)=>port(s,by[assigned[d.id]||d.id],by[assigned[o.id]||o.id],t,l,o.id).local).map(r=>({...r,a:assigned[r.a]||r.a,b:assigned[r.b]||r.b}))
  // Count unsatisfied requirements even if no geometric path can be requested.
  function requireLink(a,b,type,reason){
@@ -81,7 +90,7 @@ export function planLab(s){
  for(const r of rows){
   const d=by[r.b],slot=slots.indexOf(slots.find(k=>assigned[k]===r.b))
   r.layer=r.type==='can'?'can':r.type!=='signal'?'power':d?.key==='ll4'||r.b==='radio'?'lan':'aux'
-  r.tag=r.type==='power'?(d?.ch==null?'PDH':'CH '+d.ch):r.layer==='lan'?(r.b==='radio'?'RIO':slot<0?'Ethernet':'AUX'+(slot+1)):r.layer==='aux'?(d?.key==='bus'?'USB':d?.key==='limit'?'DIO '+d.dio:'RSL'):r.type==='can'?'CAN '+(d?.can??'?'):['negative','return'].includes(r.type)?'−':'+'
+  r.tag=r.type==='power'?(d?.ch==null?'PDH':'CH '+d.ch):r.layer==='lan'?(r.b==='radio'?(d?.key==='vh2'?'ROBOT':'RIO'):slot<0?'Ethernet':'AUX'+(slot+1)):r.layer==='aux'?(d?.key==='bus'?'USB':d?.key==='limit'?'DIO '+d.dio:'RSL'):r.type==='can'?'CAN '+(d?.can??'?'):['negative','return'].includes(r.type)?'−':'+'
   r.uid=r.type+'|'+r.a+'|'+r.b
   r.tint=['return','negative'].includes(r.type)?'#151519':r.layer==='power'?'#cb1118':paint[r.layer]
   detail(s,r,by[r.a],d,slots[slot])

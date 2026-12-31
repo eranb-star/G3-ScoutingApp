@@ -1,3 +1,4 @@
+import {marks} from './families'
 import {Library} from './hardware'
 import {useState,useEffect,useRef} from 'react'
 import * as T from 'three'
@@ -55,11 +56,11 @@ function Viewer({sample=demo,routes,device,whole,port,L,focus,pick,explore}){
 
  const dots=[]
  if(explore){
- const specs=device.key==='pdh'?[...range('CH ',24).map((p,ch)=>[p,'power',{ch}]),['MAIN +','feed'],['MAIN −','negative'],['CAN','can']]:
+ const specs=marks[device.key]?Object.keys(marks[device.key]).map(k=>[k]):device.key==='pdh'?[...range('CH ',24).map((p,ch)=>[p,'power',{ch}]),['MAIN +','feed'],['MAIN −','negative'],['CAN','can']]:
  device.key==='rio'?[['CAN','can'],['POWER','power'],['Ethernet','signal',{id:'radio'}],['RSL','signal',{id:'rsl'}]]:
  device.key==='ll4'?[['POWER','power'],['Ethernet','signal']]:[['CAN','can'],['POWER','power']]
  for(const [tag,type,op={}] of specs){
- const point=new T.Vector3(...endpoint(sample,device,op,type,0).local).multiplyScalar(.001)
+ const point=new T.Vector3(...(marks[device.key]?.[tag]||endpoint(sample,device,op,type,0).local)).multiplyScalar(.001)
  const dot=document.createElement('button');dot.className='dot';dot.title=tag;dot.setAttribute('aria-label','3D · '+tag)
  dot.onclick=()=>pick(tag);layer.current.appendChild(dot);dots.push({point,dot})
  }
@@ -77,7 +78,7 @@ function Viewer({sample=demo,routes,device,whole,port,L,focus,pick,explore}){
  const ro=new ResizeObserver(()=>fit());ro.observe(el);ctl.addEventListener('change',draw);fit(explore)
  return()=>{dots.forEach(x=>x.dot.remove());ro.disconnect();ctl.dispose();scene.traverse(o=>{o.material?.dispose();if(o.geometry&&!o.geometry.attributes.color)o.geometry.dispose()});gl.dispose();gl.forceContextLoss();el.replaceChildren()}
  },[device,whole,focus,explore,sample,routes])
- useEffect(()=>{for(const dot of layer.current.children)dot.setAttribute('aria-pressed',String(dot.title===port))},[port,explore,device])
+ useEffect(()=>{for(const dot of layer.current.children)dot.setAttribute('aria-pressed',String(dot.title===port))},[port,explore,device,whole,routes,focus])
  return <div className="visual"><div className="gl" ref={host}/><div ref={layer}/>{failed&&<p>WebGL · {L('הפעילו האצת גרפיקה|Enable graphics acceleration')}</p>}<div className="viewtools"><button onClick={()=>reset.current?.(true)}>{L('מבט על|Top')}</button><button onClick={()=>reset.current?.()}>↺ {L('איפוס מבט|Reset view')}</button></div><small>{explore?<b>{port} · {L('נקודות משוערות|Approximate locations')}</b>:L('גררו לסיבוב · צבטו להגדלה|Drag to rotate · pinch to zoom')}</small></div>
 }
 

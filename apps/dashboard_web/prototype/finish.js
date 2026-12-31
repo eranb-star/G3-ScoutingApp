@@ -11,6 +11,8 @@ function shade(k,x,y,z){
   if(x<59&&Y>34&&z>-6||x>=59&&x<93&&y<-40&&z>-8)return orange
   if(x>95&&y<-10&&y>-33)return z>0?orange:0x115633
   return z<-14?black:0x191b20
+ case 'systemcore':return z<-8?al:z>10&&((x>40&&Y<9)||(x>2&&y<-13))?steel:z>10&&y>18?black:0x292d35
+ case 'vh2':return X>56&&z<3?black:y<-14&&x>-33&&x<6&&z>10?0x538590:graphite
  case 'rio':
   if((X>60&&y<48||y<-58&&X<52)&&z>0)return black
   if(y>42&&X<32&&z>7)return z>14?steel:al

@@ -8,7 +8,7 @@ import {newScene,newPart} from '../src/lib/robotStudio'
 import {compareBuildRevisions} from '../src/lib/buildRevisionComparison'
 import {schedule,iso} from '../src/lib/seasonGraph'
 export const planned={encoder:'CANcoder',range:'CANrange',di:'CANdi',led:'CANdle',imu:'Pigeon 2',bus:'CANivore',limit:'Limit switch · Zippy 817',beam:'Beam break · 2168'}
-export const names={...planned,module:'SDS MK4i',k8out:'Kraken X60',pdh:'REV PDH',vrm:'VRM',vh:'VH-109',rio:'roboRIO 2',sb8:'Anderson SB50',rsl:'RSL',ll4:'Limelight 4',breaker8:'Main Breaker',ORBIT_R7_PS12180FR:'PS-12180FR',frame:'G3 · Chassis'}
+export const names={...planned,systemcore:'Limelight Systemcore',vh2:'VH-109 V2',module:'SDS MK4i',k8out:'Kraken X60',pdh:'REV PDH',vrm:'VRM',vh:'VH-109',rio:'roboRIO 2',sb8:'Anderson SB50',rsl:'RSL',ll4:'Limelight 4',breaker8:'Main Breaker',ORBIT_R7_PS12180FR:'PS-12180FR',frame:'G3 · Chassis'}
 export const meshes={},sizes={}
 const buf=b=>Uint8Array.from(atob(b),c=>c.charCodeAt(0)).buffer
 export function initializeMeshes(pack){
@@ -70,7 +70,7 @@ export const seed=()=>{
  return {devices,groups,rev:1,history:[],done:{},next:1}
 }
 export const motor=d=>d.key==='k8out'
-export const powered=d=>!d.logical&&(motor(d)||['encoder','imu','led','range','di'].includes(d.key)||['ll4','vrm','rio','vh'].includes(d.key))
+export const powered=d=>!d.logical&&(motor(d)||['encoder','imu','led','range','di'].includes(d.key)||['ll4','vrm','rio','vh','systemcore','vh2'].includes(d.key))
 export const wantsCAN=d=>motor(d)||d.key==='pdh'||['encoder','range','di','led','imu'].includes(d.key)
 export const free=(s,k)=>Array.from({length:k==='ch'?20:40},(_,i)=>i+(k==='ch'?0:1)).filter(i=>s.devices.every(d=>d[k]!==i))
 export function checks(s,d,maxCh=19){

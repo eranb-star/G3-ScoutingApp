@@ -31,12 +31,14 @@ const profiles={
  di:['CANdi · Weidmüller V+/V−',18,5,'נתיך ATC/ATO מוצע'],
  led:['CANdle · VIN ± 18 AWG · עומס פס בנפרד',18,10,'נתיך ATC/ATO מוצע'],
  k8out:['Talon FX · #6-32 · עיניות הזנה',10,40,'REV-11-1863 · R619'],
+ systemcore:['Systemcore · PWR/BRIDGE 3+ 4−',null,null,'לאמת הגנה וחתך לפי המפרט וחוקי העונה'],
+ vh2:['VH-109 V2 · DC',null,null,'אימות זרם והגנה · ללא PoE בתכנון'],
  rio:['roboRIO 2 · POWER +/−',18,10,'נתיך ATC/ATO ייעודי · קבוע'],
  vh:['VH-109 · Weidmüller DC 12V · STA',18,10,'נתיך ATC/ATO ייעודי · קבוע'],
  ll4:['LL4 · Weidmüller +/−',18,10,'REV-11-1860 · R619'],
  vrm:['VRM · VIN +/−',18,10,'נתיך ATC/ATO · ללא רדיו']
 }
-const canPort=d=>({encoder:'CANcoder · CANH/L · לפי גרסה',imu:'Pigeon 2 · H/L',bus:'CANivore · Weidmüller H/L',range:'CANrange · Weidmüller H/L',di:'CANdi · Weidmüller H/L IN/OUT',led:'CANdle · 22 AWG H/L',rio:'roboRIO · CAN H/L',pdh:'PDH · CAN H/L · WAGO 2601 (latching)',k8out:'Talon FX · #4-40 · H/L'})[d.key]
+const canPort=d=>({systemcore:'S0 · 1 H / 2 L · 120 Ω',encoder:'CANcoder · CANH/L · לפי גרסה',imu:'Pigeon 2 · H/L',bus:'CANivore · Weidmüller H/L',range:'CANrange · Weidmüller H/L',di:'CANdi · Weidmüller H/L IN/OUT',led:'CANdle · 22 AWG H/L',rio:'roboRIO · CAN H/L',pdh:'PDH · CAN H/L · WAGO 2601 (latching)',k8out:'Talon FX · #4-40 · H/L'})[d.key]
 const feeds={
  bat:['PS-12180FR · ± · לאמת הדק ועינית','SB50 · צד מצבר ± · אדום 992G1 · 5900 ל־6 AWG, לאמת בית ומפתח'],
  sb:['SB50 · צד רובוט +','120A · BAT'],
@@ -66,6 +68,9 @@ export function spec(n,a,b){
   pair=n.type==='negative'?['SB50 · צד רובוט −','REV-11-1850 · WAGO 2616 MAIN −']:feeds[n.a]
   awg=6;count=n.a==='bat'?2:1;guard='ראשי · R609 · מפסק 120A בצד החיובי'
  }
+ if(pair&&a.key==='systemcore')pair=[pair[0]?.replace('roboRIO','Systemcore').replace('DIO','Smart I/O'),pair[1]]
+ if(pair&&b.key==='vh2'&&n.type==='signal')pair=[pair[0],'VH-109 V2 · ROBOT']
+ if(pair&&a.key==='vh2')pair=['VH-109 V2 · '+n.tag,pair[1]]
  return {key,pins:terminals(n,a,b),pair:pair||[],awg,amps,guard,count}
 }
 export function path3D(raw){

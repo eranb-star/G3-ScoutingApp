@@ -5,6 +5,7 @@ import {activeOption,newPart,type StudioScene,type Vec3} from './robotStudio'
 import {assign} from '../wiring/assembly.mjs'
 
 const items: [string,string,string,number][]=[
+ ['systemcore','Limelight Systemcore','',0x33383e],['vh2','VH-109 V2','',0x23282e],
  ['module','SDS MK4i · Billet + 2 × Kraken X60','',0x728597],
  ['ll4','Limelight 4','front',0x313943],
  ['k8out','Kraken X60','k8out',0x353946],
@@ -28,7 +29,8 @@ async function fetchPack():Promise<Pack>{
  const bytes=await data.arrayBuffer()
  const digest=Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',bytes)),x=>x.toString(16).padStart(2,'0')).join('')
  if(digest!=='bd8511096750ed9b5c9d5d4adcaf08eaf9d1aa8ce9c2c39b929d7cd3d1e0596d')throw Error('G3 model version mismatch')
- return new Response(data.stream().pipeThrough(new DecompressionStream('gzip'))).json()
+ const original=await new Response(data.stream().pipeThrough(new DecompressionStream('gzip'))).json()
+ return {...original,...(await import('./control2027.json')).default} as Pack
 }
 export const getG3Pack=()=>cache??=fetchPack().catch(e=>{cache=undefined;throw e})
 const decode=(s:string)=>Uint8Array.from(atob(s),c=>c.charCodeAt(0)).buffer
