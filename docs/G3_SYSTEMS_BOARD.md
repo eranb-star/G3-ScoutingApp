@@ -1,3 +1,11 @@
+## Workspace network recovery deployed 2026-12-31
+
+[CI passed](https://github.com/eranb-star/G3-ScoutingApp/actions/runs/52913324996). [Production 73b1ad2](https://vercel.com/eranbos-projects/g3-scouting-app-5qpe/9FMbxNvvikNuMwxPtE2AtuQJLkbk) confirmed on g3-6740.com. No database change. A browser offline event previously replaced engineering with competition and left it there. Automatic competition mode is now scoped to competition routes, cold scouting and prepared root. The workspace stays mounted and indicates that shared saves are paused.
+
+A stalled projects request reproduced the 39 s loading symptom. The original request was not logged. Season, systems and design metadata reads now have an 8 s deadline per attempt and one retry on timeout or selected transient failures. No save retries. Run node scripts/test-workspace-network.mjs from dashboard_web for regression checks.
+
+Production frontend with QA backend at 390 and 1366 px recovered from injected stalls in 12.8 and 13.2 s. Verified unchanged URL, mounted board, draft input, unchanged QA revision, denial then manual retry. Live service worker cold offline checks passed for workspace, competition and scouting. Authenticated production read-only at both widths retained three start choices, 4 systems, 4 subsystems, 25 components and 43 connections. Phone emulated. Keep the tab open while offline and save after reconnecting.
+
 ## Systems map released to production 2026-12-31
 
 Approved and deployed 20f3df84c9bd29009065fe39b234b462b2666299. [CI passed](https://github.com/eranb-star/G3-ScoutingApp/actions/runs/52855998204). [Production Ready](https://vercel.com/eranbos-projects/g3-scouting-app-5qpe/5hUDK8TLksM2GJgNRfQb9vVjK7ys). Supersedes preview-only status below.
