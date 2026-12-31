@@ -1,3 +1,4 @@
+import {PinDetail} from './PinDetail'
 import {contacts,sides,photosV2} from './contacts'
 export function RadioMap({value,onPick,L}){
  return <section><h3>{L('מבט ישר אל השקעים · נוריות למעלה|Facing the sockets · LEDs up')}</h3>
@@ -12,6 +13,7 @@ export function ContactMap({part,port,L}){
  const numbered=data.numbered
  return <section data-contact={port} style={{marginBlock:12,overflowWrap:'anywhere'}}>
  <strong>{L(numbered?'מספרי הפינים לפי היצרן|Manufacturer pin numbers':'סימוני חיבור · ללא מספור פיזי|Terminal labels · no pin numbering')}</strong>
+ <PinDetail key={part+port} {...{part,port,data,L}}/>
  {data.code&&<div dir="ltr">{data.code}</div>}
  <div dir="ltr" style={{display:'grid',gap:5,gridTemplateColumns:data.pins.length>1?'repeat(2,minmax(0,1fr))':'1fr',marginBlock:8}}>
  {data.pins.map((name,i)=><div key={i} style={{background:'#edf3f9',color:'#142538',borderRadius:7,padding:'8px 6px',fontSize:14,border:port===name?'2px solid #b50065':'1px solid #c2d2e0'}}>{numbered&&<b style={{color:'#990050'}}>#{i+1} </b>}{name}</div>)}</div>

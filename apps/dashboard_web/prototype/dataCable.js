@@ -1,0 +1,61 @@
+import * as T from 'three'
+import {mergeGeometries} from 'three/examples/jsm/utils/BufferGeometryUtils.js'
+
+// Presentation geometry only. End fittings are representative and are not
+// surveyed keep-outs. Do not feed this mesh back into the routing audit.
+export function dataCable(path,r,net){
+ const lan=net.layer==='lan',usb=net.tag==='USB'
+ const length=path.getLength()
+ if(!Number.isFinite(length)||length<1e-7)return []
+ const pieces=[]
+ function add(geo,hex){
+  const c=new T.Color(hex),attr=geo.attributes.position
+  const colors=new Float32Array(attr.count*3)
+  for(let i=0;i<attr.count;i++)c.toArray(colors,i*3)
+  geo.setAttribute('color',new T.BufferAttribute(colors,3));pieces.push(geo)
+ }
+ const steps=Math.min(1000,Math.max(20,Math.ceil(length/.0016)))
+ const jacket=lan?0x1678c8:usb?0x343a45:0x302931
+ if(lan||usb)add(new T.TubeGeometry(path,steps,r,12,false),jacket)
+ else{
+  // Transport a stable transverse axis along the route for the insulated leads.
+  const a=[],b=[]
+  let last,axis
+  for(let i=0;i<=steps;i++){
+   const t=i/steps,dir=path.getTangentAt(t),center=path.getPointAt(t)
+   if(last)axis.applyQuaternion(new T.Quaternion().setFromUnitVectors(last,dir))
+   else axis=new T.Vector3().crossVectors(dir,Math.abs(dir.z)<.9?new T.Vector3(0,0,1):new T.Vector3(1,0,0)).normalize()
+   a.push(center.clone().addScaledVector(axis,r*.51));b.push(center.clone().addScaledVector(axis,-r*.51));last=dir
+  }
+  for(const [i,points] of [a,b].entries())add(new T.TubeGeometry(new T.CatmullRomCurve3(points),steps,r*.475,8,false),i?0x21232a:0xffb42b)
+ }
+ for(const end of [0,1]){
+  const origin=path.getPointAt(end),dir=path.getTangentAt(end).multiplyScalar(end?-1:1)
+  const straight=(end?path.curves.at(-1):path.curves[0]).getLength()
+  const scale=Math.min(1,straight/(lan?.028:.013),length/.060)
+  if(scale<.25)continue
+  const rot=new T.Quaternion().setFromUnitVectors(new T.Vector3(0,0,1),dir)
+  function fit(geo,x,y,z,color){
+   const k=.001*scale
+   geo.translate(x,y,z).scale(k,k,k).applyQuaternion(rot).translate(...origin.toArray())
+   add(geo,color)
+  }
+  if(lan){
+   fit(new T.BoxGeometry(11.6,7.6,12),0,0,6,0xacc2ce)
+   fit(new T.BoxGeometry(4,.8,10).rotateX(-.25),0,5.1,7,0xcadfea)
+   for(let i=0;i<8;i++)fit(new T.BoxGeometry(.56,.3,4.8),(i-3.5)*1.016,-3.86,3,0xe3b348)
+   fit(new T.BoxGeometry(12,9,4),0,0,14,0x102e53)
+   fit(new T.CylinderGeometry(3.1,4.7,12,12).rotateX(Math.PI/2),0,0,22,jacket)
+   for(let i=0;i<5;i++)fit(new T.TorusGeometry(4.6-i*.28,.43,5,14),0,0,17+2*i,0x124c80)
+  }else{
+   fit(new T.BoxGeometry(usb?9:5.4,4,7),0,0,3.5,0x22252d)
+   for(let i=0;i<3;i++)fit(new T.TorusGeometry(2.15,.35,5,12),0,0,8+i*1.5,0x454850)
+  }
+ }
+ const geometry=mergeGeometries(pieces)
+ pieces.forEach(p=>p.dispose())
+ geometry.userData.cable=true
+ const m=new T.Mesh(geometry,new T.MeshStandardMaterial({vertexColors:true,roughness:.49,metalness:.08}))
+ m.name=lan?'Ethernet · RJ45':usb?'USB':'Signal pair'
+ return [m]
+}

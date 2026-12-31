@@ -6,7 +6,7 @@ import {families,marks} from './prototype/review/families'
 import {explain} from './prototype/review/ports'
 import {names} from './prototype/model'
 import {start,changeControl,planLab} from './prototype/auto'
-import {initializeMeshes,sizes} from './prototype/model'
+import {initializeMeshes,sizes,renderData} from './prototype/model'
 import {spec} from './src/wiring/workshop.mjs'
 import assert from 'node:assert/strict'
 const pack={...require('../../../g3-lab.local/models.json'),...require('../../../g3-lab.local/catalog.json'),...require('./src/lib/control2027.json')}
@@ -37,6 +37,12 @@ for(const cpu of ['rio','systemcore'])for(const radio of ['vh','vh2']){
  console.log(cpu,radio,rows.length,rows.filter(r=>r.xyz).length,JSON.stringify(faults).slice(0,280),pairs.length,pairs.filter(p=>!p.node&&p.clearance<1).map(p=>[p.a,p.b,p.clearance.toFixed(1)]).slice(0,10))
  assert.equal(rows.length,41);assert.equal(pairs.length,820);assert(!pairs.some(p=>!p.node&&p.clearance<1))
  for(const r of rows)assert(r.xyz?.length>1,r.uid)
+ const {assets}=renderData(state,'',true,rows,'all')
+ for(const row of rows.filter(r=>r.type==='signal')){
+ const mesh=assets.get(row.uid).children[0]
+ assert(mesh.geometry.userData.cable&&mesh.geometry.attributes.position.array.every(Number.isFinite))
+ if(row.layer==='lan')assert.equal(mesh.name,'Ethernet · RJ45')
+ }
  const links=rows.filter(r=>['rio','radio'].includes(r.a)||['rio','radio'].includes(r.b))
  for(const r of links){
  const data=spec(r,by[r.a],by[r.b])

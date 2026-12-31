@@ -77,7 +77,7 @@ function Viewer({sample=demo,routes,device,whole,port,L,focus,pick,explore}){
  }
  reset.current=fit
  const ro=new ResizeObserver(()=>fit());ro.observe(el);ctl.addEventListener('change',draw);fit(explore)
- return()=>{dots.forEach(x=>x.dot.remove());ro.disconnect();ctl.dispose();scene.traverse(o=>{o.material?.dispose();if(o.geometry&&!o.geometry.attributes.color)o.geometry.dispose()});gl.dispose();gl.forceContextLoss();el.replaceChildren()}
+ return()=>{dots.forEach(x=>x.dot.remove());ro.disconnect();ctl.dispose();scene.traverse(o=>{o.material?.dispose();if(o.geometry&&(!o.geometry.attributes.color||o.geometry.userData.cable))o.geometry.dispose()});gl.dispose();gl.forceContextLoss();el.replaceChildren()}
  },[device,whole,focus,explore,sample,routes])
  useEffect(()=>{for(const dot of layer.current.children)dot.setAttribute('aria-pressed',String(dot.title===port))},[port,explore,device,whole,routes,focus])
  return <div className="visual"><div className="gl" ref={host}/><div ref={layer}/>{failed&&<p>WebGL · {L('הפעילו האצת גרפיקה|Enable graphics acceleration')}</p>}<div className="viewtools"><button onClick={()=>reset.current?.(true)}>{L('מבט על|Top')}</button><button onClick={()=>reset.current?.()}>↺ {L('איפוס מבט|Reset view')}</button></div><small>{explore?<b>{port} · {L('אזורי חיבור משוערים בלבד|Approximate connector areas')}</b>:L('גררו לסיבוב · צבטו להגדלה|Drag to rotate · pinch to zoom')}</small></div>

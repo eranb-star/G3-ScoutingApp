@@ -1,3 +1,4 @@
+import {dataCable} from './dataCable'
 import {finished,wirePair} from './finish'
 import {revised} from '../src/wiring/rebase.mjs'
 import {survey,signature} from '../src/wiring/workshop.mjs'
@@ -169,6 +170,7 @@ export function renderData(s,id,wires,plan,filter){
    const color=net.tint||netColors[net.type],radius=net.radius?net.radius/1000:net.uid?.00255:net.type==='feed'?.0024:.00165
    const branch=net.uid?new T.Group():layers
    if(net.xyz&&['can','power'].includes(net.type))branch.add(...wirePair(ps,radius,net.type==='can'))
+   else if(net.type==='signal')branch.add(...dataCable(path,radius,net))
    else if(net.xyz){
     // Show exactly the collision envelope used by the cable audit.
     const pieces=[],up=new T.Vector3(0,1,0)
