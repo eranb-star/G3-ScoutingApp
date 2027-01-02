@@ -821,7 +821,7 @@ function MemberGate({ children }: { children: JSX.Element }) {
   const [retrying,setRetrying]=useState(false);
   const location = useLocation();
   if (loading) return <div className="app-loading">Loading G3 6740 Team Hub…</div>;
-  if (!session) return <Navigate to="/login" state={{ from: location.pathname + (location.pathname === "/workspace" ? location.search : "") }} replace />;
+  if (!session) return <Navigate to="/login" state={{ from: location.pathname + (["/workspace","/robot-build/our-robot"].includes(location.pathname) ? location.search : "") }} replace />;
   if (!profile) {
     return (
       <div className="auth-page auth-single">

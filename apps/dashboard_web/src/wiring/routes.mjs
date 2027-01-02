@@ -17,7 +17,7 @@ export function makePlan(devices,dims,margin=6,zones=[],deck=null,connector=null
  }
  function anchor(d,other,type,lane){
   if(!d||d.pending)return null
-  const entry=d[deckEntry]?.[type]
+  const entry=d[deckEntry]?.[type]??(type==='can'&&d[deckEntry]?.[lane<0?'incoming':'outgoing'])
   if(entry){
    const [x,y]=entry
    if(x%step||y%step||Math.abs(x)>305||Math.abs(y)>300||blocked[index(x,y)])return null

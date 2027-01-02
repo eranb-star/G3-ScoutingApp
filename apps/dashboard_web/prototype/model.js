@@ -2,7 +2,7 @@ import {dataCable} from './dataCable'
 import {finished,wirePair} from './finish'
 import {revised} from '../src/wiring/rebase.mjs'
 import {survey,signature} from '../src/wiring/workshop.mjs'
-import {visible,colors as netColors} from '../src/wiring/routes.mjs'
+import {visible,colors as netColors,deckEntry} from '../src/wiring/routes.mjs'
 import * as T from 'three'
 import {mergeGeometries} from 'three/examples/jsm/utils/BufferGeometryUtils.js'
 import {newScene,newPart} from '../src/lib/robotStudio'
@@ -107,9 +107,12 @@ export function checks(s,d,maxCh=19){
   }
   if(Math.abs(d.x)+w/2>144&&Math.abs(d.y)+h/2>144)issues.push('כניסה לשטח הסוורב')
  }
- if(d.extra&&!d.panel&&(Math.abs(d.x)>340||Math.abs(d.y)>345||d.z<0))issues.push('מיקום מחוץ לשלדה')
+ const mount=d[cadEnvelope]?.mount
+ if(mount){
+  if(Math.hypot(d.x-mount[0],d.y-mount[1],d.z-mount[2])>1||!['power','incoming','outgoing'].every(k=>d[deckEntry]?.[k]))issues.push('נדרש חיבור לתושבת ולמעבר הצמה של המכלול')
+ }else if(d.extra&&!d.panel&&(Math.abs(d.x)>340||Math.abs(d.y)>345||d.z<0))issues.push('מיקום מחוץ לשלדה')
  if(d.extra&&d.key==='ll4')issues.push('טרם נקבע חיבור רשת למצלמה נוספת')
- if(d.extra&&!d.panel&&!d.logical&&Math.abs(d.x)<144&&Math.abs(d.y)<144)issues.push('בחרו מיקום חיצוני לצמה או תכננו מעבר ייעודי')
+ if(!mount&&d.extra&&!d.panel&&!d.logical&&Math.abs(d.x)<144&&Math.abs(d.y)<144)issues.push('בחרו מיקום חיצוני לצמה או תכננו מעבר ייעודי')
  if(d.pending)issues.push('מיקום התקנה טרם אושר')
  return issues
 }

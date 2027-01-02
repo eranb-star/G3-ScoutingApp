@@ -37,6 +37,15 @@ self.addEventListener("fetch",event=>{
   const url=new URL(request.url);
   if(url.origin!==self.location.origin)return;
   if(request.mode==="navigate"){
+    // The prepared competition shell can predate this private, online-only route.
+    // Its catch-all would replace the requested design with /home.
+    if(/^\/robot-build\/our-robot\/?$/i.test(url.pathname)){
+      event.respondWith(fetch(request,{cache:"no-store",signal:AbortSignal.timeout(20000)}).then(response=>{
+        if(!response.ok)throw new Error("Robot unavailable");
+        return response;
+      }).catch(()=>new Response(`<!doctype html><html lang="he" dir="rtl"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>הרובוט שלנו</title><main style="font:18px system-ui;margin:12vh auto;max-width:28em;padding:1em"><h1>הרובוט שלנו</h1><p>לא הצלחנו לטעון את התכנון. בדקו את החיבור ונסו שוב.</p><a href="" style="display:inline-block;padding:1em">טעינה מחדש · Retry</a></main></html>`,{status:503,headers:{"Content-Type":"text/html; charset=utf-8","Cache-Control":"no-store"}})));
+      return;
+    }
     event.respondWith(fetch(request,{signal:AbortSignal.timeout(6000)}).then(response=>{if(!response.ok)throw new Error("Navigation unavailable");return response;}).catch(()=>caches.match("/index.html")));
     return;
   }

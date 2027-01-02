@@ -59,6 +59,29 @@ export function combine(root,original){
   if(d.id==='bat')d[deckEntry]={feed:[110,-285],return:[-110,-285]}
   if(d.id==='back')d[deckEntry]={power:[-115,-300],signal:[-125,-300]}
  }
+ const part=i=>items.find(m=>m.key==='57:'+i)
+ for(const {id,mesh,key} of items.filter(i=>i.id)){
+  const d=state.devices.find(o=>o.id===id)
+  const box=new Box3().setFromObject(mesh,true).translate(new Vector3(...datum))
+  const size=box.getSize(new Vector3()).multiplyScalar(1000).toArray()
+  d[cadEnvelope]={size}
+  d.bounds=size
+  if(['70:deployKraken','70:feed_motor','70:motor'].includes(key)){
+   const mount=box.getCenter(new Vector3()).multiplyScalar(1000).toArray()
+   d[cadEnvelope].mount=mount
+   d[deckEntry]={
+    deploy:{power:[305,80],incoming:[305,70],outgoing:[305,90]},
+    feed:{power:[-125,300],incoming:[-135,300],outgoing:[-115,300]},
+    pickup:{power:[125,300],incoming:[115,300],outgoing:[135,300]}
+   }[id]
+  }
+ }
+ registerDeck(state,part,102,317,[['EFR',438,1,-1],['EBR',243,-1,-1],['EFL',2,1,1],['EBL',372,-1,1]])
+ const back=state.devices.find(d=>d.id==='back')
+ if(back){
+  back.z=Math.max(back.z,Math.ceil(part(102).box.max.z*1000)+42)
+  back.raisedForPack=true
+ }
  return {state,items,mapped:new Set(mapped.values())}
 }
 export async function readOriginal(glb){
@@ -83,6 +106,26 @@ function rearAtRail(mesh,z){
  }
  if(!Number.isFinite(rear))throw Error('חתך מצבר חסר')
  return rear
+}
+function registerDeck(state,part,batteryId,railId,plates){
+ const bat=state.devices.find(d=>d.id==='bat'),rail=part(railId).box
+ if(Math.abs(rail.max.y*1000+305)>.1)throw Error('מיקום הקורה השתנה')
+ bat[cadEnvelope].rearAtRail=rearAtRail(part(batteryId).mesh,rail.max.z*1000+.1)
+ // Concentric steering bores measured in the four registered MK4i plates.
+ for(const [id,i,sx,sy] of plates){
+  const d=state.devices.find(d=>d.id===id),plate=part(i)
+  if(d?.key!=='encoder'||!plate.mesh.name.includes('MK4i'))throw Error('חסר שיוך מקודד')
+  const points=plate.mesh.geometry.attributes.position
+  const arc=new Set()
+  for(let j=0;j<points.count;j++){
+   const p=new Vector3().fromBufferAttribute(points,j).applyMatrix4(plate.mesh.matrixWorld).add(new Vector3(...datum)).multiplyScalar(1000)
+   const x=p.x-sx*293.3,y=p.y-sy*258.3
+   if(Math.abs(Math.hypot(x,y)-12.35)<.3)arc.add(Math.floor(Math.atan2(y,x)*4/Math.PI))
+  }
+  if(arc.size<8)throw Error('מרכז הקדח של המקודד אינו תואם לשרטוט')
+  Object.assign(d,{x:sx*293.3,y:sy*258.3,z:plate.box.max.z*1000+sizes.encoder[2]/2})
+  if(id==='EBR')d[deckEntry]={power:[-180,-140]}
+ }
 }
 export function originalAssembly(root,proposal){
  const state=structuredClone(proposal.state)
@@ -112,24 +155,8 @@ export function originalAssembly(root,proposal){
   items.push({key:'original:'+index,mesh,group,box,id})
  })
  const part=i=>items.find(m=>m.key==='original:'+i)
- const bat=state.devices.find(d=>d.id==='bat'),rail=part(263).box
- if(Math.abs(rail.max.y*1000+305)>.1)throw Error('מיקום הקורה השתנה')
- bat[cadEnvelope].rearAtRail=rearAtRail(part(90).mesh,rail.max.z*1000+.1)
- // Concentric steering bores measured in the four original MK4i plates.
- for(const [id,i,sx,sy] of [['EFR',356,1,-1],['EBR',199,-1,-1],['EFL',2,1,1],['EBL',298,-1,1]]){
-  const d=state.devices.find(d=>d.id===id),plate=part(i)
-  if(d?.key!=='encoder'||!plate.mesh.name.includes('MK4i'))throw Error('חסר שיוך מקודד')
-  const points=plate.mesh.geometry.attributes.position
-  const arc=new Set()
-  for(let j=0;j<points.count;j++){
-   const p=new Vector3().fromBufferAttribute(points,j).applyMatrix4(plate.mesh.matrixWorld).add(new Vector3(...datum)).multiplyScalar(1000)
-   const x=p.x-sx*293.3,y=p.y-sy*258.3
-   if(Math.abs(Math.hypot(x,y)-12.35)<.3)arc.add(Math.floor(Math.atan2(y,x)*4/Math.PI))
-  }
-  if(arc.size<8)throw Error('מרכז הקדח של המקודד אינו תואם לשרטוט')
-  Object.assign(d,{x:sx*293.3,y:sy*258.3,z:plate.box.max.z*1000+sizes.encoder[2]/2})
-  if(id==='EBR')d[deckEntry]={power:[-180,-140]}
- }
+ registerDeck(state,part,90,263,[['EFR',356,1,-1],['EBR',199,-1,-1],['EFL',2,1,1],['EBL',298,-1,1]])
+ const bat=state.devices.find(d=>d.id==='bat')
  state.ports??={}
  for(const [i,adapter] of [[14,36],[233,179],[104,362],[135,133],[265,149]]){
   const id=matches.get(i),d=state.devices.find(o=>o.id===id),plug=part(adapter)
