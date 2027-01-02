@@ -33,7 +33,7 @@ export function shapeLead(r,s,by){
  if(lan&&by.radio?.angle%360===270){
   first=last=patch.size[2]
   if(r.tag==='AUX1')turns=[[a[0],221,a[2]],[-126,264,186],up(b,301)]
-  if(r.tag==='AUX2')turns=[[a[0],-105,a[2]],[-200,-226,161],up(b,309)]
+  if(r.tag==='AUX2')turns=by.back?.raisedForPack?[[a[0],-105,a[2]],[-200,-226,275],up(b,424)]:[[a[0],-105,a[2]],[-200,-226,161],up(b,309)]
   if(r.b==='radio')turns=[sc?up(a,201):[a[0],174,a[2]],sc?[108,37,170]:[119,158,190],[-85,12,199],[b[0],-165,202],[b[0],-143,b[2]]]
  }else if(sc){
   if(r.b==='rio'&&r.type==='power'){last=16;turns=[[60,119,83],[110,119,137],up(b,151)]}

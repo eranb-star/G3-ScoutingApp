@@ -39,6 +39,7 @@ import FestivalPage from "./pages/FestivalPage";
 import RobotBuildFilePage from './pages/RobotBuildFilePage';
 import RobotBuildPage from "./pages/RobotBuildPage";
 const Workspace=lazy(()=>import('./pages/Workspace'));
+const OurRobot=lazy(()=>import('./pages/OurRobot'));
 const RobotStudioPage=lazy(()=>import('./pages/RobotStudioPage'));
 import UpdatesPage from "./pages/UpdatesPage";
 import FrcWorkPage from "./pages/FrcWorkPage";
@@ -896,6 +897,7 @@ function AppShell() {
         <Route path="/projects/festival" element={<MemberGate><FestivalPage /></MemberGate>} />
         <Route path="/robot-build/file" element={<MemberGate><RobotBuildFilePage /></MemberGate>} />
         <Route path="/robot-build" element={<MemberGate><RobotBuildPage /></MemberGate>} />
+        <Route path="/robot-build/our-robot" element={<MemberGate><Suspense fallback={<p role="status">Q70…</p>}><OurRobot /></Suspense></MemberGate>} />
         <Route path="/robot-build/studio" element={<MemberGate><Suspense fallback={<p role="status">Loading studio…</p>}><RobotStudioPage /></Suspense></MemberGate>} />
         <Route path="/fundraising" element={<MemberGate><FundraisingPage /></MemberGate>} />
         <Route path="/tools" element={<MemberGate><ToolsInventoryPage /></MemberGate>} />

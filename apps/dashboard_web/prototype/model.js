@@ -11,6 +11,8 @@ import {schedule,iso} from '../src/lib/seasonGraph'
 export const planned={encoder:'CANcoder',range:'CANrange',di:'CANdi',led:'CANdle',imu:'Pigeon 2',bus:'CANivore',limit:'Limit switch · Zippy 817',beam:'Beam break · 2168'}
 export const names={...planned,systemcore:'Limelight Systemcore',vh2:'VH-109 V2',module:'SDS MK4i',k8out:'Kraken X60',pdh:'REV PDH',vrm:'VRM',vh:'VH-109',rio:'roboRIO 2',sb8:'Anderson SB50',rsl:'RSL',ll4:'Limelight 4',breaker8:'Main Breaker',ORBIT_R7_PS12180FR:'PS-12180FR',frame:'G3 · Chassis'}
 export const meshes={},sizes={}
+// Derived only from the registered source mesh. Never deserialized from a design.
+export const cadEnvelope=Symbol('CAD mounting envelope')
 const buf=b=>Uint8Array.from(atob(b),c=>c.charCodeAt(0)).buffer
 export function initializeMeshes(pack){
  if(meshes.frame)return
@@ -97,7 +99,8 @@ export function checks(s,d,maxCh=19){
  if(wantsCAN(d)&&d.can==null)issues.push('חסר מזהה CAN')
  if(d.panel){
   const [w,h]=dims(d)
-  if(Math.abs(d.x)+w/2>310||Math.abs(d.y)+h/2>305)issues.push('חריגה מגבולות הלוח')
+  const rear=d[cadEnvelope]?.rearAtRail??d.y-h/2
+  if(Math.abs(d.x)+w/2>310||d.y+h/2>305||rear< -305)issues.push('חריגה מגבולות הלוח')
   for(const other of s.devices.filter(o=>o.panel&&o!==d&&o.id!==d.id)){
    const [a,b]=dims(other)
    if(Math.abs(other.x-d.x)<(w+a)/2+3&&Math.abs(other.y-d.y)<(h+b)/2+3)issues.push('התנגשות עם '+other.label)
@@ -110,7 +113,7 @@ export function checks(s,d,maxCh=19){
  if(d.pending)issues.push('מיקום התקנה טרם אושר')
  return issues
 }
-export function dims(d){const [w,h]=d.mated?[36.6,81.3]:sizes[d.key];return d.angle%180?[h,w]:[w,h]}
+export function dims(d){const [w,h]=d.mated?[36.6,81.3]:sizes[d.key];return d[cadEnvelope]?.size.slice(0,2)??(d.angle%180?[h,w]:[w,h])}
 export function tasks(s,d){
  const t=['סקירת התכנון','הצבה והרכבה','אימות חיבורים','בדיקת הגדרות תוכנה','בדיקת אינטגרציה']
  const teams=['שרטוט','מכניקה','אלקטרוניקה','תוכנה','הנדסת מערכת']

@@ -1,0 +1,66 @@
+.ourbot{color:#211b32;max-width:1580px;margin:auto;padding:clamp(10px,2vw,30px);font:16px/1.45 Arial,sans-serif;min-width:0}
+.ourbot *{box-sizing:border-box}
+.ourbot a{color:#9d0055;font-weight:700}
+.ourbot h1,.ourbot h2,.ourbot h3,.ourbot p{margin:0}
+.ourbot h1{font-size:clamp(25px,3vw,38px);letter-spacing:-1px}
+.ourbot h2{font-size:23px}
+.ourbot h3{font-size:17px}
+.ourbot p{color:#535064}
+.ourbot button,.ourbot select,.ourbot input{font:inherit;cursor:pointer;min-height:44px;border:1px solid #e4dae3;border-radius:11px;padding:8px 14px;color:#292038;background:white;font-weight:600;max-width:100%}
+.ourbot button:hover{border-color:#ac0060}
+.ourbot button:focus-visible{outline:3px solid #188ded;outline-offset:1px}
+.ourbot button[aria-pressed=true]{background:#a70059;color:white;border-color:#a70059}
+.ob-head,.ob-sub,.ourbot nav,.ob-tools,.ob-filters,.ob-move{display:flex;align-items:center;gap:7px;flex-wrap:wrap}
+.ob-head{justify-content:space-between}
+.ob-head>div{min-width:0}
+.ob-sub{margin:6px 0 14px;gap:12px;color:#65596a}
+.ob-sub strong{color:#9d0055}
+.ourbot nav{margin-bottom:12px}
+.ob-grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(306px,26%);gap:14px;height:clamp(530px,68dvh,900px);direction:ltr}
+.ob-grid>section{direction:rtl;min-width:0;border-radius:20px;overflow:hidden}
+.ob-stage{background:#132333;display:grid;grid-template-rows:auto minmax(0,1fr) auto;position:relative}
+.ob-stage .studio-canvas,.ob-stage canvas{height:100%;width:100%;display:block;min-height:0;overflow:hidden;touch-action:none}
+.ob-tools{padding:10px 12px}
+.ob-tools button{color:#f8fbff;background:#21384e;border:1px solid #456077;font-size:14px}
+.ob-tools button:last-child{margin-inline-start:auto}
+.ob-caption{color:#e6edf4;padding:7px 15px 12px;text-align:center;font-size:14px}
+.ob-grid .ob-panel{background:white;border:1px solid #e4dae3;overflow:auto;padding:18px;display:flex;flex-direction:column;gap:12px}
+.ob-panel>*{flex-shrink:0;overflow-wrap:anywhere}
+.ob-panel button{padding:7px 10px}
+.ourbot .ob-row{display:flex;align-items:center;gap:9px;text-align:start;width:100%;min-height:50px}
+.ob-row b{font-size:22px;color:#aa0057;min-width:38px}
+.ob-row span{margin-inline-start:auto;white-space:nowrap;color:#77546a}
+.ob-row[aria-pressed=true] span{color:inherit}
+.ob-move button{flex:1;font-size:20px}
+.ob-panel i{display:inline-block;border-radius:50%;width:10px;height:10px;margin-inline-end:6px}
+.ob-panel input{width:100%;font-weight:400;cursor:text}
+.ourbot .ob-warning{font-size:14px;margin-top:10px}
+@media(max-width:850px){
+ .ob-grid{display:flex;flex-direction:column;height:auto;gap:9px}
+ .ob-stage{height:clamp(300px,49dvh,540px)}
+ .ob-stage:fullscreen{height:100dvh}
+ .ob-grid .ob-panel{padding:13px;gap:8px;max-height:54dvh}
+ .ourbot nav,.ob-tools{gap:4px}
+ .ourbot nav button,.ob-tools button{font-size:14px;flex:auto;padding:6px 7px}
+ .ob-tools{padding:7px 6px}
+ .ob-caption{font-size:13px;padding:4px}
+ .ob-head a,.ob-sub{font-size:14px}
+ .ob-sub{margin:3px 0 8px}
+ .ourbot nav{margin-bottom:7px}
+}
+@media(max-width:400px){.ob-tools button{font-size:13px;padding:4px}}
+.ourbot .ob-stage .studio-canvas{min-height:0;height:100%}
+@media(max-width:480px){
+ .ourbot nav button{font-size:13px;padding:5px 3px}
+ .ob-stage{height:clamp(280px,43dvh,410px)}
+ .ob-head a{font-size:13px}
+}
+.ob-modes{display:flex;gap:4px;max-width:610px;background:#ece4ee;border-radius:14px;padding:4px;margin-bottom:10px}
+.ourbot .ob-modes button{flex:1;padding:6px 3px;background:transparent;border:0}
+.ourbot .ob-modes button[aria-pressed=true]{background:#13283e;color:white}
+.ob-modes small{display:block;font-size:13px;font-weight:400;margin-top:2px}
+.ourbot .ob-reveal{color:#036057;border-color:#208981}
+.ob-options{padding:10px 0}
+.ob-options label{display:inline-flex;align-items:center;min-height:44px;gap:7px;margin-inline-end:18px}
+.ob-options input{min-height:0;width:21px;height:21px}
+@media(max-width:520px){.ourbot .ob-modes button{font-size:14px}.ourbot .ob-reveal{width:100%}}

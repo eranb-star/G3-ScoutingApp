@@ -1,5 +1,7 @@
 // Millimetres on the G3 demonstration deck. Ends are perimeter handoffs, not surveyed terminals.
 const step=5,N=129,size=N*N,dirs=[1,N,-1,-N]
+// Ephemeral routing hint. Never taken from a saved design.
+export const deckEntry=Symbol('deck entry')
 const xy=i=>[(i%N-64)*step,(Math.floor(i/N)-64)*step]
 const index=(x,y)=>Math.round(x/step)+64+(Math.round(y/step)+64)*N
 export const kinds={feed:'הספק ראשי',negative:'חזרת מצבר',power:'חלוקת חשמל',can:'CAN',signal:'תקשורת וחיווי'}
@@ -15,6 +17,14 @@ export function makePlan(devices,dims,margin=6,zones=[],deck=null,connector=null
  }
  function anchor(d,other,type,lane){
   if(!d||d.pending)return null
+  const entry=d[deckEntry]?.[type]
+  if(entry){
+   const [x,y]=entry
+   if(x%step||y%step||Math.abs(x)>305||Math.abs(y)>300||blocked[index(x,y)])return null
+   const p=[x,y]
+   if(d.panel)p.terminal=[d.x,d.y]
+   return p
+  }
   if(deck&&d.edge){
    // Only route to the accessible edge, never through the moving module.
    const ex=Math.min(300,Math.floor((deck.w/2-5)/step)*step)

@@ -61,7 +61,7 @@ export function audit(rows,s,by,sizes,moduleMesh){
  })
  const parts=[]
  for(const r of rows){
-  const ends=r.ends.map(e=>plug(r,e,by[e.id],!!s.ports?.[e.key]))
+  const ends=r.ends.map(e=>plug(r,e,by[e.id],!!s.ports?.[e.key]&&!s.ports[e.key].estimated))
   const problems=new Set(),profile=s.paths?.[r.uid]
   const bend=Number(profile?.bend)||(r.layer==='lan'?patch.bend:null)
   const max=r.xyz?capacity(r.formed?.guide||r.xyz,...ends.map(p=>p?.rigid||0)):null

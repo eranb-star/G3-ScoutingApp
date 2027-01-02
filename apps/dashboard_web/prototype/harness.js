@@ -1,4 +1,5 @@
 import {plug} from './connectorFit'
+import {cadEnvelope} from './model'
 import {shapeLead} from './bends'
 import {radioPorts} from './review/contacts'
 import {separate,audit} from './separate'
@@ -101,6 +102,7 @@ export function detail(s,r,a,b,slot){
  // Keep vertical drops clear of top-mounted terminals and battery cover.
  function escape(d,p,q){
   if(d.key==='k8out'){
+    if(s.ports?.[r.ends[d===a?0:1].key]?.estimated)return [[p[0],p[1],p[2]-30]]
    const t=d.angle*Math.PI/180,off=r.type==='can'?(d===a?15:-6):-12
    return [[d.x+off*Math.cos(t)+40*Math.sin(t),d.y-40*Math.cos(t)+off*Math.sin(t),p[2]]]
   }
@@ -190,7 +192,19 @@ export function crossings(rows,s,by){
  }
  for(const r of rows)shapeLead(r,s,by)
  const rigid=rows.flatMap(r=>r.ends.map(e=>plug(r,e,by[e.id],!!s.ports?.[e.key])).filter(Boolean).map(p=>({owner:r,c:p.box.getCenter(new Vector3()).toArray(),h:p.box.getSize(new Vector3()).multiplyScalar(.5).toArray()})))
- separate(rows,s,[...rigid,...s.devices.filter(d=>!['module','frame'].includes(d.key)).map(d=>({c:[d.x,d.y,d.z],h:[...dims(d),sizes[d.key][2]].map(v=>v/2)}))])
+ const obstacles=[...rigid,...s.devices.filter(d=>!['module','frame'].includes(d.key)).map(d=>({c:[d.x,d.y,d.z],h:(d[cadEnvelope]?.size||[...dims(d),sizes[d.key][2]]).map(v=>v/2)}))]
+ // For the registered robot keep the PDH-to-split stub fixed but allow each
+ // branch to move independently from its shared junction.
+ const branches=new Map()
+ if(by.bat?.[cadEnvelope])for(const r of rows){
+  if(!r.fixedJunction||!r.xyz||s.paths?.[r.uid]?.via?.length)continue
+  const i=r.xyz.findIndex(p=>p.every((v,k)=>v===r.fixedJunction[k]))
+  if(i<0)continue
+  const leg={...r,fixedJunction:null,xyz:r.xyz.slice(i)}
+  branches.set(r,{leg,i})
+ }
+ separate(branches.size?rows.map(r=>branches.get(r)?.leg||r):rows,s,obstacles)
+ for(const [r,{leg,i}] of branches)r.xyz=[...r.xyz.slice(0,i),...leg.xyz]
  for(const r of rows)if(r.xyz)finish(s,r,by[r.a],by[r.b])
  const pairs=audit(rows)
  const map=new Map(rows.map(r=>[r.uid,r]))

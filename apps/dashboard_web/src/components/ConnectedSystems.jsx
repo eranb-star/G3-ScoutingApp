@@ -214,6 +214,7 @@ function Panel({catalog,design,cad,legacy,routes,h=blank,option,missing,failed,p
  <option value="">מפת המערכות בלבד</option>{catalog.map(c=><option value={c.id} key={c.id}>{c.name} · v{c.revision}</option>)}</select>}
  <button onClick={refresh}>רענון</button></div>
  <div className="tools"><Link to={wiring}>פתיחת התכנון באלקטרוניקה</Link>
+ {design?.document?.options?.some(o=>o.name==='D · Q70 · תכנון חיווט בלבד')&&<Link to={'/robot-build/our-robot?design='+design.id}>הרובוט שלנו · הרכבה מלאה וחיווט</Link>}
  <Link to={'/workspace?tab=gantt'+base}>גאנט הפרויקט</Link></div>
  {!h.state.devices.length&&<p role="status">{failed?'טעינת החיבורים נכשלה. אפשר לנסות שוב או להשתמש במבנה הקיים.':missing?'התכנון המשויך אינו זמין. בחרו תכנון אחר.':legacy?'תכנון סטודיו · החיווט מחושב לפי השיוכים השמורים.':design?'לתכנון זה אין מפת חיווט אוטומטית. פתחו אותו בסטודיו.':'מפת תכנון עצמאית · חיווט מוצג רק בתכנון אלקטרוניקה מקושר.'}</p>}</>}{empty&&failed&&<button onClick={refresh}>טעינת התכנונים נכשלה · ניסיון נוסף</button>}</>
  const legacyRows=inside=>{
