@@ -82,6 +82,9 @@ export function detail(s,r,a,b,slot){
  const neg=r.type==='return'
  r.ends=[port(s,a,b,r.type,1,slot),port(s,b,a,r.type,-1)]
  const info=spec({...r,type:neg?'feed':r.type},a,b)
+ if(r.type==='power'&&Number.isInteger(b.ch)&&info.amps){
+  r.protection={channel:b.ch,amps:info.amps,awg:info.awg,guard:info.guard}
+ }
  r.pins=a.id==='bat'?[info.pins[neg?1:0]]:info.pins
  r.pair=b.key==='ll4'&&r.layer==='lan'?[(a.key==='vh2'?'WCP-2212':'VH-109')+' · '+r.tag,'LL4 · RJ45']:info.pair
  if(r.type==='power'&&b.ch>=20)r.pair[0]='PDH CH '+b.ch+' · low current'

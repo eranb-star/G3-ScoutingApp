@@ -192,6 +192,9 @@ export default function Desk({cadPart,cadObject,value,onChange,canEdit=true,init
  {tab==='wires'&&<>
  {wire?<><button className="back" onClick={()=>navigate('wires')}>→ כל החיבורים</button>
  <h2>{layers[wire.layer]} · <bdi>{wire.tag}</bdi></h2>
+ {wire.protection&&<p>הגנה מוצעת · <bdi dir="ltr">{wire.protection.amps} A · {wire.protection.awg} AWG</bdi> · {wire.protection.guard}
+ {wire.fixedJunction&&<strong> · הגנה אחת לשני החיישנים יחד. יש למדוד זרם כולל.</strong>}
+ </p>}
  {wire.layer==='can'&&legend}
  {wire.xyz&&wire.fit.ends.map((plug,i)=>plug&&<button key={i} onClick={()=>inspectPlug(plug)}>תקריב מחבר · <bdi>{by[plug.id].label}</bdi></button>)}
  {wire.xyz&&<button onClick={zoomCable}>תקריב הכבל</button>}

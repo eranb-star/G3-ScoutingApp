@@ -56,6 +56,10 @@ export function spec(n,a,b){
  if(n.type==='power'){
   const [port,g,f,h]=profiles[b.key]||[]
   pair=['PDH · CH '+b.ch+' · WAGO 2606 ±',port];awg=g;amps=f;guard=h;count=2
+  if(Number.isInteger(b.ch)&&b.ch>=20&&b.ch<=23){
+   pair[0]='PDH CH '+b.ch+' · low current'
+   guard=f<=15&&h?.includes('ATC/ATO')?h.replace('ATC/ATO','ATM/APM'):'נדרשת בדיקת התאמה לערוץ זרם נמוך'
+  }
  }else if(n.type==='can'){
   pair=[canPort(a),canPort(b)];guard='זוג שזור · CAN H/L · 22 AWG בדוגמה'
  }else if(n.type==='signal'){

@@ -11,6 +11,13 @@ Function('module','exports','require',code)(mod,mod.exports,require)
 const {planLab,start,insert}=mod.exports
 const initial=start()
 const a=planLab(initial)
+for(const [id,ch] of [['rio',20],['radio',21],['vrm',22]]){
+ const p=a.rows.find(r=>r.type==='power'&&r.b===id).protection
+ assert.equal(p.channel,ch)
+ assert.equal(p.amps,10)
+ assert.match(p.guard,/ATM\/APM/)
+}
+assert.match(a.rows.find(r=>r.b==='EFR'&&r.type==='power').protection.guard,/ATC\/ATO/)
 assert.equal(a.rows.length,41)
 assert.deepEqual(a.faults,[])
 const b=insert(initial,'k8out')
