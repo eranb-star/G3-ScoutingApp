@@ -200,6 +200,7 @@ export default function RobotStudioPage({inline}:{inline?:Inline}={}){
  const selectedAsset=part?.assetId?scene?.assets.find(a=>a.id===part.assetId):null;
  const assetEnvelope=selectedAsset&&assets.get(selectedAsset.id)?new T.Box3().setFromObject(assets.get(selectedAsset.id)!).getSize(new T.Vector3()):null;
  const editable=lease&&!historical&&!busy&&!recovery&&mode==='design';
+ const useHarnessDesk=mode==='design'&&!!option&&compatible(option);
  const teamSync=useTeamSync({id,revision,scene,dirty,pending:pendingEdit,blocked:!!busy||!!recovery||!!plateEditor||mode!=='design'||remove,enabled:!!profile&&!historical,editor:lease,saving:()=>saving.current,save,pick,receive:row=>{
   setScene(row.document);setSaved(JSON.stringify(row.document));setRevision(row.revision);setViewOption('');setUndo([]);setRedo([]);setSelected('');setEdit(null);setNotice('');pendingSave.current=null;
  }});
@@ -287,10 +288,10 @@ export default function RobotStudioPage({inline}:{inline?:Inline}={}){
  </>} </section>:<>
 
 {cadImport}
-   {leaseControl}{teamSync}{wiring.panel}
+   {leaseControl}{teamSync}{!useHarnessDesk&&wiring.panel}
    <div className="studio-commandbar"><nav aria-label={pick('Studio mode','מצב הסטודיו')}>{(['design','compare','present'] as const).map((m,i)=><button aria-pressed={mode===m} key={m} disabled={m==='present'&&(dirty||Object.keys(assetErrors).length>0||scene.assets.some(a=>!assets.has(a.id)))} onClick={()=>{if(pendingEdit){try{commit(preparedDocument(scene));}catch(e){setError(message(e));return;}}setViewOption('');setExplode(0);setMode(m);setPlaying(false);setMotion(NaN);setJointPositions({});}}>{pick(['Design','Compare','Present'][i],['תכנון','השוואה','הצגה'][i])}</button>)}</nav><label>{pick('Alternative','חלופה')}<select value={option!.id} disabled={!!busy} onChange={e=>{setSelected('');setMotion(NaN);setJointPositions({});if(mode!=='design'||!lease)setViewOption(e.target.value);else{setViewOption('');modify(s=>s.activeOption=e.target.value);}}}>{scene.options.map(o=><option key={o.id} value={o.id}>{o.name}</option>)}</select></label><button disabled={!editable||scene.options.length>=12} onClick={()=>modify(s=>{const copy=copyOption(activeOption(s),String.fromCharCode(65+s.options.length));s.options.push(copy);s.activeOption=copy.id;})}>{pick('New alternative','חלופה חדשה')}</button><span className="studio-mass">{summary!.kg.toFixed(2)} kg · {summary!.complete?pick('estimated total','סך משוער'):pick('known subtotal','סכום ידוע בלבד')} · {summary!.known}/{summary!.total}</span><button disabled={!editable} onClick={()=>{const p=newPart('panel');p.shape=null;p.nonvisual=true;p.name=pick('Wiring / unmodeled mass','חיווט / מסה ללא מודל');p.note=pick('Mass estimate only. Verify this is not already included in another component.','אומדן מסה בלבד. ודאו שאינו נכלל כבר ברכיב אחר.');modify(s=>activeOption(s).parts.push(p));setSelected(p.id);setPanel('parts');}}>{pick('Additional weight · no 3D model','משקל נוסף · ללא מודל תלת־ממד')}</button></div>
-   {mode==='design'&&<nav className="studio-mobile-nav" aria-label={pick('Mobile tools','כלים לנייד')}><button aria-pressed={mobilePanel==='parts'} onClick={()=>setMobilePanel(mobilePanel==='parts'?'none':'parts')}>{pick('Parts & tools','חלקים וכלים')}</button><button aria-pressed={mobilePanel==='inspect'} onClick={()=>setMobilePanel(mobilePanel==='inspect'?'none':'inspect')}>{pick('Edit selected','עריכת הנבחר')}</button><button onClick={()=>setMobilePanel('none')}>{pick('Canvas','קנבס')}</button></nav>}
-   <div className="studio-workspace">
+   {!useHarnessDesk&&mode==='design'&&<nav className="studio-mobile-nav" aria-label={pick('Mobile tools','כלים לנייד')}><button aria-pressed={mobilePanel==='parts'} onClick={()=>setMobilePanel(mobilePanel==='parts'?'none':'parts')}>{pick('Parts & tools','חלקים וכלים')}</button><button aria-pressed={mobilePanel==='inspect'} onClick={()=>setMobilePanel(mobilePanel==='inspect'?'none':'inspect')}>{pick('Edit selected','עריכת הנבחר')}</button><button onClick={()=>setMobilePanel('none')}>{pick('Canvas','קנבס')}</button></nav>}
+   {useHarnessDesk?<HarnessDesk scene={scene} assets={assets} pick={pick} key={id+option!.id} option={option!} editable={editable&&option!.id===scene.activeOption} modify={modify}/>:<div className="studio-workspace">
 {studioLibrary}
 
     <section className="studio-stage">{stageTools}
@@ -302,7 +303,7 @@ export default function RobotStudioPage({inline}:{inline?:Inline}={}){
     </section>
 {inspector}
 
-   </div>
+   </div>}
   </>}</>}
  </main>;
 }
