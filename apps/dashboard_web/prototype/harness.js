@@ -170,7 +170,7 @@ export function crossings(rows,s,by){
  const paths=[]
  // Pack independent paths in bounded levels. Surveyed, manually routed and
  // main supply runs keep their original elevations.
- const fixed=r=>s.paths?.[r.uid]?.via?.length||['return','feed','negative'].includes(r.type)
+ const fixed=r=>r.fixedJunction||s.paths?.[r.uid]?.via?.length||['return','feed','negative'].includes(r.type)
  const ordered=rows.filter(r=>r.xyz).sort((x,y)=>Number(!!fixed(y))-Number(!!fixed(x)))
  for(const r of ordered){
  const score=x=>paths.reduce((v,y)=>v+x.legs.reduce((n,l)=>n+Number(y.legs.some(k=>near(l,k,(x.r.radius+y.r.radius)**2))),0),0)+100*x.r.notes.filter(n=>n.startsWith('בדיקת מרווח')).length

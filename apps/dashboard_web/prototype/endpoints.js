@@ -14,6 +14,7 @@ export function pdApertures(ch){
  return [0,1].map(k=>[round(x+k*(ch>=20?3.5:7.5)),ch<10?53.06:ch<20?-53.06:-53.01,ch>=20?-9.93:-6.87])
 }
 export function describe(r,e,i,by){
+ if(e.key.startsWith('split:'))return {kind:'פיצול מבודד בצמה',verify:e.basis,local:[]}
  const d=by[e.id],p=r.fit.ends[i],motor=r.fit.axes[i],ch=Number(e.key?.split(':ch')[1])
  let kind='ממשק רכיב',verify='נדרש שרטוט של גרסת הרכיב',url,local=[],lug
  if(d.key==='rsl'){

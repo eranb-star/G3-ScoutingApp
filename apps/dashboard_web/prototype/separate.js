@@ -68,7 +68,7 @@ function subdivide(xyz){
 export function separate(rows,s,obstacles){
  const all=rows.filter(r=>r.xyz)
  for(const r of all){
- r.lock=!!r.formed||!!s.paths?.[r.uid]?.via?.length
+ r.lock=!!r.fixedJunction||!!r.formed||!!s.paths?.[r.uid]?.via?.length
  if(!r.lock)r.xyz=subdivide(r.xyz)
  }
  const pairs=[]

@@ -195,6 +195,11 @@ export function renderData(s,id,wires,plan,filter){
     shell.quaternion.setFromRotationMatrix(new T.Matrix4().makeBasis(...[plug.across,plug.up,plug.axis].map(a=>new T.Vector3(...a))))
     branch.add(shell)
    }
+   if(net.fixedJunction&&net.ends[0].key.startsWith('split:')){
+    const mark=new T.Mesh(new T.SphereGeometry(.006,12,8),new T.MeshStandardMaterial({color:0xf1bc37}))
+    mark.position.fromArray(net.fixedJunction).multiplyScalar(.001)
+    branch.add(mark)
+   }
    if(net.uid)push({id:net.uid,label:net.tag,x:0,y:0,z:0,angle:0},branch)
   }
   if(layers.children.length)push({id:'nets',label:'nets',x:0,y:0,z:0,angle:0},layers)

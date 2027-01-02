@@ -3,7 +3,7 @@ import React,{useState} from 'react'
 import {path3D,copper} from '../src/wiring/workshop.mjs'
 export function estimate(r,s){
  const spec=s.loads?.[r.uid]
- if(!r.xyz||r.layer!=='power'||!spec)return null
+ if(r.fixedJunction||!r.xyz||r.layer!=='power'||!spec)return null
  const i=Number(spec?.amps)
  const resistance=spec?copper(Number(spec.awg),r.mm*(r.type==='power'?2:1),Number(spec.temp)):0
  return {volts:(resistance*i).toFixed(3),watts:(resistance*i*i).toFixed(2)}
@@ -63,7 +63,7 @@ export function Survey({wire:r,s,by,commit,aim,target}){
  {end.basis&&<small>{end.basis}</small>}
  <small dir="ltr">{end.world.join(' / ')} mm · XYZ</small>
  <button aria-pressed={target?.key===end.key} onClick={()=>aim(target?.key===end.key?null:end)}>{target?.key===end.key?'ביטול סימון':'סימון המחבר במודל'}</button>
- <details><summary>מידות ביחס למרכז הרכיב</summary>
+ {end.local&&<details><summary>מידות ביחס למרכז הרכיב</summary>
  <form key={end.local.join()} onSubmit={e=>{
   e.preventDefault()
   const f=new FormData(e.currentTarget)
@@ -73,7 +73,7 @@ export function Survey({wire:r,s,by,commit,aim,target}){
  <p>במ״מ בצירים המקומיים לפני סיבוב. הזינו את מרכז יציאת הצמה שנמדד.</p>
  <div className="coord" dir="ltr">{xyz.map((k,j)=><label key={k}>{k}<input name={k} type="number" step="any" required min={-end.size[j]/2-8} max={end.size[j]/2+8} defaultValue={end.local[j]}/></label>)}</div>
  <label>מקור המדידה<input name="ref" required pattern={".*\\S.*"} maxLength={100} defaultValue={s.ports?.[end.key]?.ref} placeholder="שרטוט ומספר גרסה או מדידה בסדנה"/></label>
- <button>שמירת מדידת מחבר</button></form></details></div>)}
+ <button>שמירת מדידת מחבר</button></form></details>}</div>)}
  <h3>זיהוי מוליכים לבדיקה</h3>
  {r.pins.map((pin,i)=><div key={i} dir="ltr">{pin.join(' ↔ ')}</div>)}
  {r.xyz&&<>
@@ -81,7 +81,7 @@ export function Survey({wire:r,s,by,commit,aim,target}){
  <p>אומדן ציר הצמה, ללא תוספות לקצוות ולתנועה.</p>
  {r.notes.filter(n=>!r.fit?.problems.includes(n)).map(note=><p key={note} className="warning">{note}</p>)}
  </>}
- {r.layer==='power'&&r.xyz&&<Drop key={r.signature} {...{r,s,commit}}/>}
+ {r.layer==='power'&&r.xyz&&!r.fixedJunction&&<Drop key={r.signature} {...{r,s,commit}}/>}
  <details><summary>קוטר, כיפוף ונקודות עיגון</summary>
  <form onSubmit={save}>
  <label>קוטר חיצוני במ״מ<input type="number" step="any" min="0.1" max="40" name="diameter" defaultValue={profile.diameter||''}/></label>

@@ -54,3 +54,23 @@ const full=insert(c,'ll4')
 const missing=planLab(full).rows.find(r=>r.layer==='lan'&&!r.points)
 assert(!planLab({...full,paths:{[missing.uid]:{via:[[15,15,100]]}}}).rows.find(r=>r.uid===missing.uid).xyz)
 console.log('Local coordinates, rotation, stale measurement, symmetric proximity and unavailable port passed')
+const shared=structuredClone(initial)
+const enc=shared.devices.find(d=>d.id==='EFL')
+delete enc.ch
+enc.encoderTap='EFR'
+const split=planLab(shared)
+const leg=(report,id)=>report.rows.find(r=>r.type==='power'&&r.b===id)
+assert.equal(split.rows.length,41)
+assert.deepEqual(leg(split,'EFL').xyz[0],leg(split,'EFR').xyz[1])
+assert.equal(leg(split,'EFL').ends[0].key,'split:EFR')
+const shift=structuredClone(shared)
+shift.devices.find(d=>d.id==='pdh').x+=5
+const shifted=planLab(shift)
+assert.deepEqual(leg(shifted,'EFL').xyz[0],leg(shifted,'EFR').xyz[1])
+assert.notDeepEqual(leg(shifted,'EFL').xyz[0],leg(split,'EFL').xyz[0])
+for(const id of ['missing','DFR','EFL']){
+ enc.encoderTap=id
+ const invalid=planLab(shared)
+ assert(!leg(invalid,'EFL').xyz)
+ assert(invalid.faults.some(f=>f.id==='EFL'))
+}

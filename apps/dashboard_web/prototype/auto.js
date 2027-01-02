@@ -72,9 +72,19 @@ export function planLab(s){
  const mapped=ds.filter(d=>d.dio!=null)
  for(const d of mapped)if(!Number.isInteger(d.dio)||d.dio<0||d.dio>5||mapped.some(o=>o!==d&&o.dio===d.dio))faults.push({id:d.id,reason:'Smart I/O · יש לבחור שקע ייחודי 0–5'})
  }
- const inputs=ds.map(d=>({...d,id:slots.find(k=>assigned[k]===d.id)||d.id}))
+ // One insulated two-way junction per encoder pair. Never allocate a shared motor channel.
+ const taps=new Map()
+ for(const d of ds.filter(d=>d.encoderTap)){
+  const lead=by[d.encoderTap]
+  if(d.key!=='encoder'||d.logical||d.ch!=null||lead?.key!=='encoder'||lead.logical||lead.encoderTap||
+   !Number.isInteger(lead.ch)||lead.ch<0||lead.ch>19||ds.filter(o=>o.ch===lead.ch).length!==1||
+   ds.filter(o=>o.encoderTap===d.encoderTap).length!==1||by.pdh?.key!=='pdh'){
+   faults.push({id:d.id,reason:'הסתעפות חיישנים לא תקינה. בדקו ערוץ ומקור.'})
+  }else taps.set(d.id,lead)
+ }
+ const inputs=ds.map(d=>({...d,...(taps.has(d.id)?{ch:taps.get(d.id).ch}:{}),id:slots.find(k=>assigned[k]===d.id)||d.id}))
  if(by.rio?.key==='systemcore')for(const d of inputs)if(d.dio!=null&&(!Number.isInteger(d.dio)||d.dio<0||d.dio>5))d.dio=null
- const rows=makePlan(inputs,dims,6,zones,null,(d,o,t,l)=>port(s,by[assigned[d.id]||d.id],by[assigned[o.id]||o.id],t,l,o.id).local).map(r=>({...r,a:assigned[r.a]||r.a,b:assigned[r.b]||r.b}))
+ const rows=makePlan(inputs,dims,6,zones,null,(d,o,t,l)=>port(s,by[assigned[d.id]||d.id],t==='power'&&taps.has(o.id)?o:by[assigned[o.id]||o.id],t,l,o.id).local).map(r=>({...r,a:assigned[r.a]||r.a,b:assigned[r.b]||r.b}))
  // Count unsatisfied requirements even if no geometric path can be requested.
  function requireLink(a,b,type,reason){
   if(!rows.some(r=>r.a===a&&r.b===b&&r.type===type))rows.push({a,b,type,reason,mm:0})
@@ -95,10 +105,29 @@ export function planLab(s){
   r.tag=r.type==='power'?(d?.ch==null?'PDH':'CH '+d.ch):r.layer==='lan'?(r.b==='radio'?(d?.key==='vh2'?'ROBOT':'RIO'):slot<0?'Ethernet':'AUX'+(slot+1)):r.layer==='aux'?(d?.key==='bus'?'USB':d?.key==='limit'?'DIO '+d.dio:'RSL'):r.type==='can'?'CAN '+(d?.can??'?'):['negative','return'].includes(r.type)?'−':'+'
   r.uid=r.type+'|'+r.a+'|'+r.b
   r.tint=['return','negative'].includes(r.type)?'#151519':r.layer==='power'?'#cb1118':paint[r.layer]
-  detail(s,r,by[r.a],d,slots[slot])
+  const lead=r.type==='power'&&taps.get(r.b)
+  detail(s,r,by[r.a],lead?{...d,ch:lead.ch}:d,slots[slot])
   if(!r.points)faults.push({id:r.b,reason:r.reason})
+ }
+ for(const [id,lead] of taps){
+  const trunk=rows.find(r=>r.type==='power'&&r.b===lead.id)
+  const tap=rows.find(r=>r.type==='power'&&r.b===id)
+  if(!trunk?.xyz||!tap?.xyz||trunk.xyz.length<3||tap.xyz.length<3||[trunk,tap].some(r=>s.paths?.[r.uid]?.via?.length)){
+   if(tap){delete tap.xyz;tap.points=null;tap.mm=0;tap.reason='נדרש תכנון נקודת פיצול'}
+   faults.push({id,reason:'אין הסתעפות מאומתת למסלול זה'})
+   continue
+  }
+  const point=trunk.xyz[1].slice()
+  trunk.fixedJunction=point
+  tap.fixedJunction=point
+  tap.xyz=[point,...tap.xyz.slice(1).filter(q=>q.some((v,i)=>v!==point[i]))]
+  tap.ends[0]={...tap.ends[0],key:'split:'+lead.id,world:point,local:null,source:'מוצע',basis:'פיצול מבודד אחרי ההגנה · לבדוק עומס משותף'}
+  tap.pair[0]='הסתעפות מבודדת · CH '+lead.ch
+  tap.tag='CH '+lead.ch+' · הסתעפות'
+  trunk.tag='CH '+lead.ch+' · זוג חיישנים'
  }
  const pairs=crossings(rows,s,by)
  audit(rows,s,by,sizes,meshes.module)
+ for(const r of rows)if(r.fixedJunction)r.notes.push('פיצול מבודד אחרי הגנת החיישנים · יש לאמת עומס משותף ומרווח התקנה')
  return {rows,faults,by,pairs}
 }
