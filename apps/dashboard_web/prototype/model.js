@@ -130,7 +130,7 @@ export function diff(s){
 }
 function point(d){return [d.x/1000,d.y/1000,d.z/1000]}
 export const fixed=[['bat','sb','הספק'],['sb','main','פלוס'],['main','pdh','פלוס'],['sb','pdh','מינוס'],['rio','rsl','חיווי'],['rio','radio','רשת'],['radio','front','רשת לוגית'],['radio','back','רשת לוגית']]
-export function renderData(s,id,wires,plan,filter){
+export function renderData(s,id,wires,plan,filter,wireCache){
  const scene=newScene('G3 · Engineering Lab','local'),assets=new Map()
  const push=(d,obj)=>{
   const p={...newPart('panel'),shape:null,id:d.id,assetId:d.id,position:point(d),rotation:[0,0,d.angle*Math.PI/180],name:d.label,locked:!(d.panel||d.extra)}
@@ -159,6 +159,8 @@ export function renderData(s,id,wires,plan,filter){
   const layers=new T.Group()
   for(const net of plan){
    if(!net.points||!visible(net,filter,id))continue
+   const cable={id:net.uid,label:net.tag,x:0,y:0,z:0,angle:0}
+   if(net.uid&&wireCache?.has(net)){push(cable,wireCache.get(net));continue}
    const z={return:.064,power:.061,negative:.064,feed:.062,can:.066,signal:.070}[net.type]
    const saved=s.wires?.[net.type+'-'+net.a+'-'+net.b]
    const left=s.devices.find(d=>d.id===net.a),right=s.devices.find(d=>d.id===net.b)
@@ -206,7 +208,7 @@ export function renderData(s,id,wires,plan,filter){
     mark.position.fromArray(net.fixedJunction).multiplyScalar(.001)
     branch.add(mark)
    }
-   if(net.uid)push({id:net.uid,label:net.tag,x:0,y:0,z:0,angle:0},branch)
+   if(net.uid){wireCache?.set(net,branch);push(cable,branch)}
   }
   if(layers.children.length)push({id:'nets',label:'nets',x:0,y:0,z:0,angle:0},layers)
  }

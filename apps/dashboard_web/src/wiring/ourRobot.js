@@ -5,6 +5,8 @@ import {newPart} from '../lib/robotStudio'
 import {loadUpload} from '../lib/robotStudioGeometry'
 import {renderData,cadEnvelope,sizes} from '../../prototype/model'
 
+// Each plan creates new row identities on movement. Studio clones these assets before display.
+const wireCache=new WeakMap()
 export const reviewName='D · Q70 · תכנון חיווט בלבד'
 export function sources(doc){
  const unique=items=>items.length===1?items[0]:null
@@ -177,7 +179,7 @@ export function originalAssembly(root,proposal){
 }
 export function compose(source,s,rows,group,wiring,selected,shell=true,bare=false,hidden=[]){
  const {items,mapped}=source
- const data=renderData(bare?{...s,devices:[]}:s,selected,!bare,rows,'all'),o=data.scene.options[0]
+ const data=renderData(bare?{...s,devices:[]}:s,selected,!bare,rows,'all',wireCache),o=data.scene.options[0]
  // The real frame, battery and assigned motors belong to C. The remaining
  // electrical devices and computed wire pairs belong to D.
  const mechanical=new Set(['frame',...mapped,...s.devices.filter(d=>d.key==='module').map(d=>d.id)])

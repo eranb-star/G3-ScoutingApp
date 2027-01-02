@@ -8,7 +8,10 @@ import {studioOpen} from '../lib/robotStudioApi'
 import {loadUpload,disposeObject} from '../lib/robotStudioGeometry'
 import {getG3Pack} from '../lib/g3Parts'
 import {initializeMeshes} from '../../prototype/model'
-import {planLab,editable,issue,layers,paint} from '../../prototype/auto'
+import {Directory,Summary} from './RobotConnections'
+import {connectionIndex,deviceName} from '../wiring/connectionIndex.mjs'
+import {planFor,prepareProposal} from '../wiring/robotPlans'
+import {editable,issue,layers,paint} from '../../prototype/auto'
 import {combine,compose,readOriginal,originalAssembly,sources,reviewName} from '../wiring/ourRobot'
 import Studio from '../components/RobotStudioCanvas'
 import './ourRobot.css'
@@ -20,7 +23,7 @@ export default function OurRobot(){
  const [query,setQuery]=useSearchParams(),id=query.get('design')
  const [models,list]=useState([]),[entry,show]=useState(null),[error,fail]=useState(''),[attempt,retry]=useState(0)
  useEffect(()=>{
-  let current=true,root,raw
+  let current=true,root,raw,job
   show(null);fail('')
   async function load(){
    if(!owner)return
@@ -43,12 +46,14 @@ export default function OurRobot(){
    root=await loadUpload(bytes,'glb',asset.scale)
    if(!current){disposeObject(root);return}
    const source=combine(root,state)
+   job=prepareProposal(source.state,pack)
+   source.ready=job.ready
    raw=await readOriginal(await original.data.arrayBuffer())
    if(!current){disposeObject(raw);return}
    show({proposal:source,original:originalAssembly(raw,source),row})
   }
   load().catch(e=>{if(current)fail(e.message||'לא ניתן לטעון את הרובוט')})
-  return ()=>{current=false;if(root)disposeObject(root);if(raw)disposeObject(raw)}
+  return ()=>{current=false;job?.stop();if(root)disposeObject(root);if(raw)disposeObject(raw)}
  },[id,attempt,owner])
  useEffect(()=>{
   if(!entry)return
@@ -83,7 +88,13 @@ function Robot({original,proposal,row}){
  const [selected,select]=useState(''),[wire,trace]=useState(''),[layer,filter]=useState('all'),[search,find]=useState(''),[note,say]=useState('')
  const api=useRef(),stage=useRef()
  const [shell,toggleShell]=useState(true)
- const {rows,faults,by}=useMemo(()=>planLab(s),[s])
+ const {rows,faults,by}=planFor(s)
+ const cards=useMemo(()=>connectionIndex(rows,by),[rows,by])
+ const [pending,wait]=useState('')
+ const request=useRef(0)
+ const latestState=useRef(s)
+ useEffect(()=>{latestState.current=s},[s])
+ useEffect(()=>()=>{request.current++},[])
  const wiring=tab===2||tab===3
  const part=by[selected],active=rows.find(r=>r.uid===wire)
  const cables=rows.filter(r=>(layer==='all'||r.layer===layer)&&(!part||r.a===selected||r.b===selected))
@@ -113,11 +124,20 @@ function Robot({original,proposal,row}){
  function go(i){
   if(i!==2)toggleShell(true);change(i);select('');trace('');filter('all');isolate('all');find('');say('')
  }
- function choose(next){
+ async function choose(next){
+  const token=++request.current
   if(next!==mode){
-   drafts.current.set(source,s)
+   wait(next)
+   if(next==='proposal')await proposal.ready
+   // Paint feedback and release the input event before building the WebGL scene.
+   await new Promise(resolve=>requestAnimationFrame(()=>setTimeout(resolve,0)))
+   if(token!==request.current)return
+  }
+  wait('')
+  if(next!==mode){
+   drafts.current.set(source,latestState.current)
    const dest=next==='proposal'?proposal:original
-   set(dest===source?s:drafts.current.get(dest)||dest.state)
+   set(drafts.current.get(dest)||dest.state)
    switchMode(next);hide([])
   }
   go(0)
@@ -139,13 +159,14 @@ function Robot({original,proposal,row}){
  }
  const dirty=s!==source.state
  const counts=Object.fromEntries(Object.keys(groups).map(k=>[k,source.items.filter(x=>k==='all'||x.group===k).length]))
- const rowLabel=r=><><bdi>{by[r.a].label}</bdi> ↔ <bdi>{by[r.b].label}</bdi></>
+ const rowLabel=r=><>מ־<bdi>{deviceName(by[r.a])}</bdi> אל <bdi>{deviceName(by[r.b])}</bdi></>
  return <>
  <div className="ob-sub"><strong>{proposed?'הצעה בלבד · Q70':'מקור · chassis offseason'}</strong><span>גרסה {row.revision} · {dirty?'ניסוי מקומי בלבד':'השינויים כאן לא נשמרים'}</span>
  {dirty&&<button onClick={()=>{set(source.state);say('')}}>איפוס כל ההזזות</button>}</div>
  <div className="ob-modes" role="group" aria-label="בחירת גרסת הרובוט">
  {Object.entries({bare:'מקור בלבד',wired:'מקור עם חיווט',proposal:'שיפורים מוצעים'}).map(([k,t])=><button key={k} aria-pressed={mode===k} onClick={()=>choose(k)}>{t}<small>{{bare:'השרטוט המקורי',wired:'חשמל ותקשורת',proposal:'חלופת Q70'}[k]}</small></button>)}
  </div>
+ {pending&&<p role="status">{pending==='proposal'?'מכינים את חלופת Q70…':'טוענים את המקור…'}</p>}
  {proposed&&<details className="ob-options"><summary>השוואת ההופר · הצגה והסתרה</summary>
  <p>הכיסוי משופע לתוך חלל האגירה. הקיבולת לא אומתה. הסתרה משנה רק את התצוגה.</p>
  {[['hood','כיסוי עליון'],['wall','דפנות צד'],['back','דופן אחורית']].map(([k,t])=><label key={k}><input type="checkbox" checked={!hidden.includes(k)} onChange={()=>hide(hidden.includes(k)?hidden.filter(v=>v!==k):[...hidden,k])}/>{t}</label>)}</details>}
@@ -154,14 +175,15 @@ function Robot({original,proposal,row}){
  <section className="ob-stage" ref={stage} aria-label="הרכבה תלת־ממדית">
  <div className="ob-tools">{[['iso','תלת־ממד'],['top','מבט על'],['front','חזית']].map(([k,t])=><button key={k} onClick={()=>api.current?.view(k)}>{t}</button>)}
  <button onClick={()=>fit(true)}>הכול</button><button onClick={()=>document.fullscreenElement?document.exitFullscreen():stage.current?.requestFullscreen?.()}>מסך מלא</button></div>
- <Studio ref={api} {...data} selected={selected} onSelect={pick} onTransform={()=>{}} mode="translate" space="world" present motion={0} isolated={false}/>
+ <Studio renderOnChange ref={api} {...data} selected={selected} onSelect={pick} onTransform={()=>{}} mode="translate" space="world" present motion={0} isolated={false}/>
  <div className="ob-caption">{active?active.tag:part?.label||groups[group]} · {wiring?cables.filter(r=>r.xyz&&(!wire||wire===r.uid)).length+' מסלולים':'גררו לסיבוב · צבטו להגדלה'}</div>
  </section>
  <section className="ob-panel" key={[tab,selected,wire].join(':')}>
  {tab===0&&<>
  <h2>מה יש ברובוט?</h2>
  <p>{bare?'הייצוא המקורי בלבד. בחרו מכלול כדי לבודד אותו.':proposed?'גרסת ניסוי עם כיסוי ותמסורת חלופית.':'המבנה המקורי עם הצעת חיווט. לחצו על חשיפת אלקטרוניקה כדי לראות מתחת למכלולים.'}</p>
- {[[1,'חלקים בהרכבה',counts.all],[2,'רכיבים בתכנון החשמלי',s.devices.length],[2,'מסלולי חיווט',rows.filter(r=>r.xyz).length],[3,'התראות מיקום',faults.length]].filter(([i])=>!bare||i===1).map(([i,t,n])=><button className="ob-row" key={t} onClick={()=>go(i)}><b>{n}</b>{t}<span>‹</span></button>)}
+ {!bare&&<button className="ob-open" onClick={()=>go(2)}>מפת חיבורים · PDH ו־CAN</button>}
+ {[[1,'חלקים בהרכבה',counts.all],[2,'רכיבים בתכנון החשמלי',cards.size],[2,'מסלולי חיווט',rows.filter(r=>r.xyz).length],[3,'התראות מיקום',faults.length]].filter(([i])=>!bare||i===1).map(([i,t,n])=><button className="ob-row" key={t} onClick={()=>go(i)}><b>{n}</b>{t}<span>‹</span></button>)}
  {proposed&&<p>באדום מופיעים חלקים לבדיקת חפיפה מכנית.</p>}
  {!proposed&&<p>שני חלקים מרוחקים וכדור נמצאים בייצוא המקורי. לחצו על ״הכול״ כדי לראות אותם.</p>}
  {!bare&&!proposed&&<><h3>מנועים ששויכו למקור</h3>
@@ -171,21 +193,21 @@ function Robot({original,proposal,row}){
  {tab===1&&<><h2>בחירת מכלול</h2><p>לחצו כדי לבודד את החלקים במודל.</p>{Object.entries(groups).map(([k,t])=><button className="ob-row" aria-pressed={group===k} key={k} onClick={()=>isolate(k)}>{t}<span>{counts[k]}</span></button>)}
  {!bare&&group!=='all'&&source.items.some(m=>m.group===group&&m.id)&&<><h3>מנועים ומצבר בהרכבה</h3>{source.items.filter(m=>m.group===group&&m.id).map(m=><button key={m.key} className="ob-row" onClick={()=>pick(m.id)}>{by[m.id].label}<span>חיווט</span></button>)}</>}</>}
  {tab===2&&<>
- {(part||active)&&<button onClick={()=>active?trace(''):go(2)}>→ {active?'חזרה לחיבורים':'כל הרכיבים'}</button>}
- <h2>{active?layers[active.layer]:part?.label||'חיווט אוטומטי'}</h2>
+ {(part||active)&&<button onClick={()=>active?trace(''):(select(''),say(''))}>→ {active?'חזרה לחיבורים':'כל הרכיבים'}</button>}
+ <h2>{active?layers[active.layer]:part?deviceName(part):'מפת חיבורים'}</h2>
  {active?<><p>{rowLabel(active)}</p><bdi>{active.tag} · {active.xyz?active.mm+' mm':'אין מסלול'}</bdi>
  {active.protection&&<p>הגנה מוצעת · <bdi>{active.protection.amps} A · {active.protection.awg} AWG</bdi> · {active.protection.guard}</p>}
  {active.fixedJunction&&<p>הגנה משותפת לזוג מקודדים</p>}
  {[active.a,active.b].map(k=><button className="ob-row" key={k} onClick={()=>pick(k)}>{by[k].label}<span>‹</span></button>)}</>:<>
+ {part&&cards.has(selected)&&<Summary card={cards.get(selected)} by={by}/>}
  {part&&editable(part)&&!source.mapped.has(selected)&&<>
  <p>ניסוי הזזה ב־10 מ״מ · השינוי לא נשמר</p>
  <div className="ob-move" dir="ltr">{[['←',-10,0],['↑',0,10],['↓',0,-10],['→',10,0]].map(([t,x,y])=><button key={t} onClick={()=>shift(x,y)}>{t}</button>)}</div>
  <small dir="ltr" role="status">X {part.x} · Y {part.y} mm</small>{note&&<p role="alert">{note}</p>}</>}
  {part&&source.mapped.has(selected)&&<p>מיקום קבוע לפי ההרכבה. יציאות הכבלים משוערות.</p>}
- <div className="ob-filters">{Object.entries(layers).filter(([k])=>k!=='none').map(([k,t])=><button key={k} aria-pressed={layer===k} onClick={()=>filter(k)}>{paint[k]&&<i style={{background:paint[k]}}/>}{t}</button>)}</div>
- {!part&&<><input type="search" aria-label="חיפוש רכיב" placeholder="חיפוש רכיב, למשל roboRIO" value={search} onChange={e=>find(e.target.value)}/>
- {s.devices.filter(d=>d.id!=='frame').filter(d=>[d.label,d.key,d.id].join(' ').toLowerCase().includes(search.trim().toLowerCase())&&cables.some(r=>r.a===d.id||r.b===d.id)).map(d=><button className="ob-row" key={d.id} onClick={()=>pick(d.id)}><bdi>{d.label}</bdi><span>‹</span></button>)}</>}
- {part&&cables.map(r=><button className="ob-row" key={r.uid} onClick={()=>trace(r.uid)}><div><i style={{background:paint[r.layer]}}/>{layers[r.layer]} · <bdi>{by[r.a===selected?r.b:r.a].label}</bdi></div><span dir="ltr">{r.xyz?r.mm+' mm':'—'}</span></button>)}
+ <div className="ob-filters">{Object.entries(layers).filter(([k])=>k!=='none').map(([k,t])=><button key={k} aria-pressed={layer===k} onClick={()=>{filter(k);find('')}}>{paint[k]&&<i style={{background:paint[k]}}/>}{t}</button>)}</div>
+ {!part&&<Directory cards={cards} by={by} layer={layer} search={search} find={find} pick={id=>{select(id);toggleShell(false)}}/>}
+ {part&&cables.map(r=><button className="ob-row" key={r.uid} onClick={()=>trace(r.uid)}><div><i style={{background:paint[r.layer]}}/>{layers[r.layer]} · <bdi>{r.tag}</bdi><br/>{r.a===selected?'אל ':'מ־'}<bdi>{deviceName(by[r.a===selected?r.b:r.a])}</bdi></div><span dir="ltr">{r.xyz?r.mm+' mm':'—'}</span></button>)}
  {part&&!cables.length&&<p>אין חיבורים מהסוג הזה. בחרו ״הכול״.</p>}
  </>}
  </>}

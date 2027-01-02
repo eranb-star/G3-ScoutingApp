@@ -64,3 +64,14 @@
 .ob-options label{display:inline-flex;align-items:center;min-height:44px;gap:7px;margin-inline-end:18px}
 .ob-options input{min-height:0;width:21px;height:21px}
 @media(max-width:520px){.ourbot .ob-modes button{font-size:14px}.ourbot .ob-reveal{width:100%}}
+.ourbot .ob-open{background:#952052;color:white}
+.ourbot .ob-connection{display:grid;text-align:start;gap:6px;padding:12px;border-radius:14px;width:100%}
+.ob-connection>strong{font-size:17px}
+.ob-summary{display:flex;gap:5px;flex-wrap:wrap;line-height:1.45;font-size:15px;font-weight:400}
+.ob-summary>div{width:100%}
+.ob-summary>strong{border-radius:6px;padding:3px 7px}
+.ob-feed{background:#ffebdf;color:#862b12}
+.ob-bus{background:#def6ee;color:#07544c}
+.ob-filters{position:sticky;top:0;background:white;z-index:1;padding-block:4px}
+.ourbot .ob-filters button{flex:auto;padding-inline:6px}
+.ob-panel .ob-row div{min-width:0;overflow-wrap:anywhere}
